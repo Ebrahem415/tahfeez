@@ -46,6 +46,11 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
 
 .app{max-width:1040px;margin:0 auto;padding:14px 14px 108px}
 
+/* ---------- role bar ---------- */
+.rolebar{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px;margin:0 0 12px}
+.rolebar button{flex:1;min-height:40px;border:none;background:none;border-radius:9px;font-size:13px;font-weight:500;color:var(--muted)}
+.rolebar button[aria-pressed="true"]{background:var(--accent);color:#fff}
+
 /* ---------- header ---------- */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 14px}
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
@@ -252,6 +257,7 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
 @media (min-width:900px){
   .app{padding:22px 24px 40px}
   .top h1{font-size:19px}
+  .rolebar{max-width:420px;margin:0 auto 16px}
   .stats{grid-template-columns:repeat(4,1fr);gap:12px}
   .stat .v{font-size:28px}
   .card{padding:20px}
@@ -292,6 +298,12 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
     <span class="pill">نسخة تجريبية</span>
   </header>
 
+  <div class="rolebar" role="group" aria-label="تبديل الواجهة">
+    <button type="button" data-role="admin">الإدارة</button>
+    <button type="button" data-role="teacher">المحفظ</button>
+    <button type="button" data-role="student">الطالب</button>
+  </div>
+
 <nav class="tabbar" aria-label="أقسام النظام">
   <button class="tab" data-view="dashboard" aria-current="page" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z"/></svg>
@@ -312,6 +324,14 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
   <button class="tab" data-view="students" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 11a2.6 2.6 0 1 0 0-5.2"/><path d="M17 15.4c2 .6 3.5 2.3 3.5 4.6"/></svg>
     <span>الطلبة</span>
+  </button>
+  <button class="tab" data-view="me" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.4 3.1-6 7-6s7 2.6 7 6"/></svg>
+    <span>بطاقتي</span>
+  </button>
+  <button class="tab" data-view="teachers" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3"/><path d="M5.5 20c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5"/><path d="M18 4.5 19.5 3M6 4.5 4.5 3"/></svg>
+    <span>المحفظون</span>
   </button>
   <button class="tab" data-view="register" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -423,6 +443,7 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
 
       <button class="btn primary wide" id="saveFollowup" type="button">حفظ متابعة اليوم</button>
       <button class="btn ghost wide" id="goReport" type="button">تقرير ولي الأمر لهذا الطالب</button>
+      <button class="btn ghost wide" id="goStudentView" type="button">فتح واجهة الطالب</button>
     </section>
   </main>
 
@@ -462,6 +483,20 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
       </div>
       <input id="stSearch" class="search" type="search" placeholder="ابحث بالاسم أو الحلقة أو رقم الموبايل" aria-label="بحث في الطلبة">
       <div id="stList" class="stack"></div>
+    </section>
+
+    <section class="card" id="addStudentCard">
+      <div class="card-head"><h2>إضافة طالب</h2><span class="hint">تُنشئ واجهته</span></div>
+      <form id="addStudentForm">
+        <label class="field"><span>اسم الطالب</span><input id="nsName" type="text" required autocomplete="off"></label>
+        <div class="grid2">
+          <label class="field"><span>ولي الأمر</span><input id="nsGuardian" type="text" required autocomplete="off"></label>
+          <label class="field"><span>رقم الموبايل</span><input id="nsPhone" type="tel" dir="ltr" required placeholder="01xxxxxxxxx"></label>
+        </div>
+        <label class="field"><span>الحلقة</span><select id="nsCircle"></select></label>
+        <p class="err" id="nsErr" role="alert" hidden></p>
+        <button class="btn primary wide" type="submit">إضافة الطالب</button>
+      </form>
     </section>
   </main>
 
@@ -511,6 +546,68 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
       <h2>تم استلام الطلب</h2>
       <p class="meta" id="regDoneText"></p>
       <button class="btn ghost" id="regAgain" type="button">تسجيل طالب آخر</button>
+    </section>
+  </main>
+
+
+  <!-- المحفظون (الإدارة) -->
+  <main class="view" id="view-teachers" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>المحفظون والحلقات</h2>
+        <span class="hint" id="teachCount"></span>
+      </div>
+      <div id="teacherList" class="stack"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>إضافة محفظ</h2><span class="hint">تُنشئ واجهته</span></div>
+      <form id="addTeacherForm">
+        <label class="field"><span>اسم المحفظ</span><input id="ntName" type="text" required autocomplete="off"></label>
+        <label class="field"><span>رقم الموبايل</span><input id="ntPhone" type="tel" dir="ltr" placeholder="01xxxxxxxxx"></label>
+        <button class="btn primary wide" type="submit">إضافة المحفظ</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>إضافة حلقة</h2><span class="hint">تُسند لمحفظ</span></div>
+      <form id="addCircleForm">
+        <label class="field"><span>اسم الحلقة</span><input id="ncName" type="text" required autocomplete="off"></label>
+        <label class="field"><span>المحفظ</span><select id="ncTeacher"></select></label>
+        <label class="field"><span>المستوى</span><input id="ncLevel" type="text" placeholder="حفظ جديد"></label>
+        <label class="field"><span>الموعد</span><input id="ncSchedule" type="text" placeholder="السبت والاثنين · ٤:٣٠ عصرًا"></label>
+        <button class="btn primary wide" type="submit">إضافة الحلقة</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- واجهة الطالب -->
+  <main class="view" id="view-me" hidden>
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 id="meName"></h2>
+          <p class="meta" id="meCircle"></p>
+        </div>
+        <span class="hint">قراءة فقط</span>
+      </div>
+      <div class="summary" id="meSummary"></div>
+
+      <div class="group">
+        <h3>خطتي هذا الأسبوع</h3>
+        <div class="bar"><i id="meBar"></i></div>
+        <p class="meta" id="mePlan"></p>
+      </div>
+
+      <div class="group">
+        <h3>آخر حصة</h3>
+        <div id="meLast" class="stack"></div>
+      </div>
+
+      <div class="group">
+        <h3>سجل الحضور</h3>
+        <div id="meAtt" class="stack"></div>
+      </div>
     </section>
   </main>
 
@@ -669,7 +766,25 @@ function persist() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {}
 }
 
-const state = {view:'dashboard', circleId:'c1', fuStudent:'s1', rpStudent:'s1', attDraft:{}};
+const state = {view:'dashboard', circleId:'c1', fuStudent:'s1', rpStudent:'s1', attDraft:{},
+  role:'admin', teacherId:'t1', studentId:'s1'};
+
+const NAV = {
+  admin:   ['dashboard','attendance','followup','report','students','teachers','register'],
+  teacher: ['dashboard','attendance','followup','report'],
+  student: ['me']
+};
+const ROLE_LABEL = {admin:'الإدارة', teacher:'المحفظ', student:'الطالب'};
+
+const teacherById = (id) => DB.teachers.find(t => t.id === id) || {name:''};
+function visibleCircles() {
+  return state.role === 'teacher' ? DB.circles.filter(c => c.teacherId === state.teacherId) : DB.circles;
+}
+function visibleStudents() {
+  if (state.role !== 'teacher') return activeStudents();
+  const ids = visibleCircles().map(c => c.id);
+  return activeStudents().filter(s => ids.indexOf(s.circleId) !== -1);
+}
 
 const teacherOf = (c) => DB.teachers.find(t => t.id === c.teacherId) || {name:''};
 const circleById = (id) => DB.circles.find(c => c.id === id);
@@ -690,8 +805,9 @@ function toast(msg) {
 }
 
 /* ---------------- navigation ---------------- */
-const VIEWS = ['dashboard','attendance','followup','report','students','register'];
+const VIEWS = ['dashboard','attendance','followup','report','students','teachers','register','me'];
 function show(view) {
+  if (NAV[state.role].indexOf(view) === -1) view = NAV[state.role][0];
   state.view = view;
   VIEWS.forEach(v => { $('view-' + v).hidden = (v !== view); });
   document.querySelectorAll('.tab').forEach(b => {
@@ -703,13 +819,57 @@ function show(view) {
   if (view === 'followup') renderFollowup();
   if (view === 'report') renderReport();
   if (view === 'students') renderStudents();
+  if (view === 'teachers') renderTeachers();
+  if (view === 'me') renderMe();
+}
+
+function buildNav() {
+  const allowed = NAV[state.role];
+  document.querySelectorAll('.tab').forEach(t => {
+    t.hidden = allowed.indexOf(t.dataset.view) === -1;
+  });
+  const bar = document.querySelector('.tabbar');
+  bar.style.gridTemplateColumns = 'repeat(' + allowed.length + ',1fr)';
+  document.querySelectorAll('.rolebar button').forEach(b => {
+    if (b.dataset.role === state.role) b.setAttribute('aria-pressed','true');
+    else b.setAttribute('aria-pressed','false');
+  });
+}
+
+function applyRole(role) {
+  state.role = role;
+  if (role === 'teacher' && !teacherById(state.teacherId).id) state.teacherId = DB.teachers[0].id;
+  if (role === 'teacher') {
+    const first = visibleCircles()[0];
+    state.circleId = first ? first.id : state.circleId;
+    const kids = visibleStudents();
+    state.fuStudent = kids[0] ? kids[0].id : state.fuStudent;
+    state.rpStudent = state.fuStudent;
+  }
+  if (role === 'student') {
+    if (!studentById(state.studentId)) state.studentId = DB.students[0].id;
+  }
+  buildNav();
+  renderAll();
+  show(NAV[role][0]);
+}
+
+function renderAll() {
+  renderDashboard();
+  renderAttendance();
+  renderFollowup();
+  renderReport();
+  renderStudents();
+  renderTeachers();
+  renderMe();
+  renderRegister();
 }
 
 /* ---------------- dashboard ---------------- */
 function renderDashboard() {
   const today = todayKey();
-  const active = activeStudents();
-  const recordedCircles = DB.circles.filter(c => attOf(c.id, today));
+  const active = visibleStudents();
+  const recordedCircles = visibleCircles().filter(c => attOf(c.id, today));
 
   let present = 0, late = 0, absent = 0;
   recordedCircles.forEach(c => {
@@ -723,19 +883,30 @@ function renderDashboard() {
   const marked = present + late + absent;
   const behind = active.filter(s => s.weeklyDone < s.weeklyTarget);
 
+  const isTeacher = state.role === 'teacher';
   const newCount = DB.students.filter(s => s.status === 'new').length;
-  const studentsNote = newCount ? `${active.length} مسجّل · ${newCount} طلب جديد` : `${DB.circles.length} حلقات`;
+  const mine = visibleCircles();
+  const studentsNote = isTeacher
+    ? `${mine.length} حلقات`
+    : (newCount ? `${active.length} مسجّل · ${newCount} طلب جديد` : `${DB.circles.length} حلقات`);
+
+  const card1 = isTeacher
+    ? `<div class="stat"><span class="k">طلبتي</span><span class="v">${active.length}</span><span class="n">${studentsNote}</span></div>`
+    : `<div class="stat"><span class="k">الطلبة</span><span class="v">${DB.students.length}</span><span class="n">${studentsNote}</span></div>`;
+  const card2 = isTeacher
+    ? `<div class="stat"><span class="k">حلقاتي</span><span class="v">${mine.length}</span><span class="n">${esc(teacherById(state.teacherId).name)}</span></div>`
+    : `<div class="stat"><span class="k">المحفظون</span><span class="v">${DB.teachers.length}</span><span class="n">${DB.circles.length} حلقات موزعة</span></div>`;
 
   $('stats').innerHTML = [
-    `<div class="stat"><span class="k">الطلبة</span><span class="v">${DB.students.length}</span><span class="n">${studentsNote}</span></div>`,
-    `<div class="stat"><span class="k">المحفظون</span><span class="v">${DB.teachers.length}</span><span class="n">${DB.circles.length} حلقات موزعة</span></div>`,
+    card1,
+    card2,
     `<div class="stat"><span class="k">حضور اليوم</span><span class="v">${present + late}</span><span class="n">من ${marked} طالب مسجل</span></div>`,
     `<div class="stat ${behind.length ? 'alert' : ''}"><span class="k">متأخرون عن الخطة</span><span class="v">${behind.length}</span><span class="n">من ${active.length} طالب</span></div>`
   ].join('');
 
-  $('attHint').textContent = `تم تسجيل ${recordedCircles.length} من ${DB.circles.length} حلقات`;
+  $('attHint').textContent = `تم تسجيل ${recordedCircles.length} من ${mine.length} حلقات`;
 
-  $('circleSummary').innerHTML = DB.circles.map(c => {
+  $('circleSummary').innerHTML = mine.map(c => {
     const map = attOf(c.id, today);
     const total = studentsOf(c.id).length;
     let p = 0, l = 0, a = 0;
@@ -770,7 +941,7 @@ function renderDashboard() {
     : `<p class="meta">كل الطلبة ملتزمون بخطة هذا الأسبوع.</p>`;
 
   const reqs = DB.requests || [];
-  $('requestsCard').hidden = reqs.length === 0;
+  $('requestsCard').hidden = isTeacher || reqs.length === 0;
   if (reqs.length) {
     $('requestsCount').textContent = `${reqs.length} طلب`;
     $('requestsList').innerHTML = reqs.map(r => {
@@ -791,7 +962,7 @@ function buildDraft() {
 }
 
 function renderAttendance() {
-  $('circleChips').innerHTML = DB.circles.map(c =>
+  $('circleChips').innerHTML = visibleCircles().map(c =>
     `<button class="chip" role="tab" type="button" data-circle="${c.id}" aria-selected="${c.id === state.circleId}">${esc(c.name)}</button>`
   ).join('');
   $('circleChips').querySelectorAll('.chip').forEach(chip => {
@@ -894,7 +1065,7 @@ function syncAyahs() {
 }
 
 function studentOptions(selected) {
-  return DB.circles.map(c => {
+  return visibleCircles().map(c => {
     const kids = studentsOf(c.id);
     if (!kids.length) return '';
     return `<optgroup label="${esc(c.name)}">` + kids.map(s =>
@@ -950,6 +1121,7 @@ function renderFollowup() {
   }
   syncAyahs();
   renderGrade();
+  $('goStudentView').hidden = state.role !== 'admin';
 }
 
 function saveFollowup() {
@@ -1148,6 +1320,80 @@ function submitRegistration(e) {
   toast('تم إرسال طلب التسجيل');
 }
 
+
+/* ---------------- المحفظون (واجهة الإدارة) ---------------- */
+function renderTeachers() {
+  const el = $('teacherList');
+  if (!el) return;
+  $('teachCount').textContent = `${DB.teachers.length} محفظ · ${DB.circles.length} حلقات`;
+  el.innerHTML = DB.teachers.map(t => {
+    const circles = DB.circles.filter(c => c.teacherId === t.id);
+    const kids = DB.students.filter(s => s.status !== 'new' && circles.some(c => c.id === s.circleId));
+    return `<div class="item" style="align-items:flex-start">
+      <div style="flex:1;min-width:0">
+        <div class="t">${esc(t.name)}</div>
+        <div class="s">${circles.length ? circles.map(c => esc(c.name)).join(' · ') : 'بدون حلقات'} · ${kids.length} طالب</div>
+        <div class="s" dir="ltr">${esc(t.phone || '')}</div>
+      </div>
+      <button class="btn small" type="button" data-open-teacher="${t.id}">فتح واجهته</button>
+    </div>`;
+  }).join('');
+
+  el.querySelectorAll('[data-open-teacher]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.teacherId = b.dataset.openTeacher;
+      applyRole('teacher');
+      toast('فتحت واجهة ' + teacherById(state.teacherId).name);
+    });
+  });
+
+  $('ncTeacher').innerHTML = DB.teachers.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+}
+
+/* ---------------- واجهة الطالب ---------------- */
+function renderMe() {
+  const s = studentById(state.studentId);
+  if (!s) return;
+  const c = circleById(s.circleId);
+  const t = c ? teacherOf(c) : {name:''};
+  $('meName').textContent = s.name;
+  $('meCircle').textContent = (c ? c.name : '') + ' · ' + t.name;
+
+  const att = (attOf(s.circleId) || {})[s.id];
+  const rec = memOf(s.id);
+
+  $('meSummary').innerHTML =
+    `<div class="box"><span class="k">الجزء الحالي</span><span class="v">${s.juz}</span></div>` +
+    `<div class="box"><span class="k">آخر موضع</span><span class="v">${s.position ? surahName(s.position.surah) + ' · آية ' + s.position.ayah : 'لم يبدأ'}</span></div>` +
+    `<div class="box full"><span class="k">حضور اليوم</span><span class="v">${att ? STATUS_LABEL[att] : 'لم يُسجَّل'}</span></div>`;
+
+  const pct = Math.round(Math.min(1, s.weeklyDone / Math.max(1, s.weeklyTarget)) * 100);
+  $('meBar').style.width = pct + '%';
+  $('mePlan').textContent = `خطة الأسبوع ${s.weeklyTarget} آية · حفظت ${s.weeklyDone} آية${pct >= 100 ? ' · أتممت الخطة' : ''}.`;
+
+  if (rec) {
+    $('meLast').innerHTML =
+      `<div class="item"><div style="flex:1"><div class="t">الحفظ الجديد</div>
+        <div class="s">من سورة ${surahName(rec.fromSurah)} آية ${rec.fromAyah} إلى سورة ${surahName(rec.toSurah)} آية ${rec.toAyah}</div></div>
+        <div class="num">${esc(rec.grade)}</div></div>` +
+      `<div class="item"><div style="flex:1"><div class="t">المراجعة</div>
+        <div class="s">من سورة ${surahName(rec.revFromSurah)} آية ${rec.revFromAyah} إلى سورة ${surahName(rec.revToSurah)} آية ${rec.revToAyah}</div></div></div>` +
+      (rec.note ? `<div class="item"><div class="s">ملاحظة المحفظ: ${esc(rec.note)}</div></div>` : '');
+  } else {
+    $('meLast').innerHTML = '<p class="meta">لم تُسجَّل حصة اليوم بعد.</p>';
+  }
+
+  const days = Object.keys(DB.attendance).sort().reverse().slice(0, 10);
+  const rows = [];
+  days.forEach(d => {
+    const m = DB.attendance[d][s.circleId];
+    if (m && m[s.id]) {
+      rows.push(`<div class="item"><div class="t">${arDate(new Date(d + 'T12:00:00'))}</div><div class="num">${STATUS_LABEL[m[s.id]]}</div></div>`);
+    }
+  });
+  $('meAtt').innerHTML = rows.length ? rows.join('') : '<p class="meta">لا يوجد سجل حضور بعد.</p>';
+}
+
 /* ---------------- boot ---------------- */
 function init() {
   $('todayLine').textContent = arDate(new Date());
@@ -1156,6 +1402,69 @@ function init() {
 
   document.querySelectorAll('.tab').forEach(tab => {
     tab.addEventListener('click', () => show(tab.dataset.view));
+  });
+
+  document.querySelectorAll('.rolebar button').forEach(b => {
+    b.addEventListener('click', () => applyRole(b.dataset.role));
+  });
+
+  $('goStudentView').addEventListener('click', () => {
+    state.studentId = state.fuStudent;
+    applyRole('student');
+  });
+
+  $('addTeacherForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('ntName').value.trim();
+    if (name.length < 3) { toast('اكتب اسم المحفظ'); return; }
+    const t = {id: 't' + (Date.now() % 100000), name, phone: $('ntPhone').value.trim()};
+    DB.teachers.push(t);
+    persist();
+    $('addTeacherForm').reset();
+    renderTeachers();
+    renderDashboard();
+    toast('أُضيف ' + name + '، وواجهته جاهزة');
+  });
+
+  $('addCircleForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('ncName').value.trim();
+    if (name.length < 3) { toast('اكتب اسم الحلقة'); return; }
+    DB.circles.push({
+      id: 'c' + (Date.now() % 100000), name,
+      teacherId: $('ncTeacher').value,
+      level: $('ncLevel').value.trim() || 'حفظ جديد',
+      schedule: $('ncSchedule').value.trim() || 'لم يُحدد'
+    });
+    persist();
+    $('addCircleForm').reset();
+    renderTeachers();
+    renderDashboard();
+    renderRegister();
+    toast('أُضيفت حلقة ' + name);
+  });
+
+  $('addStudentForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('nsName').value.trim();
+    const guardian = $('nsGuardian').value.trim();
+    const phone = $('nsPhone').value.trim();
+    const err = $('nsErr');
+    const fail = (m) => { err.textContent = m; err.hidden = false; };
+    if (name.length < 3) return fail('اكتب اسم الطالب كاملًا.');
+    if (guardian.length < 3) return fail('اكتب اسم ولي الأمر.');
+    if (!/^01[0-9]{9}$/.test(phone)) return fail('رقم الموبايل يجب أن يكون 11 رقمًا ويبدأ بـ 01.');
+    DB.students.push({
+      id: 's' + (Date.now() % 100000), name, guardian, phone,
+      circleId: $('nsCircle').value, juz: 0, position: null,
+      weeklyTarget: 15, weeklyDone: 0, status: 'active', joined: todayKey()
+    });
+    persist();
+    err.hidden = true;
+    $('addStudentForm').reset();
+    renderStudents();
+    renderDashboard();
+    toast('أُضيف ' + name + ' إلى الحلقة');
   });
 
   $('saveAttendance').addEventListener('click', saveAttendance);
@@ -1192,6 +1501,9 @@ function init() {
   renderReport();
   renderStudents();
   renderRegister();
+  $('nsCircle').innerHTML = DB.circles.map(c => `<option value="${c.id}">${esc(c.name)} · ${esc(teacherOf(c).name)}</option>`).join('');
+  renderTeachers();
+  buildNav();
   show('dashboard');
 }
 
