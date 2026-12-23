@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E5F4C">
+<title>مركز تحفيظ القرآن الكريم · نظام الإدارة</title>
+<meta name="description" content="نموذج تجريبي لنظام إدارة مركز تحفيظ: الحضور، متابعة الحفظ، تقرير ولي الأمر، والتسجيل.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FBFAF7;
+  --card:#FFFFFF;
+  --ink:#16211D;
+  --muted:#66756E;
+  --line:#E3E7E2;
+  --accent:#0E5F4C;
+  --accent-soft:#E7F1EC;
+  --warn:#9A6416;
+  --warn-soft:#FBF2E2;
+  --danger:#A03A2D;
+  --danger-soft:#FBEDEA;
+  --radius:16px;
+  --shadow:0 1px 2px rgba(22,33,29,.04);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Cairo',-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,sans-serif;
+  font-size:15px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.4}
+p{margin:0}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
+[hidden]{display:none !important}
+
+.app{max-width:1040px;margin:0 auto;padding:14px 14px 108px}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 14px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.mark{
+  width:40px;height:40px;flex:0 0 40px;border-radius:12px;
+  background:var(--accent-soft);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+}
+.mark svg{width:22px;height:22px}
+.top h1{font-size:16px;font-weight:600;letter-spacing:-.2px}
+.sub{font-size:12.5px;color:var(--muted);margin-top:1px}
+.pill{
+  flex:0 0 auto;font-size:11.5px;font-weight:500;color:var(--accent);
+  background:var(--accent-soft);border-radius:999px;padding:5px 11px;white-space:nowrap;
+}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;margin-bottom:12px;box-shadow:var(--shadow);
+}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.card-head h2{font-size:15px}
+.hint{font-size:12px;color:var(--muted);white-space:nowrap;padding-top:2px}
+.meta{font-size:12.5px;color:var(--muted);line-height:1.6}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px;box-shadow:var(--shadow);
+}
+.stat .k{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+.stat .v{font-size:25px;font-weight:600;letter-spacing:-.5px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat .n{font-size:11.5px;color:var(--muted);margin-top:3px;display:block}
+.stat.alert .v{color:var(--warn)}
+.stat.alert{border-color:#EFE2CB;background:#FFFDF8}
+
+/* ---------- generic stacks / rows ---------- */
+.stack{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row .btn{flex:1 1 150px}
+
+.item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#FCFCFA;
+}
+.item .t{font-size:14px;font-weight:500}
+.item .s{font-size:12px;color:var(--muted);margin-top:2px}
+.item .num{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:99px;background:#EDEFEC;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar.partial i{background:#C9A227}
+
+/* ---------- chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 2px 12px}
+.chip{
+  flex:0 0 auto;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;
+}
+.chip[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ---------- attendance ---------- */
+.att-row{
+  border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#FCFCFA;
+}
+.att-row .who{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px}
+.att-row .name{font-size:14px;font-weight:500}
+.att-row .pos{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg3 button{
+  min-height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;
+  font-size:13px;font-weight:500;color:var(--muted);transition:background .12s,color .12s,border-color .12s;
+}
+.seg3 button[aria-pressed="true"][data-status="present"]{background:var(--accent-soft);border-color:#BBD8CC;color:var(--accent)}
+.seg3 button[aria-pressed="true"][data-status="late"]{background:var(--warn-soft);border-color:#E8D3AE;color:var(--warn)}
+.seg3 button[aria-pressed="true"][data-status="absent"]{background:var(--danger-soft);border-color:#EBC9C2;color:var(--danger)}
+
+.savebar{
+  position:sticky;bottom:76px;z-index:5;margin-top:4px;
+  background:rgba(251,250,247,.92);backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-radius:14px;padding:10px 12px;
+  box-shadow:0 -2px 14px rgba(22,33,29,.05);
+}
+.savebar-inner{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.tally{font-size:12.5px;color:var(--muted);line-height:1.4}
+.tally b{color:var(--ink);font-weight:600}
+
+/* ---------- forms ---------- */
+.field{display:block;margin-bottom:12px}
+.field > span{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.field input,.field select,.field textarea{
+  width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;
+  min-height:46px;outline:none;transition:border-color .12s,box-shadow .12s;
+}
+.field textarea{min-height:auto;line-height:1.9;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:#9CC3B4;box-shadow:0 0 0 3px rgba(14,95,76,.09);
+}
+.field input[dir="ltr"]{text-align:left}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.group{margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+.group h3{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:10px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{
+  padding:9px 15px;border-radius:999px;border:1px solid var(--line);background:#fff;
+  font-size:13px;color:var(--muted);min-height:42px;
+}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.unit{font-weight:400;font-size:11.5px;color:#94A29B;margin-inline-start:6px}
+.range{display:grid;grid-template-columns:auto 1fr 74px;gap:8px;align-items:center;margin-bottom:8px}
+.range .rtag{font-size:12.5px;color:var(--muted);min-width:24px}
+.range select,.range input{
+  width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:11px;background:#fff;outline:none;
+}
+.range input{text-align:center;padding:10px 4px;font-variant-numeric:tabular-nums}
+.range select:focus,.range input:focus{border-color:#9CC3B4;box-shadow:0 0 0 3px rgba(14,95,76,.09)}
+.search{
+  width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:11px;
+  background:#fff;margin-bottom:12px;min-height:46px;outline:none;
+}
+.search:focus{border-color:#9CC3B4;box-shadow:0 0 0 3px rgba(14,95,76,.09)}
+.err{color:var(--danger);font-size:12.5px;margin:2px 0 10px;background:var(--danger-soft);padding:9px 12px;border-radius:10px}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;
+  padding:11px 18px;border-radius:11px;border:1px solid var(--line);background:#fff;
+  font-size:14px;font-weight:500;min-height:46px;text-align:center;
+}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:active{background:#0B4E3E}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn.small{padding:7px 12px;min-height:38px;font-size:12.5px;border-radius:10px}
+.btn.wide{width:100%;margin-top:10px}
+.linkbtn{background:none;border:none;color:var(--accent);font-size:12.5px;padding:0;text-decoration:underline}
+
+/* ---------- report ---------- */
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 14px}
+.summary .box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#FCFCFA}
+.summary .box .k{font-size:11.5px;color:var(--muted);display:block}
+.summary .box .v{font-size:13.5px;font-weight:500;margin-top:2px;display:block}
+.summary .box.full{grid-column:1/-1}
+#rpMessage{background:#FCFCFA;font-size:13.5px;color:#22322C;line-height:2}
+
+/* ---------- students ---------- */
+.stu{
+  display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid var(--line);
+  border-radius:12px;background:#FCFCFA;width:100%;text-align:right;
+}
+.stu .av{
+  width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--accent-soft);
+  color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;
+}
+.stu .body{flex:1;min-width:0}
+.stu .nm{font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stu .sm{font-size:12px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stu .tel{font-size:12px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
+.badge{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}
+.badge.new{background:var(--accent-soft);color:var(--accent)}
+
+/* ---------- register done ---------- */
+.done{text-align:center;padding:30px 18px}
+.done-mark{
+  width:54px;height:54px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 14px;
+}
+.done-mark svg{width:26px;height:26px}
+.done h2{font-size:17px;margin-bottom:6px}
+.done .meta{margin-bottom:16px}
+
+/* ---------- footer ---------- */
+.foot{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 4px 0;font-size:12px;color:var(--muted);
+}
+
+/* ---------- tabbar ---------- */
+.tabbar{
+  position:fixed;bottom:0;left:0;right:0;z-index:20;
+  display:grid;grid-template-columns:repeat(6,1fr);
+  background:rgba(255,255,255,.97);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);
+  padding:6px 2px calc(6px + env(safe-area-inset-bottom));
+}
+.tab{
+  background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 0 4px;color:var(--muted);font-size:10.5px;font-weight:500;border-radius:10px;
+}
+.tab svg{width:21px;height:21px}
+.tab[aria-current="page"]{color:var(--accent)}
+.tab[aria-current="page"] svg{stroke-width:1.9}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed;right:50%;transform:translate(50%,14px);bottom:96px;z-index:40;
+  background:#16211D;color:#fff;font-size:13px;padding:11px 18px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:88vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translate(50%,0)}
+
+/* ---------- desktop ---------- */
+@media (min-width:900px){
+  .app{padding:22px 24px 40px}
+  .top h1{font-size:19px}
+  .stats{grid-template-columns:repeat(4,1fr);gap:12px}
+  .stat .v{font-size:28px}
+  .card{padding:20px}
+  .tabbar{
+    position:sticky;top:10px;z-index:30;margin:0 0 16px;
+    grid-template-columns:repeat(6,auto);justify-content:center;gap:4px;
+    border:1px solid var(--line);border-radius:14px;padding:6px;
+    background:rgba(255,255,255,.98);box-shadow:var(--shadow);
+  }
+  .tab{flex-direction:row;gap:7px;padding:9px 16px;font-size:13px}
+  .tab svg{width:17px;height:17px}
+  .savebar{position:sticky;bottom:12px;max-width:none}
+  #view-dashboard{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
+  #view-dashboard .stats{grid-column:1/-1;margin-bottom:0}
+  #view-dashboard .card{margin-bottom:0}
+  #view-followup .card,#view-register .card,#view-report .card,#view-students .card{max-width:760px;margin-inline:auto}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/>
+          <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>مركز تحفيظ القرآن الكريم</h1>
+        <p class="sub" id="todayLine"></p>
+      </div>
+    </div>
+    <span class="pill">نسخة تجريبية</span>
+  </header>
+
+<nav class="tabbar" aria-label="أقسام النظام">
+  <button class="tab" data-view="dashboard" aria-current="page" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z"/></svg>
+    <span>الرئيسية</span>
+  </button>
+  <button class="tab" data-view="attendance" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5l2 2 4-4"/><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M8 2.5v4M16 2.5v4"/></svg>
+    <span>الحضور</span>
+  </button>
+  <button class="tab" data-view="followup" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
+    <span>المتابعة</span>
+  </button>
+  <button class="tab" data-view="report" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 21l1.9-5.1A8.5 8.5 0 1 1 21 11.5z"/></svg>
+    <span>التقرير</span>
+  </button>
+  <button class="tab" data-view="students" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 11a2.6 2.6 0 1 0 0-5.2"/><path d="M17 15.4c2 .6 3.5 2.3 3.5 4.6"/></svg>
+    <span>الطلبة</span>
+  </button>
+  <button class="tab" data-view="register" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+    <span>تسجيل</span>
+  </button>
+</nav>
+
+  <!-- لوحة الإدارة -->
+  <main class="view" id="view-dashboard">
+    <div class="stats" id="stats"></div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>حضور اليوم</h2>
+        <span class="hint" id="attHint"></span>
+      </div>
+      <div id="circleSummary" class="stack"></div>
+    </section>
+
+    <section class="card" id="behindCard">
+      <div class="card-head">
+        <h2>طلبة متأخرون عن خطة الحفظ</h2>
+        <span class="hint" id="behindCount"></span>
+      </div>
+      <div id="behindList" class="stack"></div>
+    </section>
+
+    <section class="card" id="requestsCard" hidden>
+      <div class="card-head">
+        <h2>طلبات تسجيل جديدة</h2>
+        <span class="hint" id="requestsCount"></span>
+      </div>
+      <div id="requestsList" class="stack"></div>
+    </section>
+  </main>
+
+  <!-- الحضور -->
+  <main class="view" id="view-attendance" hidden>
+    <div class="chips" id="circleChips" role="tablist" aria-label="الحلقات"></div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 id="attCircleName"></h2>
+          <p class="meta" id="attCircleMeta"></p>
+        </div>
+        <button class="btn ghost small" id="markAll" type="button">الكل حاضر</button>
+      </div>
+      <div id="attList" class="stack att-list"></div>
+    </section>
+
+    <div class="savebar">
+      <div class="savebar-inner">
+        <div class="tally" id="attTally"></div>
+        <button class="btn primary" id="saveAttendance" type="button">حفظ حضور الحصة</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- المتابعة -->
+  <main class="view" id="view-followup" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>متابعة الحفظ</h2>
+        <span class="hint" id="fuSavedHint"></span>
+      </div>
+      <label class="field">
+        <span>الطالب</span>
+        <select id="fuStudent"></select>
+      </label>
+
+      <div class="group">
+        <h3>الحفظ الجديد <span class="unit">السورة ثم رقم الآية</span></h3>
+        <div class="range">
+          <span class="rtag">من</span>
+          <select id="fuFromSurah" class="surah" aria-label="من سورة"></select>
+          <input id="fuFromAyah" type="number" min="1" inputmode="numeric" aria-label="من آية">
+        </div>
+        <div class="range">
+          <span class="rtag">إلى</span>
+          <select id="fuToSurah" class="surah" aria-label="إلى سورة"></select>
+          <input id="fuToAyah" type="number" min="1" inputmode="numeric" aria-label="إلى آية">
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>المراجعة <span class="unit">السورة ثم رقم الآية</span></h3>
+        <div class="range">
+          <span class="rtag">من</span>
+          <select id="fuRevFromSurah" class="surah" aria-label="من سورة للمراجعة"></select>
+          <input id="fuRevFromAyah" type="number" min="1" inputmode="numeric" aria-label="من آية للمراجعة">
+        </div>
+        <div class="range">
+          <span class="rtag">إلى</span>
+          <select id="fuRevToSurah" class="surah" aria-label="إلى سورة للمراجعة"></select>
+          <input id="fuRevToAyah" type="number" min="1" inputmode="numeric" aria-label="إلى آية للمراجعة">
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>تقييم الحفظ</h3>
+        <div class="seg" id="gradeSeg" role="group" aria-label="تقييم الحفظ"></div>
+      </div>
+
+      <label class="field">
+        <span>ملاحظة للمحفظ (اختياري)</span>
+        <input id="fuNote" type="text" placeholder="مثال: يحتاج إعادة الآيات الأخيرة">
+      </label>
+
+      <button class="btn primary wide" id="saveFollowup" type="button">حفظ متابعة اليوم</button>
+      <button class="btn ghost wide" id="goReport" type="button">تقرير ولي الأمر لهذا الطالب</button>
+    </section>
+  </main>
+
+  <!-- تقرير ولي الأمر -->
+  <main class="view" id="view-report" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>تقرير ولي الأمر</h2>
+        <span class="hint">جاهز للإرسال</span>
+      </div>
+      <label class="field">
+        <span>الطالب</span>
+        <select id="rpStudent"></select>
+      </label>
+
+      <div class="summary" id="rpSummary"></div>
+
+      <label class="field">
+        <span>الرسالة</span>
+        <textarea id="rpMessage" rows="12" readonly></textarea>
+      </label>
+
+      <div class="row">
+        <button class="btn primary" id="copyMsg" type="button">نسخ الرسالة</button>
+        <a class="btn ghost" id="waLink" target="_blank" rel="noopener">فتح واتساب</a>
+      </div>
+      <p class="meta" id="rpPhone"></p>
+    </section>
+  </main>
+
+  <!-- الطلبة -->
+  <main class="view" id="view-students" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>الطلبة</h2>
+        <span class="hint" id="stCount"></span>
+      </div>
+      <input id="stSearch" class="search" type="search" placeholder="ابحث بالاسم أو الحلقة أو رقم الموبايل" aria-label="بحث في الطلبة">
+      <div id="stList" class="stack"></div>
+    </section>
+  </main>
+
+  <!-- التسجيل -->
+  <main class="view" id="view-register" hidden>
+    <section class="card" id="regCard">
+      <div class="card-head">
+        <h2>تسجيل طالب جديد</h2>
+        <span class="hint">يصل الطلب للإدارة</span>
+      </div>
+      <form id="regForm" novalidate>
+        <label class="field">
+          <span>اسم الطالب</span>
+          <input id="rgName" type="text" required autocomplete="off">
+        </label>
+        <div class="grid2">
+          <label class="field">
+            <span>السن</span>
+            <input id="rgAge" type="number" min="5" max="70" inputmode="numeric">
+          </label>
+          <label class="field">
+            <span>رقم ولي الأمر</span>
+            <input id="rgPhone" type="tel" required inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr">
+          </label>
+        </div>
+        <label class="field">
+          <span>اسم ولي الأمر</span>
+          <input id="rgGuardian" type="text" required autocomplete="off">
+        </label>
+        <label class="field">
+          <span>الحلقة المطلوبة</span>
+          <select id="rgCircle"></select>
+        </label>
+        <label class="field">
+          <span>ملاحظات (اختياري)</span>
+          <input id="rgNote" type="text" placeholder="مثال: مبتدئ، يحفظ جزء عمّ">
+        </label>
+        <p class="err" id="rgErr" role="alert" hidden></p>
+        <button class="btn primary wide" type="submit">إرسال طلب التسجيل</button>
+      </form>
+    </section>
+
+    <section class="card done" id="regDone" hidden>
+      <div class="done-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </div>
+      <h2>تم استلام الطلب</h2>
+      <p class="meta" id="regDoneText"></p>
+      <button class="btn ghost" id="regAgain" type="button">تسجيل طالب آخر</button>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>نموذج تجريبي: البيانات وهمية ومحفوظة على هذا الجهاز فقط.</span>
+    <button class="linkbtn" id="resetDemo" type="button">إعادة ضبط البيانات</button>
+  </footer>
+</div>
+
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   نظام إدارة مركز تحفيظ القرآن الكريم — نموذج تجريبي
+   البيانات وهمية ومحفوظة في localStorage على هذا الجهاز فقط.
+   ============================================================ */
+
+const LS_KEY = 'tahfeez_demo_v1';
+
+const SURAHS = [
+  [1,'الفاتحة',7],[2,'البقرة',286],[3,'آل عمران',200],[4,'النساء',176],[5,'المائدة',120],
+  [6,'الأنعام',165],[7,'الأعراف',206],[8,'الأنفال',75],[9,'التوبة',129],[10,'يونس',109],
+  [11,'هود',123],[12,'يوسف',111],[13,'الرعد',43],[14,'إبراهيم',52],[15,'الحجر',99],
+  [16,'النحل',128],[17,'الإسراء',111],[18,'الكهف',110],[19,'مريم',98],[20,'طه',135],
+  [21,'الأنبياء',112],[22,'الحج',78],[23,'المؤمنون',118],[24,'النور',64],[25,'الفرقان',77],
+  [26,'الشعراء',227],[27,'النمل',93],[28,'القصص',88],[29,'العنكبوت',69],[30,'الروم',60],
+  [31,'لقمان',34],[32,'السجدة',30],[33,'الأحزاب',73],[34,'سبأ',54],[35,'فاطر',45],
+  [36,'يس',83],[37,'الصافات',182],[38,'ص',88],[39,'الزمر',75],[40,'غافر',85],
+  [41,'فصلت',54],[42,'الشورى',53],[43,'الزخرف',89],[44,'الدخان',59],[45,'الجاثية',37],
+  [46,'الأحقاف',35],[47,'محمد',38],[48,'الفتح',29],[49,'الحجرات',18],[50,'ق',45],
+  [51,'الذاريات',60],[52,'الطور',49],[53,'النجم',62],[54,'القمر',55],[55,'الرحمن',78],
+  [56,'الواقعة',96],[57,'الحديد',29],[58,'المجادلة',22],[59,'الحشر',24],[60,'الممتحنة',13],
+  [61,'الصف',14],[62,'الجمعة',11],[63,'المنافقون',11],[64,'التغابن',18],[65,'الطلاق',12],
+  [66,'التحريم',12],[67,'الملك',30],[68,'القلم',52],[69,'الحاقة',52],[70,'المعارج',44],
+  [71,'نوح',28],[72,'الجن',28],[73,'المزمل',20],[74,'المدثر',56],[75,'القيامة',40],
+  [76,'الإنسان',31],[77,'المرسلات',50],[78,'النبأ',40],[79,'النازعات',46],[80,'عبس',42],
+  [81,'التكوير',29],[82,'الانفطار',19],[83,'المطففين',36],[84,'الانشقاق',25],[85,'البروج',22],
+  [86,'الطارق',17],[87,'الأعلى',19],[88,'الغاشية',26],[89,'الفجر',30],[90,'البلد',20],
+  [91,'الشمس',15],[92,'الليل',21],[93,'الضحى',11],[94,'الشرح',8],[95,'التين',8],
+  [96,'العلق',19],[97,'القدر',5],[98,'البينة',8],[99,'الزلزلة',8],[100,'العاديات',11],
+  [101,'القارعة',11],[102,'التكاثر',8],[103,'العصر',3],[104,'الهمزة',9],[105,'الفيل',5],
+  [106,'قريش',4],[107,'الماعون',7],[108,'الكوثر',3],[109,'الكافرون',6],[110,'النصر',3],
+  [111,'المسد',5],[112,'الإخلاص',4],[113,'الفلق',5],[114,'الناس',6]
+];
+
+const GRADES = ['ممتاز','جيد جدًا','جيد','يحتاج إعادة'];
+const STATUS_LABEL = {present:'حاضر', late:'متأخر', absent:'غائب'};
+
+/* ---------------- helpers ---------------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const surahName = (n) => (SURAHS[n-1] || SURAHS[0])[1];
+const ayahCount = (n) => (SURAHS[n-1] || SURAHS[0])[2];
+const arNum = (n) => new Intl.NumberFormat('ar-EG', {useGrouping:false}).format(n);
+const pad2 = (n) => (n < 10 ? '0' : '') + n;
+
+function todayKey(d) {
+  const x = d || new Date();
+  return x.getFullYear() + '-' + pad2(x.getMonth()+1) + '-' + pad2(x.getDate());
+}
+function arDate(d, locale) {
+  return new Intl.DateTimeFormat(locale || 'ar-EG-u-nu-latn', {weekday:'long', day:'numeric', month:'long', year:'numeric'}).format(d || new Date());
+}
+
+/* ---------------- seed data ---------------- */
+function seedDB() {
+  const teachers = [
+    {id:'t1', name:'الشيخ أحمد عبد الرحمن', phone:'01001234567'},
+    {id:'t2', name:'الشيخ محمود السيد', phone:'01112345678'},
+    {id:'t3', name:'الأستاذة هدى مصطفى', phone:'01223456789'}
+  ];
+
+  const circles = [
+    {id:'c1', name:'حلقة النور', teacherId:'t1', level:'حفظ جديد', schedule:'السبت والاثنين والأربعاء · ٤:٣٠ عصرًا'},
+    {id:'c2', name:'حلقة الفرقان', teacherId:'t2', level:'مراجعة وتثبيت', schedule:'الأحد والثلاثاء والخميس · ٥:٠٠ عصرًا'},
+    {id:'c3', name:'حلقة البيان', teacherId:'t1', level:'حفظ جديد للمبتدئين', schedule:'السبت والاثنين والأربعاء · ٦:٠٠ مساءً'},
+    {id:'c4', name:'حلقة الإتقان', teacherId:'t3', level:'حفظ ومراجعة', schedule:'الأحد والثلاثاء والخميس · ٤:٠٠ عصرًا'}
+  ];
+
+  const raw = [
+    // الحلقة الأولى
+    ['s1','يوسف عبد الله','عبد الله محمد','01011122334','c1',3,18,20,20,22],
+    ['s2','عمر خالد','خالد سعيد','01012233445','c1',2,17,5,20,20],
+    ['s3','مصطفى سامي','سامي إبراهيم','01113344556','c1',2,18,40,20,18],
+    ['s4','أحمد طارق','طارق فؤاد','01214455667','c1',1,18,80,20,22],
+    ['s5','زياد حسام','حسام الدين','01015566778','c1',1,20,5,20,12],
+    ['s6','عبد الرحمن فتحي','فتحي عبد الرحمن','01116677889','c1',1,19,30,20,20],
+    ['s7','كريم منصور','منصور كامل','01217788990','c1',0,2,15,15,15],
+    ['s8','طه إبراهيم','إبراهيم عبد الستار','01018899001','c1',0,78,1,15,6],
+    ['s9','أنس شعبان','شعبان محمود','01119900112','c1',0,67,1,15,14],
+    // الحلقة الثانية
+    ['s10','محمد أيمن','أيمن مصطفى','01021011223','c2',6,18,10,25,26],
+    ['s11','محمود رشاد','رشاد عبد الله','01121122334','c2',5,16,90,25,25],
+    ['s12','ياسين عادل','عادل حسن','01221233445','c2',5,17,45,25,20],
+    ['s13','حمزة صبري','صبري عبد الحميد','01021344556','c2',4,14,60,25,11],
+    ['s14','بلال وجدي','وجدي أنور','01121455667','c2',4,15,20,25,25],
+    ['s15','إبراهيم نبيل','نبيل سامي','01221566778','c2',3,12,100,25,24],
+    ['s16','سيف الدين عاطف','عاطف محمد','01021677889','c2',3,18,60,25,8],
+    ['s17','آدم مصطفى','مصطفى كمال','01121788990','c2',2,11,70,25,25],
+    // الحلقة الثالثة
+    ['s18','علي حسن','حسن علي','01221899001','c3',0,114,1,10,10],
+    ['s19','خالد سمير','سمير راضي','01021900112','c3',0,112,1,10,9],
+    ['s20','معاذ أشرف','أشرف عبد العزيز','01122011223','c3',0,111,1,10,10],
+    ['s21','رامي فؤاد','فؤاد إبراهيم','01222122334','c3',0,110,1,10,4],
+    ['s22','يحيى سعيد','سعيد مسعود','01022233445','c3',0,109,1,10,10],
+    ['s23','مروان جمال','جمال عبد الناصر','01122344556','c3',0,108,1,10,8],
+    ['s24','سلمان راضي','راضي عبد الله','01222455667','c3',0,107,1,10,10],
+    // حلقة الإتقان
+    ['s25','مريم أحمد','أحمد صابر','01022566778','c4',4,19,1,20,20],
+    ['s26','فاطمة يوسف','يوسف عادل','01122677889','c4',3,18,20,20,17],
+    ['s27','سلمى عمرو','عمرو خليل','01222788990','c4',3,17,60,20,20],
+    ['s28','جنى هشام','هشام فتحي','01022899001','c4',2,15,80,20,9],
+    ['s29','نور الهدى كمال','كمال الدين','01122900112','c4',2,14,30,20,20],
+    ['s30','أسماء رفعت','رفعت سليم','01223011223','c4',1,13,50,20,18]
+  ];
+
+  const students = raw.map(r => ({
+    id:r[0], name:r[1], guardian:r[2], phone:r[3], circleId:r[4],
+    juz:r[5], position:{surah:r[6], ayah:r[7]},
+    weeklyTarget:r[8], weeklyDone:r[9], status:'active', joined:'2026-09-12'
+  }));
+
+  const today = todayKey();
+  const attendance = {};
+  attendance[today] = {
+    c1: {s1:'present', s2:'present', s3:'present', s4:'present', s5:'late', s6:'present', s7:'present', s8:'absent', s9:'present'},
+    c2: {s10:'present', s11:'present', s12:'late', s13:'absent', s14:'present', s15:'present', s16:'present', s17:'present'}
+  };
+
+  const memorization = {};
+  memorization[today] = {
+    s1: {fromSurah:18, fromAyah:1, toSurah:18, toAyah:10, revFromSurah:17, revFromAyah:1, revToSurah:17, revToAyah:50, grade:'ممتاز', note:''},
+    s10:{fromSurah:18, fromAyah:11, toSurah:18, toAyah:25, revFromSurah:16, revFromAyah:90, revToSurah:16, revToAyah:128, grade:'جيد جدًا', note:''},
+    s25:{fromSurah:19, fromAyah:1, toSurah:19, toAyah:12, revFromSurah:18, revFromAyah:80, revToSurah:18, revToAyah:110, grade:'ممتاز', note:''}
+  };
+
+  return {teachers, circles, students, attendance, memorization, requests:[]};
+}
+
+/* ---------------- state ---------------- */
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const db = JSON.parse(raw);
+      if (db && db.students && db.circles) return db;
+    }
+  } catch (e) { /* ignore corrupt state */ }
+  return seedDB();
+}
+let DB = loadDB();
+function persist() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {}
+}
+
+const state = {view:'dashboard', circleId:'c1', fuStudent:'s1', rpStudent:'s1', attDraft:{}};
+
+const teacherOf = (c) => DB.teachers.find(t => t.id === c.teacherId) || {name:''};
+const circleById = (id) => DB.circles.find(c => c.id === id);
+const studentById = (id) => DB.students.find(s => s.id === id);
+const activeStudents = () => DB.students.filter(s => s.status !== 'new');
+const studentsOf = (circleId) => DB.students.filter(s => s.circleId === circleId && s.status !== 'new');
+const attOf = (circleId, date) => ((DB.attendance[date || todayKey()] || {})[circleId]) || null;
+const memOf = (studentId, date) => ((DB.memorization[date || todayKey()] || {})[studentId]) || null;
+
+/* ---------------- toast ---------------- */
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ---------------- navigation ---------------- */
+const VIEWS = ['dashboard','attendance','followup','report','students','register'];
+function show(view) {
+  state.view = view;
+  VIEWS.forEach(v => { $('view-' + v).hidden = (v !== view); });
+  document.querySelectorAll('.tab').forEach(b => {
+    if (b.dataset.view === view) b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+  });
+  window.scrollTo({top:0, behavior:'instant' in window ? 'instant' : 'auto'});
+  if (view === 'attendance') renderAttendance();
+  if (view === 'followup') renderFollowup();
+  if (view === 'report') renderReport();
+  if (view === 'students') renderStudents();
+}
+
+/* ---------------- dashboard ---------------- */
+function renderDashboard() {
+  const today = todayKey();
+  const active = activeStudents();
+  const recordedCircles = DB.circles.filter(c => attOf(c.id, today));
+
+  let present = 0, late = 0, absent = 0;
+  recordedCircles.forEach(c => {
+    const map = attOf(c.id, today);
+    Object.values(map).forEach(st => {
+      if (st === 'present') present++;
+      else if (st === 'late') late++;
+      else if (st === 'absent') absent++;
+    });
+  });
+  const marked = present + late + absent;
+  const behind = active.filter(s => s.weeklyDone < s.weeklyTarget);
+
+  const newCount = DB.students.filter(s => s.status === 'new').length;
+  const studentsNote = newCount ? `${active.length} مسجّل · ${newCount} طلب جديد` : `${DB.circles.length} حلقات`;
+
+  $('stats').innerHTML = [
+    `<div class="stat"><span class="k">الطلبة</span><span class="v">${DB.students.length}</span><span class="n">${studentsNote}</span></div>`,
+    `<div class="stat"><span class="k">المحفظون</span><span class="v">${DB.teachers.length}</span><span class="n">${DB.circles.length} حلقات موزعة</span></div>`,
+    `<div class="stat"><span class="k">حضور اليوم</span><span class="v">${present + late}</span><span class="n">من ${marked} طالب مسجل</span></div>`,
+    `<div class="stat ${behind.length ? 'alert' : ''}"><span class="k">متأخرون عن الخطة</span><span class="v">${behind.length}</span><span class="n">من ${active.length} طالب</span></div>`
+  ].join('');
+
+  $('attHint').textContent = `تم تسجيل ${recordedCircles.length} من ${DB.circles.length} حلقات`;
+
+  $('circleSummary').innerHTML = DB.circles.map(c => {
+    const map = attOf(c.id, today);
+    const total = studentsOf(c.id).length;
+    let p = 0, l = 0, a = 0;
+    if (map) Object.values(map).forEach(st => { if (st === 'present') p++; else if (st === 'late') l++; else if (st === 'absent') a++; });
+    const pct = map ? Math.round(((p + l) / Math.max(total,1)) * 100) : 0;
+    const detail = map
+      ? `${p} حاضر · ${l} متأخر · ${a} غائب`
+      : 'لم يُسجَّل بعد';
+    return `<button class="item" type="button" data-circle="${c.id}" style="width:100%;text-align:right;cursor:pointer">
+      <div style="flex:1;min-width:0">
+        <div class="t">${esc(c.name)}</div>
+        <div class="s">${esc(teacherOf(c).name)} · ${total} طالب</div>
+        <div class="bar ${map && pct < 85 ? 'partial' : ''}"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="num">${detail}</div>
+    </button>`;
+  }).join('');
+
+  $('circleSummary').querySelectorAll('[data-circle]').forEach(b => {
+    b.addEventListener('click', () => { state.circleId = b.dataset.circle; buildDraft(); show('attendance'); });
+  });
+
+  $('behindCount').textContent = behind.length ? `${behind.length} طالب` : 'لا أحد';
+  $('behindList').innerHTML = behind.length
+    ? behind.slice(0, 6).map(s => {
+        const c = circleById(s.circleId);
+        return `<div class="item">
+          <div><div class="t">${esc(s.name)}</div><div class="s">${esc(c ? c.name : '')} · ${esc(teacherOf(c || {}).name)}</div></div>
+          <div class="num">${s.weeklyDone} من ${s.weeklyTarget} آية</div>
+        </div>`;
+      }).join('')
+    : `<p class="meta">كل الطلبة ملتزمون بخطة هذا الأسبوع.</p>`;
+
+  const reqs = DB.requests || [];
+  $('requestsCard').hidden = reqs.length === 0;
+  if (reqs.length) {
+    $('requestsCount').textContent = `${reqs.length} طلب`;
+    $('requestsList').innerHTML = reqs.map(r => {
+      const c = circleById(r.circleId);
+      return `<div class="item">
+        <div><div class="t">${esc(r.name)} <span class="badge new">جديد</span></div>
+        <div class="s">ولي الأمر: ${esc(r.guardian)} · ${esc(c ? c.name : '')}</div></div>
+        <div class="num" dir="ltr">${esc(r.phone)}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+/* ---------------- attendance ---------------- */
+function buildDraft() {
+  const saved = attOf(state.circleId) || {};
+  state.attDraft = Object.assign({}, saved);
+}
+
+function renderAttendance() {
+  $('circleChips').innerHTML = DB.circles.map(c =>
+    `<button class="chip" role="tab" type="button" data-circle="${c.id}" aria-selected="${c.id === state.circleId}">${esc(c.name)}</button>`
+  ).join('');
+  $('circleChips').querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      state.circleId = chip.dataset.circle;
+      buildDraft();
+      renderAttendance();
+    });
+  });
+
+  const c = circleById(state.circleId);
+  const t = teacherOf(c);
+  $('attCircleName').textContent = c.name;
+  $('attCircleMeta').textContent = `${t.name} · ${c.level} · ${c.schedule}`;
+
+  const list = studentsOf(c.id);
+  $('attList').innerHTML = list.map(s => {
+    const st = state.attDraft[s.id] || '';
+    return `<div class="att-row">
+      <div class="who">
+        <span class="name">${esc(s.name)}</span>
+        <span class="pos">${s.position ? 'الجزء ' + s.juz + ' · ' + surahName(s.position.surah) : 'لم يبدأ'}</span>
+      </div>
+      <div class="seg3" data-student="${s.id}">
+        ${['present','late','absent'].map(k =>
+          `<button type="button" data-status="${k}" aria-pressed="${st === k}">${STATUS_LABEL[k]}</button>`
+        ).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  $('attList').querySelectorAll('.seg3').forEach(seg => {
+    const sid = seg.dataset.student;
+    seg.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.status;
+        if (state.attDraft[sid] === k) delete state.attDraft[sid];
+        else state.attDraft[sid] = k;
+        seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(state.attDraft[sid] === b.dataset.status)));
+        renderTally();
+      });
+    });
+  });
+
+  $('markAll').onclick = () => {
+    list.forEach(s => { state.attDraft[s.id] = 'present'; });
+    renderAttendance();
+    toast('تم تحديد الجميع حاضرين، اضغط حفظ');
+  };
+
+  renderTally();
+}
+
+function renderTally() {
+  const list = studentsOf(state.circleId);
+  let p = 0, l = 0, a = 0, none = 0;
+  list.forEach(s => {
+    const st = state.attDraft[s.id];
+    if (st === 'present') p++; else if (st === 'late') l++; else if (st === 'absent') a++; else none++;
+  });
+  const saved = !!attOf(state.circleId);
+  $('attTally').innerHTML = `<b>${p}</b> حاضر · <b>${l}</b> متأخر · <b>${a}</b> غائب${none ? ' · <b>' + none + '</b> بدون تسجيل' : ''}` +
+    (saved ? '<br>محفوظ بالفعل اليوم' : '');
+}
+
+function saveAttendance() {
+  const list = studentsOf(state.circleId);
+  const marked = list.filter(s => state.attDraft[s.id]);
+  if (!marked.length) { toast('حدّد حضور طالب واحد على الأقل'); return; }
+  const today = todayKey();
+  DB.attendance[today] = DB.attendance[today] || {};
+  DB.attendance[today][state.circleId] = Object.assign({}, state.attDraft);
+  persist();
+  renderTally();
+  renderDashboard();
+  toast(`تم حفظ حضور ${circleById(state.circleId).name} · ${marked.length} طالب`);
+}
+
+/* ---------------- follow-up ---------------- */
+function fillSurahSelects() {
+  const opts = SURAHS.map(([n, name]) => `<option value="${n}">${name}</option>`).join('');
+  document.querySelectorAll('select.surah').forEach(sel => {
+    const keep = sel.value;
+    sel.innerHTML = opts;
+    if (keep) sel.value = keep;
+  });
+}
+
+function fillAyah(sel, input, value) {
+  const max = ayahCount(Number(sel.value));
+  input.max = String(max);
+  input.value = String(value ? Math.min(value, max) : 1);
+}
+
+function syncAyahs() {
+  fillAyah($('fuFromSurah'), $('fuFromAyah'), Number($('fuFromAyah').value));
+  fillAyah($('fuToSurah'), $('fuToAyah'), Number($('fuToAyah').value));
+  fillAyah($('fuRevFromSurah'), $('fuRevFromAyah'), Number($('fuRevFromAyah').value));
+  fillAyah($('fuRevToSurah'), $('fuRevToAyah'), Number($('fuRevToAyah').value));
+}
+
+function studentOptions(selected) {
+  return DB.circles.map(c => {
+    const kids = studentsOf(c.id);
+    if (!kids.length) return '';
+    return `<optgroup label="${esc(c.name)}">` + kids.map(s =>
+      `<option value="${s.id}" ${s.id === selected ? 'selected' : ''}>${esc(s.name)}</option>`
+    ).join('') + '</optgroup>';
+  }).join('');
+}
+
+let gradeValue = 'ممتاز';
+
+function renderGrade() {
+  $('gradeSeg').innerHTML = GRADES.map(g =>
+    `<button type="button" data-grade="${esc(g)}" aria-pressed="${g === gradeValue}">${esc(g)}</button>`
+  ).join('');
+  $('gradeSeg').querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => {
+      gradeValue = b.dataset.grade;
+      $('gradeSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.grade === gradeValue)));
+    });
+  });
+}
+
+function renderFollowup() {
+  $('fuStudent').innerHTML = studentOptions(state.fuStudent);
+  const s = studentById(state.fuStudent);
+  const rec = memOf(state.fuStudent);
+  const pos = (s && s.position) || {surah:18, ayah:1};
+
+  if (rec) {
+    $('fuFromSurah').value = rec.fromSurah;
+    $('fuFromAyah').value = rec.fromAyah;
+    $('fuToSurah').value = rec.toSurah;
+    $('fuToAyah').value = rec.toAyah;
+    $('fuRevFromSurah').value = rec.revFromSurah;
+    $('fuRevFromAyah').value = rec.revFromAyah;
+    $('fuRevToSurah').value = rec.revToSurah;
+    $('fuRevToAyah').value = rec.revToAyah;
+    gradeValue = rec.grade;
+    $('fuNote').value = rec.note || '';
+    $('fuSavedHint').textContent = 'مسجل اليوم';
+  } else {
+    $('fuFromSurah').value = pos.surah;
+    $('fuFromAyah').value = pos.ayah;
+    $('fuToSurah').value = pos.surah;
+    $('fuToAyah').value = Math.min(ayahCount(pos.surah), pos.ayah + 5);
+    $('fuRevFromSurah').value = pos.surah;
+    $('fuRevFromAyah').value = 1;
+    $('fuRevToSurah').value = pos.surah;
+    $('fuRevToAyah').value = Math.min(ayahCount(pos.surah), pos.ayah + 5);
+    gradeValue = 'ممتاز';
+    $('fuNote').value = '';
+    $('fuSavedHint').textContent = 'لم تُسجل بعد';
+  }
+  syncAyahs();
+  renderGrade();
+}
+
+function saveFollowup() {
+  const sid = state.fuStudent;
+  const rec = {
+    fromSurah: Number($('fuFromSurah').value), fromAyah: Number($('fuFromAyah').value) || 1,
+    toSurah: Number($('fuToSurah').value), toAyah: Number($('fuToAyah').value) || 1,
+    revFromSurah: Number($('fuRevFromSurah').value), revFromAyah: Number($('fuRevFromAyah').value) || 1,
+    revToSurah: Number($('fuRevToSurah').value), revToAyah: Number($('fuRevToAyah').value) || 1,
+    grade: gradeValue,
+    note: $('fuNote').value.trim()
+  };
+  const today = todayKey();
+  DB.memorization[today] = DB.memorization[today] || {};
+  DB.memorization[today][sid] = rec;
+
+  // تحديث تقدم الطالب وقدره الأسبوعي
+  const s = studentById(sid);
+  if (s) {
+    const verses = rec.fromSurah === rec.toSurah ? Math.max(rec.toAyah - rec.fromAyah + 1, 0) : 5;
+    s.weeklyDone = Math.min(s.weeklyTarget, s.weeklyDone + verses);
+    if (rec.toSurah !== s.position.surah || rec.toAyah > s.position.ayah) {
+      s.position = {surah: rec.toSurah, ayah: rec.toAyah};
+    }
+  }
+  persist();
+  $('fuSavedHint').textContent = 'مسجل اليوم';
+  renderDashboard();
+  toast('تم حفظ متابعة ' + (s ? s.name : 'الطالب'));
+}
+
+/* ---------------- report ---------------- */
+function buildMessage(studentId) {
+  const s = studentById(studentId);
+  if (!s) return '';
+  const c = circleById(s.circleId);
+  const t = c ? teacherOf(c) : {name:''};
+  const att = (attOf(s.circleId) || {})[s.id];
+  const rec = memOf(studentId);
+  const today = new Date();
+
+  const lines = [];
+  lines.push('السلام عليكم ورحمة الله وبركاته');
+  lines.push('أستاذ/ة ولي أمر الطالب: ' + s.name);
+  lines.push('');
+  lines.push('تقرير حصة اليوم · ' + arDate(today, 'ar-EG'));
+  lines.push('الحلقة: ' + (c ? c.name : '') + ' · ' + t.name);
+  lines.push('');
+  lines.push('الحضور: ' + (att ? STATUS_LABEL[att] : 'لم يُسجَّل بعد'));
+
+  if (rec) {
+    lines.push('الحفظ الجديد: من سورة ' + surahName(rec.fromSurah) + ' آية ' + arNum(rec.fromAyah) +
+               ' إلى سورة ' + surahName(rec.toSurah) + ' آية ' + arNum(rec.toAyah));
+    lines.push('المراجعة: من سورة ' + surahName(rec.revFromSurah) + ' آية ' + arNum(rec.revFromAyah) +
+               ' إلى سورة ' + surahName(rec.revToSurah) + ' آية ' + arNum(rec.revToAyah));
+    lines.push('التقييم: ' + rec.grade);
+    if (rec.note) lines.push('ملاحظة المحفظ: ' + rec.note);
+  } else {
+    lines.push('الحفظ الجديد: لم يُسجَّل بعد');
+  }
+
+  lines.push('');
+  lines.push('بارك الله فيكم ونفع بكم.');
+  lines.push('مركز تحفيظ القرآن الكريم');
+  return lines.join('\n');
+}
+
+function renderReport() {
+  $('rpStudent').innerHTML = studentOptions(state.rpStudent);
+  const s = studentById(state.rpStudent);
+  if (!s) return;
+
+  const c = circleById(s.circleId);
+  const att = (attOf(s.circleId) || {})[s.id];
+  const rec = memOf(s.id);
+
+  const attBox = `<div class="box"><span class="k">الحضور اليوم</span><span class="v">${att ? STATUS_LABEL[att] : 'لم يُسجَّل'}</span></div>`;
+  const gradeBox = `<div class="box"><span class="k">تقييم الحفظ</span><span class="v">${rec ? esc(rec.grade) : 'لم يُسجَّل'}</span></div>`;
+  const memBox = `<div class="box full"><span class="k">حفظ اليوم</span><span class="v">${rec ? ('من سورة ' + surahName(rec.fromSurah) + ' آية ' + arNum(rec.fromAyah) + ' إلى سورة ' + surahName(rec.toSurah) + ' آية ' + arNum(rec.toAyah)) : 'لم يُسجَّل'}</span></div>`;
+  const whoBox = `<div class="box full"><span class="k">ولي الأمر</span><span class="v">${esc(s.guardian)} · <span dir="ltr">${esc(s.phone)}</span></span></div>`;
+
+  $('rpSummary').innerHTML = attBox + gradeBox + memBox + whoBox;
+  $('rpMessage').value = buildMessage(s.id);
+
+  const intl = '20' + String(s.phone).replace(/^0/, '');
+  const wa = 'https://wa.me/' + intl + '?text=' + encodeURIComponent($('rpMessage').value);
+  const link = $('waLink');
+  link.href = wa;
+  $('rpPhone').textContent = 'الرسالة تُفتح في واتساب على رقم ولي الأمر: ' + s.phone;
+}
+
+function copyMessage() {
+  const txt = $('rpMessage').value;
+  const done = () => toast('تم نسخ الرسالة');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(() => legacyCopy(txt, done));
+  } else {
+    legacyCopy(txt, done);
+  }
+}
+function legacyCopy(txt, done) {
+  const ta = $('rpMessage');
+  ta.removeAttribute('readonly');
+  ta.select();
+  ta.setSelectionRange(0, txt.length);
+  try { document.execCommand('copy'); done(); } catch (e) { toast('انسخ الرسالة يدويًا'); }
+  ta.setAttribute('readonly','readonly');
+  ta.blur();
+}
+
+/* ---------------- students ---------------- */
+function renderStudents() {
+  const q = ($('stSearch').value || '').trim();
+  const all = DB.students.slice().sort((a,b) => {
+    if ((a.status === 'new') !== (b.status === 'new')) return a.status === 'new' ? -1 : 1;
+    return a.name.localeCompare(b.name, 'ar');
+  });
+  const list = all.filter(s => {
+    if (!q) return true;
+    const c = circleById(s.circleId);
+    const hay = [s.name, s.guardian, s.phone, c ? c.name : '', c ? teacherOf(c).name : ''].join(' ');
+    return hay.indexOf(q) !== -1;
+  });
+
+  $('stCount').textContent = `${list.length} من ${DB.students.length}`;
+
+  $('stList').innerHTML = list.length ? list.map(s => {
+    const c = circleById(s.circleId);
+    const behind = s.status !== 'new' && s.weeklyDone < s.weeklyTarget;
+    const badge = s.status === 'new' ? '<span class="badge new">طلب جديد</span>' : (behind ? '<span class="badge">متأخر</span>' : '');
+    const prog = s.position
+      ? `الجزء ${s.juz} · سورة ${surahName(s.position.surah)} · آية ${s.position.ayah}`
+      : 'لم يبدأ بعد';
+    return `<button class="stu" type="button" data-student="${s.id}">
+      <span class="av">${esc(s.name.trim().charAt(0))}</span>
+      <span class="body">
+        <span class="nm">${esc(s.name)} ${badge}</span>
+        <span class="sm">${esc(c ? c.name : '')} · ${prog}</span>
+        <span class="tel">${esc(s.phone)}</span>
+      </span>
+    </button>`;
+  }).join('') : `<p class="meta">لا يوجد طالب بهذا الاسم.</p>`;
+
+  $('stList').querySelectorAll('[data-student]').forEach(b => {
+    b.addEventListener('click', () => {
+      const s = studentById(b.dataset.student);
+      if (s.status === 'new') { toast('طلب جديد، يُضاف للحلقة بعد قبول الإدارة'); return; }
+      state.fuStudent = s.id;
+      state.circleId = s.circleId;
+      show('followup');
+    });
+  });
+}
+
+/* ---------------- registration ---------------- */
+function renderRegister() {
+  $('rgCircle').innerHTML = DB.circles.map(c =>
+    `<option value="${c.id}">${esc(c.name)} · ${esc(teacherOf(c).name)}</option>`
+  ).join('');
+}
+
+function submitRegistration(e) {
+  e.preventDefault();
+  const name = $('rgName').value.trim();
+  const guardian = $('rgGuardian').value.trim();
+  const phone = $('rgPhone').value.trim();
+  const age = $('rgAge').value.trim();
+  const circleId = $('rgCircle').value;
+  const note = $('rgNote').value.trim();
+  const err = $('rgErr');
+
+  const fail = (msg) => { err.textContent = msg; err.hidden = false; };
+  if (name.length < 3) return fail('اكتب اسم الطالب كاملًا.');
+  if (guardian.length < 3) return fail('اكتب اسم ولي الأمر.');
+  if (!/^01[0-9]{9}$/.test(phone)) return fail('رقم الموبايل يجب أن يكون 11 رقمًا ويبدأ بـ 01.');
+
+  const id = 's' + (Date.now() % 100000);
+  DB.students.push({
+    id, name, guardian, phone, circleId,
+    juz:0, position:null, weeklyTarget:15, weeklyDone:0,
+    status:'new', joined: todayKey(), age: age ? Number(age) : null, note
+  });
+  DB.requests = DB.requests || [];
+  DB.requests.push({id:'r' + id, name, guardian, phone, circleId, note, age, at: new Date().toISOString()});
+  persist();
+
+  err.hidden = true;
+  $('regForm').reset();
+  $('regCard').hidden = true;
+  $('regDone').hidden = false;
+  $('regDoneText').textContent = `تم استلام طلب ${name}. الطلب ظاهر الآن في قائمة الطلبة وفي لوحة الإدارة.`;
+  renderDashboard();
+  toast('تم إرسال طلب التسجيل');
+}
+
+/* ---------------- boot ---------------- */
+function init() {
+  $('todayLine').textContent = arDate(new Date());
+  fillSurahSelects();
+  buildDraft();
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => show(tab.dataset.view));
+  });
+
+  $('saveAttendance').addEventListener('click', saveAttendance);
+
+  $('fuStudent').addEventListener('change', (e) => { state.fuStudent = e.target.value; renderFollowup(); });
+  ['fuFromSurah','fuToSurah','fuRevFromSurah','fuRevToSurah'].forEach(id => {
+    $(id).addEventListener('change', syncAyahs);
+  });
+  $('saveFollowup').addEventListener('click', saveFollowup);
+  $('goReport').addEventListener('click', () => { state.rpStudent = state.fuStudent; show('report'); });
+
+  $('rpStudent').addEventListener('change', (e) => { state.rpStudent = e.target.value; renderReport(); });
+  $('copyMsg').addEventListener('click', copyMessage);
+
+  $('stSearch').addEventListener('input', renderStudents);
+
+  $('regForm').addEventListener('submit', submitRegistration);
+  $('regAgain').addEventListener('click', () => {
+    $('regDone').hidden = true;
+    $('regCard').hidden = false;
+    $('rgName').focus();
+  });
+
+  $('resetDemo').addEventListener('click', () => {
+    if (confirm('إعادة ضبط البيانات التجريبية؟ سيتم مسح كل ما سجلته.')) {
+      localStorage.removeItem(LS_KEY);
+      location.reload();
+    }
+  });
+
+  renderDashboard();
+  renderAttendance();
+  renderFollowup();
+  renderReport();
+  renderStudents();
+  renderRegister();
+  show('dashboard');
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
