@@ -1404,22 +1404,24 @@ function applyInstallBrand() {
     if (!el) { el = document.createElement('link'); el.rel = rel; document.head.appendChild(el); }
     el.href = href;
   };
-  const manifestLink = () => {
+  if (!window.__defaultApple) {
+    const a = document.querySelector('link[rel="apple-touch-icon"]');
+    window.__defaultApple = a ? a.getAttribute('href') : '';
+  }
+  const finish = () => {
+    const defIcon = new URL('icon.svg', location.href).href;
+    setLink('icon', window.__iconSmall || defIcon);
+    setLink('apple-touch-icon', window.__iconSmall || window.__defaultApple || defIcon);
     const m = buildManifest(c, window.__iconBig, window.__iconSmall);
     const url = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
     if (window.__manifestUrl) URL.revokeObjectURL(window.__manifestUrl);
     window.__manifestUrl = url;
     setLink('manifest', url);
   };
-  const applyIcons = () => {
-    if (window.__iconSmall) setLink('apple-touch-icon', window.__iconSmall);
-    if (window.__iconSmall) setLink('icon', window.__iconSmall);
-    manifestLink();
-  };
-  if (!c.photo) { window.__iconBig = null; window.__iconSmall = null; applyIcons(); return; }
+  if (!c.photo) { window.__iconBig = null; window.__iconSmall = null; finish(); return; }
   Promise.all([iconFromPhoto(c.photo, 512), iconFromPhoto(c.photo, 192)]).then(([big, small]) => {
     window.__iconBig = big; window.__iconSmall = small;
-    applyIcons();
+    finish();
   });
 }
 
@@ -1436,6 +1438,7 @@ function installBlock() {
     (installEvt
       ? '<button class="btn primary wide" data-act="do-install">تثبيت التطبيق</button>'
       : '<div class="hint">على الآيفون: زرار المشاركة في سفاري ← «إضافة إلى الشاشة الرئيسية». على أندرويد: قائمة المتصفح ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</div>') +
+    '<div class="hint" style="margin-top:8px">لو غيّرت اسم المركز أو صورته بعد التثبيت، امسح التطبيق من الشاشة الرئيسية وضيفه من جديد عشان الأيقونة والاسم يتحدّثوا. جوه الموقع بيتغيّروا فورًا.</div>' +
   '</div>';
 }
 
