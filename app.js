@@ -1373,26 +1373,6 @@ function iconFromPhoto(photo, size) {
   });
 }
 
-function buildManifest(c, big, small) {
-  const name = c.name || 'مركز تحفيظ القرآن الكريم';
-  const icons = [];
-  if (big) icons.push({ src: big, sizes: '512x512', type: 'image/png', purpose: 'any' });
-  if (small) icons.push({ src: small, sizes: '192x192', type: 'image/png', purpose: 'any' });
-  if (!icons.length) {
-    const def = new URL('icon.svg', location.href).href;
-    icons.push({ src: def, sizes: 'any', type: 'image/svg+xml', purpose: 'any' });
-    icons.push({ src: def, sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' });
-  }
-  return {
-    name: name, short_name: (name.split(/\s+/).length > 2 ? name.split(/\s+/).slice(0, 2).join(' ') : name),
-    description: 'نظام إدارة مركز تحفيظ القرآن',
-    lang: 'ar', dir: 'rtl', start_url: './', scope: './',
-    display: 'standalone', orientation: 'portrait',
-    background_color: '#F6F5F0', theme_color: '#0B5445',
-    icons: icons
-  };
-}
-
 let lastIconKey = null;
 function applyInstallBrand() {
   const c = DB.center || {};
@@ -1408,20 +1388,25 @@ function applyInstallBrand() {
     const a = document.querySelector('link[rel="apple-touch-icon"]');
     window.__defaultApple = a ? a.getAttribute('href') : '';
   }
-  const finish = () => {
-    const defIcon = new URL('icon.svg', location.href).href;
-    setLink('icon', window.__iconSmall || defIcon);
-    setLink('apple-touch-icon', window.__iconSmall || window.__defaultApple || defIcon);
-    const m = buildManifest(c, window.__iconBig, window.__iconSmall);
-    const url = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
-    if (window.__manifestUrl) URL.revokeObjectURL(window.__manifestUrl);
-    window.__manifestUrl = url;
-    setLink('manifest', url);
-  };
-  if (!c.photo) { window.__iconBig = null; window.__iconSmall = null; finish(); return; }
-  Promise.all([iconFromPhoto(c.photo, 512), iconFromPhoto(c.photo, 192)]).then(([big, small]) => {
-    window.__iconBig = big; window.__iconSmall = small;
-    finish();
+  const defIcon = new URL('icon.svg', location.href).href;
+  /* المانيفست والأيقونة بيتبعتوا للـservice worker على نفس الروابط الثابتة */
+  const brand = { name: c.name || 'مركز تحفيظ القرآن الكريم', photo: c.photo || null };
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then(reg => {
+      const target = reg.active || navigator.serviceWorker.controller;
+      if (target) target.postMessage({ type: 'brand', brand: brand });
+    }).catch(() => {});
+  }
+  if (!c.photo) {
+    window.__iconSmall = null;
+    setLink('icon', defIcon);
+    setLink('apple-touch-icon', window.__defaultApple || defIcon);
+    return;
+  }
+  iconFromPhoto(c.photo, 192).then(small => {
+    window.__iconSmall = small;
+    setLink('icon', small || defIcon);
+    setLink('apple-touch-icon', small || window.__defaultApple || defIcon);
   });
 }
 
@@ -1438,7 +1423,7 @@ function installBlock() {
     (installEvt
       ? '<button class="btn primary wide" data-act="do-install">تثبيت التطبيق</button>'
       : '<div class="hint">على الآيفون: زرار المشاركة في سفاري ← «إضافة إلى الشاشة الرئيسية». على أندرويد: قائمة المتصفح ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</div>') +
-    '<div class="hint" style="margin-top:8px">لو غيّرت اسم المركز أو صورته بعد التثبيت، امسح التطبيق من الشاشة الرئيسية وضيفه من جديد عشان الأيقونة والاسم يتحدّثوا. جوه الموقع بيتغيّروا فورًا.</div>' +
+    '<div class="hint" style="margin-top:8px">جوه الموقع الاسم واللوجو بيتغيّروا فورًا. أيقونة التطبيق على الشاشة الرئيسية: أندرويد بيحدّثها لوحده بعد ما تفتح التطبيق تاني، والآيفون لازم تمسح التطبيق وتضيفه من جديد.</div>' +
   '</div>';
 }
 
