@@ -1,5 +1,5 @@
 /* كاش بسيط + مانيفست وأيقونة بيتغيروا مع بيانات المركز على نفس الروابط */
-const CACHE = 'tahfeez-v9';
+const CACHE = 'tahfeez-v10';
 const FILES = ['./', './index.html', './styles.css', './surahs.js', './app.js', './icon.svg'];
 const BRAND_DB = 'tahfeez-brand';
 
@@ -61,27 +61,15 @@ async function manifestResponse() {
   const b = await readBrand();
   const name = (b && b.name) || 'مركز تحفيظ القرآن الكريم';
   const words = name.split(/\s+/);
-  let icons = [{ src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }];
-  if (b && b.photo) {
-    /* الأيقونة جوه المانيفست نفسه، عشان تتنزّل معاه على طول من غير طلب ملف منفصل */
-    const [b192, b512] = await Promise.all([iconBlob(192), iconBlob(512)]);
-    const d192 = b192 ? await blobDataUrl(b192) : '';
-    const d512 = b512 ? await blobDataUrl(b512) : '';
-    if (d192 && d512) {
-      icons = [
-        { src: d192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: d512, sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: d512, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        { src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
-      ];
-    } else {
-      icons = [
-        { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
-      ];
-    }
-  }
+  /* أيقونة المُثبِّت لازم تكون ملف حقيقي على النت — كروم وجوجل بينزّلوها بأنفسهم */
+  const pub = (b && b.iconUrl) || '';
+  const icons = pub
+    ? [
+        { src: pub, sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: pub, sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: pub, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      ]
+    : [{ src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }];
   const m = {
     id: './',
     name: name,
