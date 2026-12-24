@@ -569,6 +569,35 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
 .set-photo-act{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .file-btn{position:relative;overflow:hidden;cursor:pointer}
 .file-btn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.row-top.tappable{cursor:pointer}
+.row-top.tappable:active{opacity:.7}
+
+/* ---------- header menu (⋮) ---------- */
+.btn.menu-btn{padding:0 9px;height:36px;border-radius:11px;background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+.btn.menu-btn svg{width:18px;height:18px}
+.btn.menu-btn.on{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--accent)}
+#adminMenu[hidden]{display:none}
+.menu-scrim{position:fixed;inset:0;background:rgba(18,26,22,.28);z-index:55;border:0;padding:0}
+.menu-panel{
+  position:fixed;z-index:60;top:62px;inset-inline-end:14px;min-width:236px;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 14px 34px rgba(20,32,26,.16);padding:6px;
+}
+.menu-row{
+  display:flex;align-items:center;gap:11px;width:100%;padding:13px 12px;border:0;background:none;
+  border-radius:11px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;text-align:start;
+}
+.menu-row:hover,.menu-row:focus-visible{background:#F5F6F1;outline:none}
+.menu-row svg{width:19px;height:19px;color:var(--accent);flex:none}
+.menu-row .mcount{margin-inline-start:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (max-width:560px){
+  .menu-panel{
+    top:auto;bottom:0;inset-inline:0;min-width:0;border-radius:20px 20px 0 0;
+    padding:8px 10px 20px;box-shadow:0 -10px 34px rgba(20,32,26,.2);
+  }
+  .menu-panel::before{content:"";display:block;width:42px;height:4px;border-radius:2px;background:#DDE2D8;margin:4px auto 10px}
+  .menu-row{padding:15px 12px}
+}
 
 </style>
 </head>
@@ -649,6 +678,9 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
       </div>
     </div>
     <div class="top-actions">
+      <button class="btn menu-btn" id="menuBtn" type="button" data-act="menu-toggle" aria-haspopup="menu" aria-expanded="false" aria-label="قوائم المركز" title="قوائم المركز" hidden>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.4" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.6" r="1.9"/></svg>
+      </button>
       <span class="who" id="whoTag">الإدارة</span>
       <button class="btn logout" id="logoutBtn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg>
@@ -658,6 +690,8 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
   </header>
 
   <nav class="nav" id="nav" aria-label="أقسام النظام"></nav>
+
+  <div id="adminMenu" hidden></div>
 
   <div class="imp" id="impBanner" hidden>
     <span>تعرض الآن واجهة <b id="impName"></b></span>
@@ -931,7 +965,7 @@ function seed() {
 
 let DB = null;
 let session = null;
-let ui = { view: 'home', search: '', att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwMode: {}, hwValue: {}, hwGrade: {} };
+let ui = { view: 'home', search: '', att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwMode: {}, hwValue: {}, hwGrade: {}, spId: null, confirmLogout: false, menuOpen: false };
 
 function load() {
   try { DB = JSON.parse(localStorage.getItem(LS_DATA)); } catch (e) { DB = null; }
@@ -1024,12 +1058,8 @@ function findAccount(name, code) {
 const NAV = {
   admin: [
     { key: 'home', label: 'الرئيسية', ic: 'home' },
-    { key: 'students', label: 'الطلاب', ic: 'users' },
-    { key: 'teachers', label: 'المحفظون', ic: 'teacher' },
-    { key: 'admins', label: 'الإداريون', ic: 'shield' },
     { key: 'requests', label: 'الطلبات', ic: 'inbox' },
-    { key: 'reports', label: 'التقارير', ic: 'chart' },
-    { key: 'settings', label: 'الإعدادات', ic: 'gear' }
+    { key: 'reports', label: 'التقارير', ic: 'chart' }
   ],
   teacher: [
     { key: 'home', label: 'الرئيسية', ic: 'home' },
@@ -1051,6 +1081,36 @@ function renderNav() {
     '<button data-act="tab" data-view="' + it.key + '" aria-current="' + (ui.view === it.key ? 'page' : 'false') + '">' +
     icon(it.ic) + '<span>' + it.label + '</span></button>'
   ).join('');
+}
+
+/* ---------- header menu (⋮) ---------- */
+const ADMIN_MENU = [
+  { key: 'students', label: 'الطلاب', ic: 'users', count: () => DB.students.length },
+  { key: 'teachers', label: 'المحفظون', ic: 'teacher', count: () => DB.teachers.length },
+  { key: 'admins', label: 'الإداريون', ic: 'shield', count: () => DB.admins.length },
+  { key: 'settings', label: 'الإعدادات', ic: 'gear' }
+];
+
+function renderMenu() {
+  const isAdmin = eff().role === 'admin';
+  const btn = $('#menuBtn'), box = $('#adminMenu');
+  const open = !!(isAdmin && ui.menuOpen);
+  if (btn) {
+    btn.hidden = !isAdmin;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.classList.toggle('on', open || (isAdmin && ['students', 'teachers', 'admins', 'settings', 'spage'].indexOf(ui.view) >= 0));
+  }
+  if (!box) return;
+  if (!open) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '<button class="menu-scrim" data-act="menu-close" aria-label="إغلاق القائمة" tabindex="-1"></button>' +
+    '<div class="menu-panel" role="menu" aria-label="قوائم المركز">' +
+    ADMIN_MENU.map(it =>
+      '<button class="menu-row" role="menuitem" data-act="menu-go" data-view="' + it.key + '">' +
+        icon(it.ic) + '<span>' + it.label + '</span>' +
+        (it.count ? '<span class="mcount">' + it.count() + '</span>' : '') +
+      '</button>').join('') +
+    '</div>';
 }
 
 /* ---------- small pieces ---------- */
@@ -1109,7 +1169,7 @@ function viewAdminStudents() {
   const rows = list.map(s => {
     const moving = ui.moveId === s.id;
     return '<div class="row col">' +
-      '<div class="row-top">' +
+      '<div class="row-top tappable" data-act="open-spage" data-id="' + s.id + '">' +
         av(s) +
         '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
         '<div class="meta">' + esc(teacherOf(s.teacherId).name) + ' · كود ' + esc(s.code) + '</div></div>' +
@@ -1150,6 +1210,92 @@ function viewAdminStudents() {
     form +
     '<div class="search">' + icon('search') + '<input id="q" type="text" placeholder="ابحث بالاسم أو المحفظ" value="' + esc(ui.search) + '"></div>' +
     '<div class="list">' + (rows || empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
+}
+
+
+/* ---------- admin: one student page ---------- */
+function recentMonths(n) {
+  const base = monthKey(today()).split('-').map(Number);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const d = new Date(Date.UTC(base[0], base[1] - 1 - i, 1));
+    out.push(d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1));
+  }
+  return out;
+}
+
+function viewAdminStudentPage() {
+  const s = studentOf(ui.spId);
+  if (!s) return viewAdminStudents();
+  const t = teacherOf(s.teacherId);
+  const atts = DB.attendance.filter(a => a.studentId === s.id).sort((a, b) => b.date.localeCompare(a.date));
+  const present = atts.filter(a => a.status === 'present').length;
+  const absent = atts.filter(a => a.status === 'absent').length;
+  const sess = sessionsOf(s.id);
+  const recCount = sess.reduce((n, x) => n + x.recitations.length, 0);
+  const hw = DB.homework.filter(h => h.studentId === s.id).sort((a, b) => b.date.localeCompare(a.date));
+  const months = recentMonths(3);
+
+  const attRows = atts.slice(0, 14).map(a =>
+    '<div class="row flat" style="padding:9px 11px">' +
+      '<div class="main"><div class="title" style="font-weight:500">' + fmtHijriShort(a.date) + ' · ' + fmtShort(a.date) + '</div></div>' +
+      '<div class="trail">' + attBadge(a.status) + '</div>' +
+    '</div>'
+  ).join('') || empty('clipboard', 'لا يوجد سجل حضور', 'لم يُسجَّل حضور لهذا الطالب بعد.');
+
+  const recCards = sess.map(x =>
+    '<div class="card tight">' +
+      '<div class="sec-head" style="margin:0 0 8px"><h3 style="font-size:13px">' + fmtHijriShort(x.date) + ' · ' + fmtShort(x.date) + '</h3></div>' +
+      (x.recitations.length
+        ? x.recitations.map(r => '<div class="daily-rec"><span>' + esc(r.text) + '</span><b>' + esc(gradeText(r)) + '</b></div>').join('')
+        : '<div class="hint">لا يوجد تسميع مسجّل في هذا اليوم.</div>') +
+      (x.notes ? '<div class="hw-sub" style="margin-top:6px">ملاحظات: ' + esc(x.notes) + '</div>' : '') +
+    '</div>'
+  ).join('') || empty('book', 'لا يوجد تسميع', 'لم تُسجَّل حصص لهذا الطالب بعد.');
+
+  const hwCards = hw.map(h =>
+    '<div class="card tight hw-card">' +
+      '<div class="hw-text">' + esc(h.text) + '</div>' +
+      '<div class="hw-meta">أُسند في ' + fmtShort(h.date) + '</div>' +
+      (h.status === 'done' && h.submission
+        ? '<div class="hw-sub">سلّمه في ' + fmtShort(h.submission.date) + ' — ' + esc(gradeText(h.submission)) + (h.submission.note ? ' · ' + esc(h.submission.note) : '') + '</div>'
+        : '<span class="badge">بانتظار تسليم الطالب</span>') +
+    '</div>'
+  ).join('') || empty('check', 'لا يوجد واجب', 'المحفظ لم يُسند واجبًا لهذا الطالب.');
+
+  const payRows = months.map(m => {
+    const p = DB.payments.find(x => x.studentId === s.id && x.month === m);
+    return '<div class="row flat" style="padding:9px 11px">' +
+      '<div class="main"><div class="title" style="font-weight:500">' + monthLabel(m) + '</div>' +
+      '<div class="meta">' + (p ? p.amount + ' ج.م · ' + fmtShort(p.date) : s.fee + ' ج.م') + '</div></div>' +
+      '<div class="trail">' + (p ? '<span class="badge ok">مدفوع</span>' : '<span class="badge">لم يُدفع</span>') + '</div>' +
+    '</div>';
+  }).join('');
+
+  return '<button class="btn ghost sm" data-act="tab" data-view="students" style="margin-bottom:12px">' + icon('chevR') + 'رجوع للطلاب</button>' +
+    '<div class="card">' +
+      '<div class="row flat" style="padding:0;border:none;background:none">' +
+        av(s) +
+        '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
+        '<div class="meta">' + esc(t ? t.name : '—') + ' · كود الدخول ' + esc(s.code) + '</div></div>' +
+        '<div class="trail">' + codeBadge(s.code) +
+          '<button class="icon-btn" data-act="open-student" data-id="' + s.id + '" title="فتح واجهة الطالب" aria-label="فتح واجهة الطالب">' + icon('external') + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="kpis three" style="margin:14px 0">' +
+      kpi('حاضر', 'check', present, 'يوم مسجّل') +
+      kpi('غائب', 'alert', absent, 'يوم مسجّل', absent ? 'warn' : '') +
+      kpi('تسميعات', 'book', recCount, 'في ' + sess.length + ' حصة') +
+    '</div>' +
+    '<div class="sec-head"><h3>سجل الحضور</h3><span class="hint">' + atts.length + ' يوم</span></div>' +
+    '<div class="list">' + attRows + '</div>' +
+    '<div class="sec-head"><h3>التسميع</h3><span class="hint">' + sess.length + ' حصة</span></div>' +
+    '<div class="list">' + recCards + '</div>' +
+    '<div class="sec-head"><h3>الواجب</h3><span class="hint">' + hw.length + '</span></div>' +
+    '<div class="list">' + hwCards + '</div>' +
+    '<div class="sec-head"><h3>المدفوعات</h3><span class="hint">آخر ٣ شهور</span></div>' +
+    '<div class="list">' + payRows + '</div>';
 }
 
 /* ---------- admin: teachers ---------- */
@@ -1528,14 +1674,12 @@ function viewTeacherHomework() {
 
 /* ---------- admin: reports (secondary) ---------- */
 function viewAdminReports() {
-  const tabs = [['daily', 'التقرير اليومي'], ['payments', 'المدفوعات'], ['homework', 'الواجبات']];
+  const tabs = [['daily', 'التقرير اليومي'], ['payments', 'المدفوعات']];
   const sub = '<div class="chips" style="margin-bottom:14px">' + tabs.map(t =>
     '<button class="chip" data-act="rep-tab" data-tab="' + t[0] + '" aria-pressed="' + (ui.repTab === t[0]) + '">' + t[1] + '</button>'
   ).join('') + '</div>';
-  return '<div class="page-head"><h2>التقارير</h2><p>قسم ثانوي للإدارة: الحضور والتسميع، والمدفوعات، والواجبات</p></div>' + sub +
-    (ui.repTab === 'payments' ? viewAdminPayments()
-      : ui.repTab === 'homework' ? viewAdminHomeworkList()
-      : viewAdminDaily());
+  return '<div class="page-head"><h2>التقارير</h2><p>قسم ثانوي للإدارة: الحضور والتسميع، والمدفوعات</p></div>' + sub +
+    (ui.repTab === 'payments' ? viewAdminPayments() : viewAdminDaily());
 }
 
 function viewAdminDaily() {
@@ -1585,8 +1729,6 @@ function viewAdminDaily() {
 function viewAdminPayments() {
   const month = ui.month || monthKey(today());
   const paid = DB.students.filter(s => paymentFor(s.id, month));
-  const total = paid.reduce((n, s) => n + paymentFor(s.id, month).amount, 0);
-
   const rows = DB.students.map(s => {
     const p = paymentFor(s.id, month);
     const editing = ui.payFor === s.id;
@@ -1612,31 +1754,12 @@ function viewAdminPayments() {
       '<div class="rep-day"><div class="d-hijri" style="font-size:15px">' + monthLabel(month) + '</div><div class="d-greg">سجل مدفوعات الشهر</div></div>' +
       '<button class="daynav" data-act="month-step" data-step="1" aria-label="شهر أقدم" title="شهر أقدم">' + icon('chevL') + '</button>' +
     '</div>' +
-    '<div class="kpis three" style="margin-bottom:14px">' +
+    '<div class="kpis" style="margin-bottom:14px">' +
       kpi('مدفوع', 'check', paid.length, 'من ' + DB.students.length + ' طالب') +
       kpi('لم يُدفع', 'clock', DB.students.length - paid.length, 'بدون تسجيل دفع', (DB.students.length - paid.length) ? 'warn' : '') +
-      kpi('الإجمالي', 'chart', total + '<small> ج.م</small>', 'إجمالي المدفوعات هذا الشهر') +
     '</div>' +
     '<div class="list">' + rows + '</div>';
 }
-
-function viewAdminHomeworkList() {
-  const items = DB.homework.slice().sort((a, b) => b.date.localeCompare(a.date));
-  const rows = items.map(h => {
-    const s = studentOf(h.studentId);
-    const t = teacherOf(h.teacherId);
-    return '<div class="card tight hw-card">' +
-      '<div class="hw-text">' + esc(h.text) + '</div>' +
-      '<div class="hw-meta">' + esc(s ? s.name : '—') + ' · ' + esc(t ? t.name : '—') + ' · ' + fmtShort(h.date) + '</div>' +
-      (h.status === 'done' && h.submission
-        ? '<div class="hw-sub">سلّمه في ' + fmtShort(h.submission.date) + ' — ' + esc(gradeText(h.submission)) + '</div>'
-        : '<span class="badge">بانتظار تسليم الطالب</span>') +
-    '</div>';
-  }).join('');
-  return '<div class="sec-head"><h3>الواجبات</h3><span class="hint">' + items.length + '</span></div>' +
-    '<div class="list">' + (rows || empty('check', 'لا يوجد واجبات', 'المحفظون لم يُسندوا واجبًا بعد.')) + '</div>';
-}
-
 
 /* ---------- settings ---------- */
 function meRecord() {
@@ -1684,7 +1807,17 @@ function viewSettings() {
         '</div>'
       : '') +
     '<button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button>' +
-    '<div class="hint" style="text-align:center;margin-top:10px">الصور بتتحفظ مع بيانات التجربة على نفس الجهاز.</div>';
+    '<div class="hint" style="text-align:center;margin-top:10px">الصور بتتحفظ مع بيانات التجربة على نفس الجهاز.</div>' +
+    '<div class="sec-head"><h3>الحساب</h3></div>' +
+    '<div class="card">' +
+      (ui.confirmLogout
+        ? '<div class="row-panel danger-panel" style="margin:0"><span class="lbl">تأكيد الخروج من الحساب؟</span>' +
+          '<div class="panel-actions">' +
+            '<button class="btn danger sm" data-act="do-logout">نعم، خروج</button>' +
+            '<button class="btn ghost sm" data-act="cancel-logout">إلغاء</button>' +
+          '</div></div>'
+        : '<button class="btn ghost wide" data-act="ask-logout">' + icon('logout') + 'خروج من الحساب</button>') +
+    '</div>';
 }
 
 function readPhoto(file, cb) {
@@ -1725,10 +1858,14 @@ function applyBrand() {
 function render(scroll = true) {
   const e = eff();
   const nav = NAV[e.role];
-  if (!nav.some(n => n.key === ui.view)) ui.view = nav[0].key;
+  const subViews = e.role === 'admin' ? ['spage', 'students', 'teachers', 'admins', 'settings'] : [];
+  if (!nav.some(n => n.key === ui.view) && subViews.indexOf(ui.view) < 0) ui.view = nav[0].key;
 
   $('#todayLine').textContent = fmtLong(today());
   $('#whoTag').textContent = e.role === 'admin' ? 'الإدارة' : e.role === 'teacher' ? 'المحفظ' : 'الطالب';
+  const headerExit = $('#logoutBtn'), whoTag = $('#whoTag');
+  if (headerExit) headerExit.hidden = e.role === 'admin';
+  if (whoTag) whoTag.hidden = e.role === 'admin';
 
   const banner = $('#impBanner');
   if (session.role === 'admin' && session.as) {
@@ -1737,10 +1874,12 @@ function render(scroll = true) {
   } else banner.hidden = true;
 
   renderNav();
+  renderMenu();
 
   let html = '';
   if (e.role === 'admin') {
-    html = ui.view === 'students' ? viewAdminStudents()
+    html = ui.view === 'spage' ? viewAdminStudentPage()
+      : ui.view === 'students' ? viewAdminStudents()
       : ui.view === 'teachers' ? viewAdminTeachers()
       : ui.view === 'admins' ? viewAdminAdmins()
       : ui.view === 'requests' ? viewAdminRequests()
@@ -1773,7 +1912,7 @@ function toast(msg) {
 function enter() {
   document.body.classList.remove('logged-out');
   ui.view = NAV[eff().role][0].key;
-  ui.att = null; ui.search = ''; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.delId = null; ui.moveId = null; ui.addAdminOpen = false; ui.recs = null; ui.notes = null; ui.payFor = null; ui.hwText = ''; ui.photoDraft = undefined; ui.centerDraft = undefined;
+  ui.att = null; ui.search = ''; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.delId = null; ui.moveId = null; ui.addAdminOpen = false; ui.recs = null; ui.notes = null; ui.payFor = null; ui.hwText = ''; ui.photoDraft = undefined; ui.centerDraft = undefined; ui.menuOpen = false;
   applyBrand();
   renderNav();
   $('#view').innerHTML =
@@ -1785,6 +1924,9 @@ function enter() {
 }
 
 function doLogout() {
+  ui.menuOpen = false;
+  const mbox = $('#adminMenu'); if (mbox) { mbox.hidden = true; mbox.innerHTML = ''; }
+  const mbtn = $('#menuBtn'); if (mbtn) { mbtn.hidden = true; mbtn.classList.remove('on'); mbtn.setAttribute('aria-expanded', 'false'); }
   clearSession();
   document.body.classList.add('logged-out');
   $('#nav').innerHTML = '';
@@ -1819,7 +1961,7 @@ document.addEventListener('click', ev => {
 
   if (act === 'tab' || act === 'go') {
     ui.view = b.dataset.view;
-    ui.att = null; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.recs = null; ui.notes = null; ui.payFor = null;
+    ui.att = null; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.recs = null; ui.notes = null; ui.payFor = null; ui.spId = null; ui.confirmLogout = false; ui.menuOpen = false;
     render();
     return;
   }
@@ -2133,6 +2275,20 @@ document.addEventListener('click', ev => {
     toast('تم حفظ حصة ' + s2.name);
     return;
   }
+  if (act === 'menu-toggle') { ui.menuOpen = !ui.menuOpen; renderMenu(); return; }
+  if (act === 'menu-close') { ui.menuOpen = false; renderMenu(); return; }
+  if (act === 'menu-go') {
+    ui.view = b.dataset.view; ui.menuOpen = false; ui.spId = null; ui.search = '';
+    ui.delId = null; ui.moveId = null; ui.addOpen = false; ui.confirmLogout = false;
+    render(); return;
+  }
+  if (act === 'open-spage') {
+    ui.spId = b.dataset.id; ui.view = 'spage'; ui.delId = null; ui.moveId = null;
+    render(); return;
+  }
+  if (act === 'ask-logout') { ui.confirmLogout = true; render(false); return; }
+  if (act === 'cancel-logout') { ui.confirmLogout = false; render(false); return; }
+  if (act === 'do-logout') { ui.confirmLogout = false; doLogout(); return; }
   if (act === 'rm-photo') { ui.photoDraft = ''; render(false); return; }
   if (act === 'rm-center-photo') { ui.centerDraft = ''; render(false); return; }
   if (act === 'save-settings') {
@@ -2164,6 +2320,10 @@ document.addEventListener('click', ev => {
     else toast('النسخ غير متاح في هذا المتصفح');
     return;
   }
+});
+
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && ui.menuOpen) { ui.menuOpen = false; renderMenu(); }
 });
 
 document.addEventListener('change', ev => {
