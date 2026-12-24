@@ -68,6 +68,15 @@ const phoneList = (name, list) =>
 const readPhones = name =>
   $$('[data-phones="' + name + '"] .phInput').map(i => i.value.trim()).filter(Boolean);
 const phonesLabel = list => (list && list.length ? list.join(' · ') : '—');
+/* أرقام أي شخص: الطالب في studentPhones، والمحفظ والإداري في phones */
+const personPhones = (p, role) => !p ? []
+  : role === 'student' ? (Array.isArray(p.studentPhones) ? p.studentPhones : (p.studentPhone ? [p.studentPhone] : []))
+  : (Array.isArray(p.phones) ? p.phones : (p.phone ? [p.phone] : []));
+function setPersonPhones(rec, role, list) {
+  const clean = (list || []).filter(Boolean);
+  if (role === 'student') { rec.studentPhones = clean; rec.studentPhone = clean[0] || ''; }
+  else { rec.phones = clean; rec.phone = clean[0] || ''; }
+}
 
 /* ---------- icons ---------- */
 const I = {
@@ -101,9 +110,9 @@ const icon = (k, cls = '') => '<svg class="' + cls + '" viewBox="0 0 24 24" fill
 /* ---------- data ---------- */
 function seed() {
   const teachers = [
-    { id: 't1', name: 'الشيخ أحمد عبد الرحمن', phone: '01001234567', code: '2101' },
-    { id: 't2', name: 'الشيخ محمود السيد', phone: '01007654321', code: '2102' },
-    { id: 't3', name: 'الأستاذة هدى مصطفى', phone: '01122334455', code: '2103' }
+    { id: 't1', name: 'الشيخ أحمد عبد الرحمن', phone: '01001234567', phones: ['01001234567'], code: '2101' },
+    { id: 't2', name: 'الشيخ محمود السيد', phone: '01007654321', phones: ['01007654321'], code: '2102' },
+    { id: 't3', name: 'الأستاذة هدى مصطفى', phone: '01122334455', phones: ['01122334455'], code: '2103' }
   ];
   const roster = [
     ['يوسف عبد الله', 't1', 3, 18, 20],
@@ -259,7 +268,7 @@ function seed() {
     { id: 'r2', name: 'مروان أشرف', guardian: 'أشرف كمال', phone: '01122334466', phones: ['01122334466'], date: today(), note: 'مبتدئ، يفضّل حصة بعد العصر.' }
   ];
 
-  const admins = [{ id: 'a1', name: 'مدير المركز', phone: '01000000000', code: '1000' }];
+  const admins = [{ id: 'a1', name: 'مدير المركز', phone: '01000000000', phones: ['01000000000'], code: '1000' }];
 
   return {
     center: { name: 'مركز تحفيظ القرآن الكريم', photo: null, phone: '01000000000' },
@@ -270,7 +279,7 @@ function seed() {
 
 let DB = null;
 let session = null;
-let ui = { view: 'home', search: '', q: {}, att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwFor: null, hwMode: {}, hwValue: {}, hwGrade: {}, spId: null, confirmLogout: false, menuOpen: false, spPage: 0, sheet: null };
+let ui = { view: 'home', search: '', q: {}, att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwFor: null, hwMode: {}, hwValue: {}, hwGrade: {}, spId: null, confirmLogout: false, menuOpen: false, spPage: 0, sheet: null, resetAsk: null };
 
 function load() {
   try { DB = JSON.parse(localStorage.getItem(LS_DATA)); } catch (e) { DB = null; }
@@ -290,6 +299,8 @@ function load() {
     if (!Array.isArray(r.phones)) r.phones = r.phone ? [r.phone] : [];
   });
   DB.homework.forEach(h => { if (!h.status) h.status = 'open'; });
+  (DB.teachers || []).forEach(t => { if (!Array.isArray(t.phones)) t.phones = t.phone ? [t.phone] : []; });
+  (DB.admins || []).forEach(a => { if (!Array.isArray(a.phones)) a.phones = a.phone ? [a.phone] : []; });
   save();
 }
 function save() { try { localStorage.setItem(LS_DATA, JSON.stringify(DB)); } catch (e) {} }
@@ -538,11 +549,12 @@ function viewAdminStudents() {
       '<div class="field"><span>أرقام الطالب</span>' + phoneList('news', ['']) + '</div>' +
       '<div class="field"><span>أرقام ولي الأمر</span>' + phoneList('new', ['']) + '</div>' +
       '<div class="field"><span>أيام الحضور</span>' + dayPicker('new', [0, 2, 4]) + '</div>' +
+      '<label class="field"><span>الاشتراك الشهري (ج.م)</span><input id="nsFee" type="number" min="0" inputmode="numeric" value="350" dir="ltr"></label>' +
       '<div class="form-actions">' +
         '<button class="btn primary" data-act="add-student">إضافة الطالب</button>' +
         '<button class="btn ghost" data-act="toggle-add">إلغاء</button>' +
       '</div>' +
-      '<p class="demo-note">أيام الحضور يحددها المركز، ويُصدر النظام كود دخول خاصًا بالطالب بعد الإضافة.</p>' +
+      '<p class="demo-note">أيام الحضور والاشتراك الشهري يحددهم المركز، ويُصدر النظام كود دخول خاصًا بالطالب بعد الإضافة.</p>' +
     '</div>'
   ) : '';
 
@@ -682,7 +694,7 @@ function viewAdminStudentPage() {
 /* ---------- admin: teachers ---------- */
 function viewAdminTeachers() {
   const q = norm(qOf('teachers'));
-  const cards = DB.teachers.filter(t => hits(q, t.name, t.phone, t.code)).map(t => {
+  const cards = DB.teachers.filter(t => hits(q, t.name, t.phone, (t.phones || []).join(' '), t.code)).map(t => {
     const st = studentsOf(t.id);
     const names = st.slice(0, 6).map(s => '<span class="badge">' + esc(s.name) + '</span>').join(' ') +
       (st.length > 6 ? ' <span class="badge">+' + (st.length - 6) + '</span>' : '');
@@ -690,7 +702,7 @@ function viewAdminTeachers() {
       '<div class="row flat" style="padding:0;border:none;background:none">' +
         av(t) +
         '<div class="main"><div class="title">' + esc(t.name) + '</div>' +
-        '<div class="meta">' + esc(t.phone) + ' · ' + st.length + ' طالب · كود الدخول ' + esc(t.code) + '</div></div>' +
+        '<div class="meta">' + esc(phonesLabel(personPhones(t, 'teacher'))) + ' · ' + st.length + ' طالب · كود الدخول ' + esc(t.code) + '</div></div>' +
         '<div class="trail">' + codeBadge(t.code) +
           '<button class="icon-btn" data-act="edit-person" data-role="teacher" data-id="' + t.id + '" title="تعديل بيانات المحفظ" aria-label="تعديل بيانات المحفظ">' + icon('gear') + '</button>' +
           '<button class="btn ghost sm" data-act="open-teacher" data-id="' + t.id + '">فتح واجهته</button>' +
@@ -706,7 +718,7 @@ function viewAdminTeachers() {
     '<div class="form-card">' +
       '<h3>إضافة محفظ جديد</h3>' +
       '<label class="field"><span>اسم المحفظ</span><input id="ntName" type="text" placeholder="مثال: الشيخ خالد إبراهيم"></label>' +
-      '<label class="field"><span>رقم الهاتف</span><input id="ntPhone" type="text" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr"></label>' +
+      '<div class="field"><span>أرقام الهاتف</span>' + phoneList('newt', ['']) + '</div>' +
       '<div class="form-actions">' +
         '<button class="btn primary" data-act="add-teacher">إضافة المحفظ</button>' +
         '<button class="btn ghost" data-act="toggle-add">إلغاء</button>' +
@@ -725,13 +737,13 @@ function viewAdminTeachers() {
 /* ---------- admin: admins ---------- */
 function viewAdminAdmins() {
   const qa = norm(qOf('admins'));
-  const rows = DB.admins.filter(a => hits(qa, a.name, a.phone, a.code)).map(a => {
+  const rows = DB.admins.filter(a => hits(qa, a.name, a.phone, (a.phones || []).join(' '), a.code)).map(a => {
     const me = a.id === session.id;
     return '<div class="row col">' +
       '<div class="row-top">' +
         av(a) +
         '<div class="main"><div class="title">' + esc(a.name) + (me ? ' <span class="badge info">أنت</span>' : '') + '</div>' +
-        '<div class="meta">' + esc(a.phone || 'إداري') + '</div></div>' +
+        '<div class="meta">' + esc(phonesLabel(personPhones(a, 'admin')) || 'إداري') + '</div></div>' +
         '<div class="trail">' + codeBadge(a.code) +
           '<button class="icon-btn" data-act="edit-person" data-role="admin" data-id="' + a.id + '" title="تعديل بيانات الإداري" aria-label="تعديل بيانات الإداري">' + icon('gear') + '</button>' +
           (me ? '' : '<button class="icon-btn danger" data-act="ask-del" data-kind="admin" data-id="' + a.id + '" title="حذف الإداري" aria-label="حذف الإداري">' + icon('trash') + '</button>') +
@@ -745,7 +757,7 @@ function viewAdminAdmins() {
     '<div class="form-card">' +
       '<h3>إضافة إداري جديد</h3>' +
       '<label class="field"><span>اسم الإداري</span><input id="naName" type="text" placeholder="الاسم الكامل"></label>' +
-      '<label class="field"><span>رقم الهاتف</span><input id="naPhone" type="text" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr"></label>' +
+      '<div class="field"><span>أرقام الهاتف</span>' + phoneList('newa', ['']) + '</div>' +
       '<div class="form-actions">' +
         '<button class="btn primary" data-act="add-admin">إضافة الإداري</button>' +
         '<button class="btn ghost" data-act="toggle-add-admin">إلغاء</button>' +
@@ -1214,6 +1226,42 @@ function bigAvatar(name, photo, sq) {
     : '<div class="avatar lg' + (sq ? ' sq' : '') + '">' + (sq ? icon('book') : initial(stripTitle(name))) + '</div>';
 }
 
+/* إعادة الضبط: الأسماء والصور لوحدها، أو كل البيانات */
+function resetIdentity() {
+  const s = seed();
+  const names = {};
+  s.admins.concat(s.teachers, s.students).forEach(p => { names[p.id] = p.name; });
+  DB.center = { name: s.center.name, photo: null, phone: s.center.phone };
+  DB.admins.concat(DB.teachers, DB.students).forEach(p => {
+    p.photo = null;
+    if (names[p.id]) p.name = names[p.id];
+  });
+  save();
+  applyBrand();
+}
+
+function resetSection() {
+  const row = (key, title, note, ask, yes) =>
+    '<div class="reset-row">' +
+      '<div class="reset-txt"><b>' + title + '</b><span>' + note + '</span></div>' +
+      (ui.resetAsk === key
+        ? '<div class="panel-actions">' +
+            '<button class="btn danger sm" data-act="' + yes + '">نعم، متأكد</button>' +
+            '<button class="btn ghost sm" data-act="cancel-reset">إلغاء</button>' +
+          '</div>'
+        : '<button class="btn ghost sm" data-act="' + ask + '">استعادة</button>') +
+    '</div>';
+  return '<div class="sec-head"><h3>إعادة الضبط</h3></div>' +
+    '<div class="card">' +
+      row('look', 'الأسماء والصور',
+        'اسم المركز وصورته وأسماء الحسابات ترجع زي الأول. الطلاب والحضور والمدفوعات بيفضلوا زي ما هم.',
+        'ask-reset-look', 'do-reset-look') +
+      row('all', 'كل البيانات التجريبية',
+        'مسح كل حاجة والبدء من جديد ببيانات التجربة الأصلية.',
+        'ask-reset-all', 'do-reset-all') +
+    '</div>';
+}
+
 function viewSettings() {
   const e = eff();
   const me = meRecord();
@@ -1231,6 +1279,8 @@ function viewSettings() {
       '</div>' +
       '<label class="field"><span>الاسم الظاهر</span><input id="setName" value="' + esc(me.name) + '"></label>' +
       '<div class="hint">الاسم ده اللي بيظهر في القوائم والتقارير.</div>' +
+      '<div class="field"><span>أرقام الهاتف</span>' + phoneList('setph', personPhones(me, e.role)) +
+        '<div class="hint">تقدر تضيف أكتر من رقم، وأول رقم هو الرقم الأساسي.</div></div>' +
     '</div>' +
     (isAdmin
       ? '<div class="sec-head"><h3>بيانات المركز</h3></div>' +
@@ -1248,6 +1298,7 @@ function viewSettings() {
       : '') +
     '<button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button>' +
     '<div class="hint" style="text-align:center;margin-top:10px">الصور بتتحفظ مع بيانات التجربة على نفس الجهاز.</div>' +
+    (isAdmin ? resetSection() : '') +
     '<div class="sec-head"><h3>الحساب</h3></div>' +
     '<div class="card">' +
       (ui.confirmLogout
@@ -1356,8 +1407,8 @@ function renderSheet() {
       '<label class="field"><span>الاسم</span><input id="shName" value="' + esc(rec.name) + '"></label>' +
       '<div class="field-row">' +
         '<label class="field"><span>كود الدخول</span><input id="shCode" value="' + esc(rec.code) + '" dir="ltr" inputmode="numeric"></label>' +
-        (role === 'student' ? '' : '<label class="field"><span>الهاتف</span><input id="shPhone" value="' + esc(rec.phone || '') + '" dir="ltr" inputmode="tel"></label>') +
       '</div>' +
+      (role === 'student' ? '' : '<div class="field"><span>أرقام الهاتف</span>' + phoneList('editp', personPhones(rec, role)) + '</div>') +
       (role === 'student'
         ? '<label class="field"><span>المحفظ</span><select id="shTeacher">' + teacherOptions(rec.teacherId) + '</select></label>' +
           '<div class="field"><span>أرقام الطالب</span>' + phoneList('edits', rec.studentPhones || []) + '</div>' +
@@ -1854,11 +1905,11 @@ document.addEventListener('click', ev => {
   }
   if (act === 'add-admin') {
     const name = $('#naName').value.trim();
-    const phone = $('#naPhone').value.trim();
+    const phones = readPhones('newa');
     if (name.length < 3) { toast('اكتب اسم الإداري'); return; }
     const id = 'a' + (DB.admins.length + 1) + '_' + Date.now().toString(36).slice(-3);
     const code = nextCode('admin');
-    DB.admins.push({ id, name, phone, code });
+    DB.admins.push({ id, name, phones, phone: phones[0] || '', code });
     save(); ui.addAdminOpen = false; render(false);
     toast('تمت إضافة ' + name + ' — كود الدخول ' + code);
     return;
@@ -1880,11 +1931,11 @@ document.addEventListener('click', ev => {
   }
   if (act === 'add-teacher') {
     const name = $('#ntName').value.trim();
-    const phone = $('#ntPhone').value.trim();
+    const phones = readPhones('newt');
     if (name.length < 3) { toast('اكتب اسم المحفظ'); return; }
     const id = 't' + (DB.teachers.length + 1) + '_' + Date.now().toString(36).slice(-3);
     const code = nextCode('teacher');
-    DB.teachers.push({ id, name, phone, code });
+    DB.teachers.push({ id, name, phones, phone: phones[0] || '', code });
     save(); ui.addOpen = false; render(false);
     toast('تمت إضافة ' + name + ' — كود الدخول ' + code);
     return;
@@ -1902,7 +1953,8 @@ document.addEventListener('click', ev => {
     DB.students.push({
       id, name, teacherId: tid, juz: 1, surahId: 1, ayah: 1, code,
       guardian: 'ولي الأمر', phone: gphones[0] || '', guardianPhones: gphones,
-      studentPhone: sphones[0] || '', studentPhones: sphones, days
+      studentPhone: sphones[0] || '', studentPhones: sphones, days,
+      fee: Math.max(0, Number($('#nsFee').value) || 0)
     });
     save(); ui.addOpen = false; render(false);
     toast('تمت إضافة ' + name + ' — كود الدخول ' + code);
@@ -2203,7 +2255,7 @@ document.addEventListener('click', ev => {
         rec.juz = Math.min(30, Math.max(1, Number($('#shJuz').value) || 1));
         rec.fee = Math.max(0, Number($('#shFee').value) || 0);
       } else {
-        rec.phone = ($('#shPhone').value || '').trim();
+        setPersonPhones(rec, role, readPhones('editp'));
       }
       rec.name = nm; rec.code = code;
       save(); closeSheet(); render(false);
@@ -2324,6 +2376,17 @@ document.addEventListener('click', ev => {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
+  if (act === 'ask-reset-look') { ui.resetAsk = 'look'; render(false); return; }
+  if (act === 'ask-reset-all') { ui.resetAsk = 'all'; render(false); return; }
+  if (act === 'cancel-reset') { ui.resetAsk = null; render(false); return; }
+  if (act === 'do-reset-look') {
+    ui.resetAsk = null; ui.photoDraft = undefined; ui.centerDraft = undefined;
+    resetIdentity(); render(false); toast('تمت استعادة الأسماء والصور الافتراضية'); return;
+  }
+  if (act === 'do-reset-all') {
+    ui.resetAsk = null; DB = seed(); save(); doLogout(); applyBrand();
+    toast('تم مسح البيانات والبدء من جديد'); return;
+  }
   if (act === 'ask-logout') { ui.confirmLogout = true; render(false); return; }
   if (act === 'cancel-logout') { ui.confirmLogout = false; render(false); return; }
   if (act === 'do-logout') { ui.confirmLogout = false; doLogout(); return; }
@@ -2335,6 +2398,7 @@ document.addEventListener('click', ev => {
     const nm = nameEl ? nameEl.value.trim() : '';
     if (nm.length < 3) { toast('اكتب اسمًا من ٣ حروف على الأقل'); return; }
     me.name = nm;
+    setPersonPhones(me, eff().role, readPhones('setph'));
     if (ui.photoDraft !== undefined) me.photo = ui.photoDraft || null;
     if (eff().role === 'admin') {
       const cnEl = $('#setCenter');
