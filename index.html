@@ -1278,8 +1278,9 @@ function viewAdminStudentPage() {
       '<div class="row flat" style="padding:0;border:none;background:none">' +
         av(s) +
         '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
-        '<div class="meta">' + esc(t ? t.name : '—') + ' · كود الدخول ' + esc(s.code) + '</div></div>' +
-        '<div class="trail">' + codeBadge(s.code) +
+        '<div class="meta">' + esc(t ? t.name : '—') + '</div>' +
+        '<div class="meta" style="margin-top:3px">كود الدخول ' + esc(s.code) + '</div></div>' +
+        '<div class="trail">' +
           '<button class="icon-btn" data-act="open-student" data-id="' + s.id + '" title="فتح واجهة الطالب" aria-label="فتح واجهة الطالب">' + icon('external') + '</button>' +
         '</div>' +
       '</div>' +
