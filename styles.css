@@ -728,3 +728,87 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
 .sh-rec-row select,.sh-rec-row input{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 9px;font:inherit;font-size:12.5px;color:var(--ink-2)}
 .seg3.wide.three{grid-template-columns:repeat(3,1fr)}
 .seg3 button[data-status="none"][aria-pressed="true"]{background:var(--muted);border-color:var(--muted);color:#fff}
+
+/* ---------- تقارير PDF (شريط التحميل) ---------- */
+.pdf-bar{display:grid;gap:8px;margin:0 0 16px}
+.pdf-card{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:11px 13px;box-shadow:var(--shadow-1)}
+.pdf-ic{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:var(--accent-soft);color:var(--accent);flex:none}
+.pdf-ic svg{width:19px;height:19px}
+.pdf-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.pdf-t b{font-size:13.5px;font-weight:600}
+.pdf-t span{font-size:11.5px;color:var(--muted)}
+
+/* ---------- اختيار أيام الحضور ---------- */
+.daypick{background:#FBFBF7;border:1px solid var(--line);border-radius:16px;padding:10px}
+.daypick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.dpick{position:relative;display:flex;align-items:center;justify-content:center;padding:11px 2px;border:1px solid var(--line);background:#fff;border-radius:12px;font:inherit;color:var(--ink-2);cursor:pointer;transition:background .14s,border-color .14s,color .14s}
+.dpick b{font-weight:600;font-size:11.5px}
+.dpick .dp-check{position:absolute;top:4px;inset-inline-start:4px;opacity:0;transition:opacity .12s;display:inline-flex}
+.dpick .dp-check svg{width:11px;height:11px}
+.dpick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.dpick[aria-pressed="true"] .dp-check{opacity:1}
+.dpick:active{transform:scale(.97)}
+.daypick-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;flex-wrap:wrap}
+.dp-sum{font-size:11.5px;color:var(--accent-ink);font-weight:500}
+.dp-acts{display:flex;gap:10px}
+.dp-acts .linkbtn{font-size:11px}
+
+/* ---------- أرقام ولي الأمر ---------- */
+.phone-list{display:flex;flex-direction:column;gap:6px}
+.phone-row{display:flex;gap:6px;align-items:center}
+.phone-row .phInput{flex:1;border:1px solid var(--line);background:#FCFCFA;border-radius:12px;padding:11px 12px;font:inherit;font-size:14px;color:var(--ink)}
+.phone-row .icon-btn{flex:none}
+.phone-add{margin-top:7px}
+
+/* ---------- قائمة بيانات (الطلبات) ---------- */
+.dl{margin-top:10px;border:1px solid var(--line-2);border-radius:14px;overflow:hidden}
+.dl-row{display:flex;gap:10px;justify-content:space-between;padding:8px 11px;font-size:12.5px;background:#fff}
+.dl-row:nth-child(odd){background:#FAFAF6}
+.dl-row span{color:var(--muted);flex:none}
+.dl-row b{font-weight:500;text-align:end;color:var(--ink)}
+
+/* ---------- التقرير المطبوع ---------- */
+#printDoc{display:none}
+.doc{font-family:var(--font);color:#12211C}
+.doc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;border-bottom:2px solid #0B5445;padding-bottom:10px;margin-bottom:14px}
+.doc-brand{display:flex;align-items:center;gap:10px}
+.doc-logo{width:42px;height:42px;border-radius:12px;background:#E7F0EA;color:#0B5445;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.doc-logo svg{width:22px;height:22px}
+.doc-logo img{width:100%;height:100%;object-fit:cover}
+.doc-brand-t{display:flex;flex-direction:column;line-height:1.45}
+.doc-brand-t b{font-size:13pt;font-weight:700}
+.doc-brand-t span{font-size:9pt;color:#5C6E66}
+.doc-meta{display:flex;flex-direction:column;gap:2px;text-align:start}
+.doc-meta h1{font-size:15pt;font-weight:700;margin:0}
+.doc-meta .doc-period{font-size:10pt;color:#0B5445;font-weight:600}
+.doc-meta span{font-size:8.5pt;color:#5C6E66}
+.doc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.dstat{border:1px solid #DDE4DC;border-radius:8px;padding:6px 9px;display:flex;flex-direction:column;background:#F7F9F6}
+.dstat span{font-size:8pt;color:#5C6E66}
+.dstat b{font-size:11pt;font-weight:700}
+.doc-sec{margin-bottom:14px}
+.doc-sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;border-bottom:1px solid #E4E5DC;padding-bottom:4px}
+.doc-sec-head h2{font-size:11pt;font-weight:700;margin:0}
+.doc-sec-head span{font-size:8.5pt;color:#5C6E66}
+.doc-table{width:100%;border-collapse:collapse;font-size:9pt}
+.doc-table thead{display:table-header-group}
+.doc-table th{background:#EFF3EE;color:#0B5445;font-weight:700;text-align:start;padding:6px 7px;border:1px solid #DDE4DC;font-size:8.5pt}
+.doc-table td{padding:5px 7px;border:1px solid #E4E5DC;text-align:start}
+.doc-table tbody tr:nth-child(even){background:#FAFBF8}
+.doc-table tr{break-inside:avoid}
+.dok{color:#0B5445;font-weight:700}
+.dno{color:#9C3A2C;font-weight:700}
+.doc-foot{display:flex;justify-content:space-between;gap:10px;margin-top:12px;border-top:1px solid #E4E5DC;padding-top:6px;font-size:8pt;color:#5C6E66}
+
+@media print{
+  html,body{background:#fff !important;margin:0 !important;padding:0 !important}
+  body.printing > .app,
+  body.printing > #loginScreen,
+  body.printing > #sheet,
+  body.printing > .toast{display:none !important}
+  body.printing #printDoc{display:block !important}
+  @page{size:A4;margin:14mm 12mm 16mm}
+  .doc{font-size:10pt}
+  .doc-sec{break-inside:auto}
+  a[href]::after{content:""}
+}
