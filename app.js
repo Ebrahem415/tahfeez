@@ -1243,42 +1243,6 @@ function bigAvatar(name, photo, sq) {
     : '<div class="avatar lg' + (sq ? ' sq' : '') + '">' + (sq ? icon('book') : initial(stripTitle(name))) + '</div>';
 }
 
-/* إعادة الضبط: الأسماء والصور لوحدها، أو كل البيانات */
-function resetIdentity() {
-  const s = seed();
-  const names = {};
-  s.admins.concat(s.teachers, s.students).forEach(p => { names[p.id] = p.name; });
-  DB.center = { name: s.center.name, photo: null, phone: s.center.phone };
-  DB.admins.concat(DB.teachers, DB.students).forEach(p => {
-    p.photo = null;
-    if (names[p.id]) p.name = names[p.id];
-  });
-  save();
-  applyBrand();
-}
-
-function resetSection() {
-  const row = (key, title, note, ask, yes) =>
-    '<div class="reset-row">' +
-      '<div class="reset-txt"><b>' + title + '</b><span>' + note + '</span></div>' +
-      (ui.resetAsk === key
-        ? '<div class="panel-actions">' +
-            '<button class="btn danger sm" data-act="' + yes + '">نعم، متأكد</button>' +
-            '<button class="btn ghost sm" data-act="cancel-reset">إلغاء</button>' +
-          '</div>'
-        : '<button class="btn ghost sm" data-act="' + ask + '">استعادة</button>') +
-    '</div>';
-  return '<div class="sec-head"><h3>إعادة الضبط</h3></div>' +
-    '<div class="card">' +
-      row('look', 'الأسماء والصور',
-        'اسم المركز وصورته وأسماء الحسابات ترجع زي الأول. الطلاب والحضور والمدفوعات بيفضلوا زي ما هم.',
-        'ask-reset-look', 'do-reset-look') +
-      row('all', 'كل البيانات التجريبية',
-        'مسح كل حاجة والبدء من جديد ببيانات التجربة الأصلية.',
-        'ask-reset-all', 'do-reset-all') +
-    '</div>';
-}
-
 function viewSettings() {
   const e = eff();
   const me = meRecord();
@@ -1316,7 +1280,6 @@ function viewSettings() {
     '<button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button>' +
     '<div class="hint" style="text-align:center;margin-top:10px">الصور بتتحفظ مع بيانات التجربة على نفس الجهاز.</div>' +
     '<div class="sec-head"><h3>التطبيق</h3></div>' + installBlock() +
-    (isAdmin ? resetSection() : '') +
     '<div class="sec-head"><h3>الحساب</h3></div>' +
     '<div class="card">' +
       (ui.confirmLogout
@@ -2499,17 +2462,6 @@ document.addEventListener('click', ev => {
     else toast('اتبع خطوات المتصفح لإضافة الموقع للشاشة الرئيسية');
     return;
   }
-  if (act === 'ask-reset-look') { ui.resetAsk = 'look'; render(false); return; }
-  if (act === 'ask-reset-all') { ui.resetAsk = 'all'; render(false); return; }
-  if (act === 'cancel-reset') { ui.resetAsk = null; render(false); return; }
-  if (act === 'do-reset-look') {
-    ui.resetAsk = null; ui.photoDraft = undefined; ui.centerDraft = undefined;
-    resetIdentity(); render(false); toast('تمت استعادة الأسماء والصور الافتراضية'); return;
-  }
-  if (act === 'do-reset-all') {
-    ui.resetAsk = null; DB = seed(); save(); doLogout(); applyBrand();
-    toast('تم مسح البيانات والبدء من جديد'); return;
-  }
   if (act === 'ask-logout') { ui.confirmLogout = true; render(false); return; }
   if (act === 'cancel-logout') { ui.confirmLogout = false; render(false); return; }
   if (act === 'do-logout') { ui.confirmLogout = false; doLogout(); return; }
@@ -2614,6 +2566,13 @@ $$('.demo-row').forEach(r => r.addEventListener('click', () => {
   $('#lgErr').hidden = true;
   $('#loginForm').querySelector('button[type="submit"]').focus();
 }));
+
+const installBtn = $('#installBtn');
+if (installBtn) installBtn.addEventListener('click', () => {
+  if (installEvt) { installEvt.prompt(); installEvt = null; installBtn.textContent = 'جاري التثبيت…'; return; }
+  const steps = $('#installSteps');
+  if (steps) steps.hidden = !steps.hidden;
+});
 
 $('#resetDemo').addEventListener('click', () => {
   DB = seed(); save(); doLogout(); applyBrand();
