@@ -671,12 +671,16 @@ const today = () => iso(new Date());
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-const fmtLong = s => { const d = new Date(s + 'T00:00:00'); return DAYS[d.getDay()] + '، ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
-const fmtShort = s => { const d = new Date(s + 'T00:00:00'); return d.getDate() + ' ' + MONTHS[d.getMonth()]; };
-const HIJRI_LONG = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
-const HIJRI_SHORT = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long' });
-const fmtHijri = s => HIJRI_LONG.format(new Date(s + 'T00:00:00'));
-const fmtHijriShort = s => HIJRI_SHORT.format(new Date(s + 'T00:00:00'));
+/* كل حسابات التاريخ من نص ISO بتتحسب على UTC، عشان يوم الأسبوع والتاريخ
+   ما يتأثروش بإعداد المنطقة الزمنية على جهاز المستخدم. */
+const utcDate = s => { const p = String(s).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); };
+const dow = s => utcDate(s).getUTCDay();
+const fmtLong = s => { const d = utcDate(s); return DAYS[dow(s)] + '، ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+const fmtShort = s => { const d = utcDate(s); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; };
+const HIJRI_LONG = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const HIJRI_SHORT = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const fmtHijri = s => HIJRI_LONG.format(utcDate(s));
+const fmtHijriShort = s => HIJRI_SHORT.format(utcDate(s));
 const initial = n => (String(n).trim()[0] || '؟');
 
 /* ---------- icons ---------- */
@@ -759,7 +763,7 @@ function seed() {
   const dates = [];
   for (let d = 0; d < 16 && dates.length < 11; d++) {
     const date = daysAgo(d);
-    if (new Date(date + 'T00:00:00').getDay() === 5) continue;
+    if (dow(date) === 5) continue;
     dates.push(date);
   }
 
@@ -1263,11 +1267,11 @@ function viewStudentCard() {
   const absent = att && att.status === 'absent';
 
   const chips = days.map(d => {
-    const dt = new Date(d + 'T00:00:00');
+    const dt = utcDate(d);
     const a = attendanceOf(s.id, d);
     return '<button class="day' + (a && a.status === 'absent' ? ' miss' : '') + '" data-act="day" data-date="' + d + '" aria-pressed="' + (d === sel) + '">' +
-      '<span class="dw">' + DAYS[dt.getDay()] + '</span>' +
-      '<span class="dd">' + dt.getDate() + '</span>' +
+      '<span class="dw">' + DAYS[dow(d)] + '</span>' +
+      '<span class="dd">' + dt.getUTCDate() + '</span>' +
       '<span class="dh">' + fmtHijriShort(d) + '</span>' +
     '</button>';
   }).join('');
