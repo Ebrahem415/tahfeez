@@ -1,5 +1,5 @@
 /* كاش بسيط + مانيفست وأيقونة بيتغيروا مع بيانات المركز على نفس الروابط */
-const CACHE = 'tahfeez-v8';
+const CACHE = 'tahfeez-v9';
 const FILES = ['./', './index.html', './styles.css', './surahs.js', './app.js', './icon.svg'];
 const BRAND_DB = 'tahfeez-brand';
 
@@ -48,18 +48,42 @@ async function iconBlob(size) {
   return cv.convertToBlob({ type: 'image/png' });
 }
 
+function blobDataUrl(blob) {
+  return new Promise(res => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result));
+    fr.onerror = () => res('');
+    fr.readAsDataURL(blob);
+  });
+}
+
 async function manifestResponse() {
   const b = await readBrand();
   const name = (b && b.name) || 'مركز تحفيظ القرآن الكريم';
   const words = name.split(/\s+/);
-  const icons = (b && b.photo)
-    ? [
+  let icons = [{ src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }];
+  if (b && b.photo) {
+    /* الأيقونة جوه المانيفست نفسه، عشان تتنزّل معاه على طول من غير طلب ملف منفصل */
+    const [b192, b512] = await Promise.all([iconBlob(192), iconBlob(512)]);
+    const d192 = b192 ? await blobDataUrl(b192) : '';
+    const d512 = b512 ? await blobDataUrl(b512) : '';
+    if (d192 && d512) {
+      icons = [
+        { src: d192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: d512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: d512, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        { src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
+      ];
+    } else {
+      icons = [
         { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-      ]
-    : [{ src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }];
+        { src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
+      ];
+    }
+  }
   const m = {
+    id: './',
     name: name,
     short_name: words.length > 2 ? words.slice(0, 2).join(' ') : name,
     description: 'نظام إدارة مركز تحفيظ القرآن',
@@ -70,7 +94,7 @@ async function manifestResponse() {
     icons: icons
   };
   return new Response(JSON.stringify(m), {
-    headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }
+    headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-store' }
   });
 }
 
@@ -88,7 +112,7 @@ self.addEventListener('fetch', e => {
   if (url.pathname.endsWith('/icon-192.png') || url.pathname.endsWith('/icon-512.png')) {
     const size = url.pathname.endsWith('/icon-512.png') ? 512 : 192;
     e.respondWith(iconBlob(size).then(bl => bl
-      ? new Response(bl, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-cache' } })
+      ? new Response(bl, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' } })
       : fetch('./icon.svg')));
     return;
   }
