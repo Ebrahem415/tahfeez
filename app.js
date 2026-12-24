@@ -2458,6 +2458,7 @@ document.addEventListener('click', ev => {
     return;
   }
   if (act === 'do-install') {
+    if (!readyForInstall(true)) return;
     if (installEvt) { installEvt.prompt(); installEvt = null; }
     else toast('اتبع خطوات المتصفح لإضافة الموقع للشاشة الرئيسية');
     return;
@@ -2567,8 +2568,20 @@ $$('.demo-row').forEach(r => r.addEventListener('click', () => {
   $('#loginForm').querySelector('button[type="submit"]').focus();
 }));
 
+/* التثبيت بيقرا المانيفست من الـservice worker، فلازم يكون شغال قبل التثبيت */
+function readyForInstall(reloadIfNeeded) {
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return true;
+  if (navigator.serviceWorker.controller) return true;
+  if (reloadIfNeeded) {
+    toast('هيفتح الموقع تاني مرة عشان يجهّز التطبيق');
+    setTimeout(() => location.reload(), 700);
+  }
+  return false;
+}
+
 const installBtn = $('#installBtn');
 if (installBtn) installBtn.addEventListener('click', () => {
+  if (!readyForInstall(true)) return;
   if (installEvt) { installEvt.prompt(); installEvt = null; installBtn.textContent = 'جاري التثبيت…'; return; }
   const steps = $('#installSteps');
   if (steps) steps.hidden = !steps.hidden;
