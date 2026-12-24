@@ -44,7 +44,26 @@ a{color:var(--accent);text-decoration:none}
 input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
 [hidden]{display:none !important}
 
-.app{max-width:1040px;margin:0 auto;padding:14px 14px 108px}
+.app{max-width:1040px;margin:0 auto;padding:14px 14px 124px}
+
+/* ---------- login ---------- */
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.login-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px;box-shadow:var(--shadow)}
+.login-brand{text-align:center;margin-bottom:18px}
+.mark.big{width:54px;height:54px;margin:0 auto 12px;border-radius:16px}
+.mark.big svg{width:28px;height:28px}
+.login-brand h1{font-size:18px;margin-bottom:4px}
+.login-brand .sub{font-size:12.5px}
+.demo-box{margin-top:18px;border:1px dashed #D6DDD7;border-radius:12px;padding:12px;background:#FCFCFA}
+.demo-head{font-size:11.5px;color:var(--muted);margin-bottom:8px}
+.demo-row{display:flex;align-items:center;gap:8px;width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:6px;font-size:12.5px;text-align:right}
+.demo-row .role{font-size:10.5px;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 8px;flex:0 0 auto}
+.demo-row b{font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.demo-row i{font-style:normal;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
+.demo-note{font-size:11px;color:var(--muted);margin-top:6px;text-align:center}
+.head-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+body.logged-out .app,body.logged-out .tabbar{display:none}
+body:not(.logged-out) #loginScreen{display:none}
 
 /* ---------- role bar ---------- */
 .rolebar{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px;margin:0 0 12px}
@@ -60,7 +79,7 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
   display:flex;align-items:center;justify-content:center;
 }
 .mark svg{width:22px;height:22px}
-.top h1{font-size:16px;font-weight:600;letter-spacing:-.2px}
+.top h1{font-size:15.5px;font-weight:600;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:12.5px;color:var(--muted);margin-top:1px}
 .pill{
   flex:0 0 auto;font-size:11.5px;font-weight:500;color:var(--accent);
@@ -223,10 +242,13 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
 .done h2{font-size:17px;margin-bottom:6px}
 .done .meta{margin-bottom:16px}
 
+/* ---------- demo reset ---------- */
+.demo-reset{display:block;margin:8px auto 0;font-size:12px}
+
 /* ---------- footer ---------- */
 .foot{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
-  padding:6px 4px 0;font-size:12px;color:var(--muted);
+  padding:10px 4px 4px;row-gap:6px;font-size:12px;color:var(--muted);
 }
 
 /* ---------- tabbar ---------- */
@@ -254,6 +276,10 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
 .toast.show{opacity:1;transform:translate(50%,0)}
 
 /* ---------- desktop ---------- */
+@media (max-width:520px){
+  .pill{display:none}
+}
+
 @media (min-width:900px){
   .app{padding:22px 24px 40px}
   .top h1{font-size:19px}
@@ -280,6 +306,49 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
 </style>
 </head>
 <body>
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="mark big" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/>
+          <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/>
+        </svg>
+      </div>
+      <h1>مركز تحفيظ القرآن الكريم</h1>
+      <p class="sub">الدخول للإدارة والمحفظين والطلاب</p>
+    </div>
+
+    <form id="loginForm" novalidate>
+      <label class="field">
+        <span>الاسم</span>
+        <input id="lgName" type="text" autocomplete="username" placeholder="اكتب اسمك" required>
+      </label>
+      <label class="field">
+        <span>الكود</span>
+        <input id="lgCode" type="text" inputmode="numeric" autocomplete="off" placeholder="••••" dir="ltr" required>
+      </label>
+      <p class="err" id="lgErr" role="alert" hidden></p>
+      <button class="btn primary wide" type="submit">تسجيل الدخول</button>
+    </form>
+
+    <div class="demo-box">
+      <div class="demo-head">بيانات تجريبية</div>
+      <button type="button" class="demo-row" data-name="مدير المركز" data-code="1000">
+        <span class="role">الإدارة</span><b>مدير المركز</b><i>1000</i>
+      </button>
+      <button type="button" class="demo-row" data-name="الشيخ أحمد عبد الرحمن" data-code="2101">
+        <span class="role">محفظ</span><b>الشيخ أحمد عبد الرحمن</b><i>2101</i>
+      </button>
+      <button type="button" class="demo-row" data-name="يوسف عبد الله" data-code="3101">
+        <span class="role">طالب</span><b>يوسف عبد الله</b><i>3101</i>
+      </button>
+      <p class="demo-note">اضغط أي صف فيمتلئ النموذج. الحسابات والأسماء وهمية.</p>
+      <button class="linkbtn demo-reset" id="resetDemo" type="button">إعادة ضبط البيانات التجريبية</button>
+    </div>
+  </div>
+</div>
+
 <div class="app">
 
   <header class="top">
@@ -295,14 +364,12 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
         <p class="sub" id="todayLine"></p>
       </div>
     </div>
-    <span class="pill">نسخة تجريبية</span>
+    <div class="head-actions">
+      <span class="pill">نسخة تجريبية</span>
+      <button class="btn small ghost" id="logoutBtn" type="button">خروج</button>
+    </div>
   </header>
 
-  <div class="rolebar" role="group" aria-label="تبديل الواجهة">
-    <button type="button" data-role="admin">الإدارة</button>
-    <button type="button" data-role="teacher">المحفظ</button>
-    <button type="button" data-role="student">الطالب</button>
-  </div>
 
 <nav class="tabbar" aria-label="أقسام النظام">
   <button class="tab" data-view="dashboard" aria-current="page" type="button">
@@ -443,7 +510,6 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
 
       <button class="btn primary wide" id="saveFollowup" type="button">حفظ متابعة اليوم</button>
       <button class="btn ghost wide" id="goReport" type="button">تقرير ولي الأمر لهذا الطالب</button>
-      <button class="btn ghost wide" id="goStudentView" type="button">فتح واجهة الطالب</button>
     </section>
   </main>
 
@@ -613,7 +679,6 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
 
   <footer class="foot">
     <span>نموذج تجريبي: البيانات وهمية ومحفوظة على هذا الجهاز فقط.</span>
-    <button class="linkbtn" id="resetDemo" type="button">إعادة ضبط البيانات</button>
   </footer>
 </div>
 
@@ -775,6 +840,43 @@ const NAV = {
   student: ['me']
 };
 const ROLE_LABEL = {admin:'الإدارة', teacher:'المحفظ', student:'الطالب'};
+const SESSION_KEY = 'tahfeez_session_v1';
+
+function normName(v) {
+  return String(v || '').trim().replace(/\s+/g, ' ')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/^الشيخ\s+/, '').replace(/^الاستاذة?\s+/, '').replace(/^الاستاذ\s+/, '');
+}
+
+function ensureCodes() {
+  let changed = false;
+  DB.teachers.forEach((t, i) => { if (!t.code) { t.code = String(2101 + i); changed = true; } });
+  DB.students.forEach((s, i) => { if (!s.code) { s.code = String(3101 + i); changed = true; } });
+  if (changed) persist();
+}
+
+function accounts() {
+  const list = [{role:'admin', id:'a1', name:'مدير المركز', code:'1000'}];
+  DB.teachers.forEach(t => list.push({role:'teacher', id:t.id, name:t.name, code:String(t.code)}));
+  DB.students.forEach(s => list.push({role:'student', id:s.id, name:s.name, code:String(s.code)}));
+  return list;
+}
+
+function findAccount(name, code) {
+  const n = normName(name);
+  const c = String(code || '').trim();
+  if (!n) return {error:'اكتب الاسم الأول.'};
+  const list = accounts();
+  const full = list.filter(a => normName(a.name) === n);
+  let pool = full;
+  if (!pool.length) {
+    pool = list.filter(a => normName(a.name).split(' ')[0] === n);
+    if (pool.length > 1) return {error:'هناك أكثر من حساب بهذا الاسم، اكتب الاسم كاملًا.'};
+  }
+  if (!pool.length) return {error:'لا يوجد حساب بهذا الاسم.'};
+  if (pool[0].code !== c) return {error:'الكود غير صحيح.'};
+  return {account: pool[0]};
+}
 
 const teacherById = (id) => DB.teachers.find(t => t.id === id) || {name:''};
 function visibleCircles() {
@@ -830,28 +932,37 @@ function buildNav() {
   });
   const bar = document.querySelector('.tabbar');
   bar.style.gridTemplateColumns = 'repeat(' + allowed.length + ',1fr)';
-  document.querySelectorAll('.rolebar button').forEach(b => {
-    if (b.dataset.role === state.role) b.setAttribute('aria-pressed','true');
-    else b.setAttribute('aria-pressed','false');
-  });
 }
 
-function applyRole(role) {
-  state.role = role;
-  if (role === 'teacher' && !teacherById(state.teacherId).id) state.teacherId = DB.teachers[0].id;
-  if (role === 'teacher') {
-    const first = visibleCircles()[0];
-    state.circleId = first ? first.id : state.circleId;
+function enterApp(acc) {
+  state.role = acc.role;
+  if (acc.role === 'teacher') {
+    state.teacherId = acc.id;
+    const first = DB.circles.find(c => c.teacherId === acc.id);
+    if (first) state.circleId = first.id;
     const kids = visibleStudents();
-    state.fuStudent = kids[0] ? kids[0].id : state.fuStudent;
-    state.rpStudent = state.fuStudent;
+    if (kids[0]) { state.fuStudent = kids[0].id; state.rpStudent = kids[0].id; }
   }
-  if (role === 'student') {
-    if (!studentById(state.studentId)) state.studentId = DB.students[0].id;
-  }
+  if (acc.role === 'student') state.studentId = acc.id;
+  document.body.classList.remove('logged-out');
   buildNav();
   renderAll();
-  show(NAV[role][0]);
+  show(NAV[state.role][0]);
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({role: state.role, teacherId: state.teacherId, studentId: state.studentId}));
+  } catch (e) {}
+}
+
+function logout() {
+  try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  state.role = null;
+  document.body.classList.add('logged-out');
+  const f = $('loginForm');
+  if (f) f.reset();
+  const err = $('lgErr');
+  if (err) err.hidden = true;
+  window.scrollTo(0, 0);
+  if ($('lgName')) $('lgName').focus();
 }
 
 function renderAll() {
@@ -1121,7 +1232,6 @@ function renderFollowup() {
   }
   syncAyahs();
   renderGrade();
-  $('goStudentView').hidden = state.role !== 'admin';
 }
 
 function saveFollowup() {
@@ -1335,17 +1445,9 @@ function renderTeachers() {
         <div class="s">${circles.length ? circles.map(c => esc(c.name)).join(' · ') : 'بدون حلقات'} · ${kids.length} طالب</div>
         <div class="s" dir="ltr">${esc(t.phone || '')}</div>
       </div>
-      <button class="btn small" type="button" data-open-teacher="${t.id}">فتح واجهته</button>
+      <div class="num">كود ${esc(String(t.code || ''))}</div>
     </div>`;
   }).join('');
-
-  el.querySelectorAll('[data-open-teacher]').forEach(b => {
-    b.addEventListener('click', () => {
-      state.teacherId = b.dataset.openTeacher;
-      applyRole('teacher');
-      toast('فتحت واجهة ' + teacherById(state.teacherId).name);
-    });
-  });
 
   $('ncTeacher').innerHTML = DB.teachers.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
 }
@@ -1396,21 +1498,13 @@ function renderMe() {
 
 /* ---------------- boot ---------------- */
 function init() {
+  ensureCodes();
   $('todayLine').textContent = arDate(new Date());
   fillSurahSelects();
   buildDraft();
 
   document.querySelectorAll('.tab').forEach(tab => {
     tab.addEventListener('click', () => show(tab.dataset.view));
-  });
-
-  document.querySelectorAll('.rolebar button').forEach(b => {
-    b.addEventListener('click', () => applyRole(b.dataset.role));
-  });
-
-  $('goStudentView').addEventListener('click', () => {
-    state.studentId = state.fuStudent;
-    applyRole('student');
   });
 
   $('addTeacherForm').addEventListener('submit', (e) => {
@@ -1503,8 +1597,33 @@ function init() {
   renderRegister();
   $('nsCircle').innerHTML = DB.circles.map(c => `<option value="${c.id}">${esc(c.name)} · ${esc(teacherOf(c).name)}</option>`).join('');
   renderTeachers();
-  buildNav();
-  show('dashboard');
+
+  $('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const res = findAccount($('lgName').value, $('lgCode').value);
+    const err = $('lgErr');
+    if (res.error) { err.textContent = res.error; err.hidden = false; return; }
+    err.hidden = true;
+    enterApp(res.account);
+  });
+  document.querySelectorAll('.demo-row').forEach(b => {
+    b.addEventListener('click', () => {
+      $('lgName').value = b.dataset.name;
+      $('lgCode').value = b.dataset.code;
+      $('lgErr').hidden = true;
+    });
+  });
+  $('logoutBtn').addEventListener('click', logout);
+
+  let sess = null;
+  try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
+  let acc = null;
+  if (sess && sess.role) {
+    if (sess.role === 'admin') acc = {role:'admin', id:'a1', name:'مدير المركز'};
+    else if (sess.role === 'teacher') acc = accounts().find(a => a.role === 'teacher' && a.id === sess.teacherId) || null;
+    else if (sess.role === 'student') acc = accounts().find(a => a.role === 'student' && a.id === sess.studentId) || null;
+  }
+  if (acc) enterApp(acc); else logout();
 }
 
 document.addEventListener('DOMContentLoaded', init);
