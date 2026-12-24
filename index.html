@@ -774,10 +774,7 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.4" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.6" r="1.9"/></svg>
       </button>
       <span class="who" id="whoTag">الإدارة</span>
-      <button class="btn logout" id="logoutBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg>
-        خروج
-      </button>
+
     </div>
   </header>
 
@@ -2021,8 +2018,7 @@ function render(scroll = true) {
 
   $('#todayLine').textContent = fmtLong(today());
   $('#whoTag').textContent = e.role === 'admin' ? 'الإدارة' : e.role === 'teacher' ? 'المحفظ' : 'الطالب';
-  const headerExit = $('#logoutBtn'), whoTag = $('#whoTag');
-  if (headerExit) headerExit.hidden = e.role === 'admin';
+  const whoTag = $('#whoTag');
   if (whoTag) whoTag.hidden = e.role === 'admin';
 
   const banner = $('#impBanner');
@@ -2527,7 +2523,8 @@ document.addEventListener('input', ev => {
   }
 });
 
-$('#logoutBtn').addEventListener('click', doLogout);
+const logoutBtn = $('#logoutBtn');
+if (logoutBtn) logoutBtn.addEventListener('click', doLogout);
 $('#impBack').addEventListener('click', () => {
   session.as = null;
   saveSession();
