@@ -1158,8 +1158,7 @@ const NAV = {
     { key: 'home', label: 'الرئيسية', ic: 'home' },
     { key: 'attendance', label: 'الحضور', ic: 'clipboard' },
     { key: 'followup', label: 'المتابعة', ic: 'book' },
-    { key: 'report', label: 'التقرير', ic: 'chat' },
-    { key: 'settings', label: 'الإعدادات', ic: 'gear' }
+    { key: 'report', label: 'التقرير', ic: 'chat' }
   ],
   student: [
     { key: 'card', label: 'بطاقتي', ic: 'card' },
@@ -1176,28 +1175,36 @@ function renderNav() {
 }
 
 /* ---------- header menu (⋮) ---------- */
-const ADMIN_MENU = [
-  { key: 'students', label: 'الطلاب', ic: 'users', count: () => DB.students.length },
-  { key: 'teachers', label: 'المحفظون', ic: 'teacher', count: () => DB.teachers.length },
-  { key: 'admins', label: 'الإداريون', ic: 'shield', count: () => DB.admins.length },
-  { key: 'settings', label: 'الإعدادات', ic: 'gear' }
-];
+const MENU_BY_ROLE = {
+  admin: [
+    { key: 'students', label: 'الطلاب', ic: 'users', count: () => DB.students.length },
+    { key: 'teachers', label: 'المحفظون', ic: 'teacher', count: () => DB.teachers.length },
+    { key: 'admins', label: 'الإداريون', ic: 'shield', count: () => DB.admins.length },
+    { key: 'settings', label: 'الإعدادات', ic: 'gear' }
+  ],
+  teacher: [
+    { key: 'students', label: 'طلبتي', ic: 'users', count: () => studentsOf(eff().id).length },
+    { key: 'settings', label: 'الإعدادات', ic: 'gear' }
+  ]
+};
 
 function renderMenu() {
-  const isAdmin = eff().role === 'admin';
+  const role = eff().role;
+  const items = MENU_BY_ROLE[role] || [];
+  const hasMenu = items.length > 0;
   const btn = $('#menuBtn'), box = $('#adminMenu');
-  const open = !!(isAdmin && ui.menuOpen);
+  const open = !!(hasMenu && ui.menuOpen);
   if (btn) {
-    btn.hidden = !isAdmin;
+    btn.hidden = !hasMenu;
     btn.setAttribute('aria-expanded', String(open));
-    btn.classList.toggle('on', open || (isAdmin && ['students', 'teachers', 'admins', 'settings', 'spage'].indexOf(ui.view) >= 0));
+    btn.classList.toggle('on', open || (hasMenu && items.some(it => it.key === ui.view) ) || (hasMenu && ui.view === 'spage'));
   }
   if (!box) return;
   if (!open) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
   box.innerHTML = '<button class="menu-scrim" data-act="menu-close" aria-label="إغلاق القائمة" tabindex="-1"></button>' +
     '<div class="menu-panel" role="menu" aria-label="قوائم المركز">' +
-    ADMIN_MENU.map(it =>
+    items.map(it =>
       '<button class="menu-row" role="menuitem" data-act="menu-go" data-view="' + it.key + '">' +
         icon(it.ic) + '<span>' + it.label + '</span>' +
         (it.count ? '<span class="mcount">' + it.count() + '</span>' : '') +
@@ -1365,7 +1372,8 @@ function dayCard(sid, d) {
 
 function viewAdminStudentPage() {
   const s = studentOf(ui.spId);
-  if (!s) return viewAdminStudents();
+  const isTeacher = eff().role === 'teacher';
+  if (!s || (isTeacher && s.teacherId !== eff().id)) return isTeacher ? viewTeacherStudents() : viewAdminStudents();
   const t = teacherOf(s.teacherId);
   const atts = DB.attendance.filter(a => a.studentId === s.id);
   const present = atts.filter(a => a.status === 'present').length;
@@ -1406,7 +1414,7 @@ function viewAdminStudentPage() {
         '<div class="meta">' + esc(t ? t.name : '—') + '</div>' +
         '<div class="meta" style="margin-top:3px">كود الدخول ' + esc(s.code) + '</div></div>' +
         '<div class="trail">' +
-          '<button class="icon-btn" data-act="open-student" data-id="' + s.id + '" title="فتح واجهة الطالب" aria-label="فتح واجهة الطالب">' + icon('external') + '</button>' +
+          (isTeacher ? '' : '<button class="icon-btn" data-act="open-student" data-id="' + s.id + '" title="فتح واجهة الطالب" aria-label="فتح واجهة الطالب">' + icon('external') + '</button>') +
         '</div>' +
       '</div>' +
     '</div>' +
@@ -1532,39 +1540,63 @@ function viewAdminRequests() {
 /* ---------- teacher ---------- */
 function myStudents() { return studentsOf(eff().id); }
 
+function viewTeacherStudents() {
+  const st = myStudents();
+  const q = norm(qOf('students'));
+  const list = st.filter(x => hits(q, x.name, x.code));
+  const rows = list.map(x => {
+    const last = lastSession(x.id);
+    const lg = last && last.recitations.length ? gradeText(last.recitations[0]) : '';
+    return '<div class="row"><div class="row-top tappable" data-act="open-spage" data-id="' + x.id + '">' + av(x) +
+      '<div class="main"><div class="title">' + esc(x.name) + '</div>' +
+      '<div class="meta">' + (last ? 'آخر حصة ' + fmtShort(last.date) + ' · ' + esc(lg) : 'لم تُسجَّل حصة بعد') + '</div></div>' +
+      '<div class="trail">' + attBadge(attendanceOf(x.id, today()) ? attendanceOf(x.id, today()).status : null) + '</div></div></div>';
+  }).join('');
+  return '<div class="page-head"><h2>طلبتي</h2><p>' + st.length + ' طالب تحت إشرافك — اضغط أي طالب تشوف ملفه كامل</p></div>' +
+    searchBox('students', 'ابحث باسم الطالب أو الكود') +
+    '<div class="list">' + (rows || empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
+}
+
 function viewTeacherHome() {
+  const me = eff().id;
   const st = myStudents();
   const marked = st.filter(s => attendanceOf(s.id, today())).length;
   const absent = st.filter(s => { const a = attendanceOf(s.id, today()); return a && a.status === 'absent'; }).length;
-  const pct = st.length ? Math.round((marked / st.length) * 100) : 0;
 
-  const rows = st.map(s => {
-    const last = lastSession(s.id);
-    const lastGrade = last && last.recitations.length ? gradeText(last.recitations[0]) : '';
-    return '<div class="row">' + av(s) +
-      '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
-      '<div class="meta">' + (last ? 'آخر حصة ' + fmtShort(last.date) + ' · ' + esc(lastGrade) : 'لم تُسجَّل حصة بعد') + '</div></div>' +
-      '<div class="trail">' + attBadge(attendanceOf(s.id, today()) ? attendanceOf(s.id, today()).status : null) +
-      '<button class="btn ghost sm" data-act="open-fu" data-id="' + s.id + '" title="تسجيل متابعة">' + icon('external') + '</button></div></div>';
+  const subs = DB.homework
+    .filter(h => h.teacherId === me && h.status === 'done' && h.submission)
+    .sort((a, b) => (b.submission.date || '').localeCompare(a.submission.date || ''));
+  const subRows = subs.slice(0, 8).map(h => {
+    const s2 = studentOf(h.studentId);
+    return '<div class="row">' + av(s2) +
+      '<div class="main"><div class="title">' + esc(s2 ? s2.name : '—') + '</div>' +
+      '<div class="meta">' + esc(h.text) + '</div></div>' +
+      '<div class="trail"><span class="badge ok">' + esc(gradeText(h.submission)) + '</span>' +
+      '<span class="hint">' + fmtShort(h.submission.date) + '</span></div></div>';
   }).join('');
 
-  return '<div class="page-head"><h2>أهلاً، ' + esc(teacherOf(eff().id).name.replace(/^(الشيخ|الأستاذة)\s+/, '')) + '</h2>' +
-    '<p>ملخص طلبتك اليوم</p></div>' +
+  const todaySessions = st.map(s2 => ({ s: s2, ses: sessionOf(s2.id, today()) })).filter(x => x.ses);
+  const sessionRows = todaySessions.map(x =>
+    '<div class="row"><div class="row-top tappable" data-act="open-spage" data-id="' + x.s.id + '">' + av(x.s) +
+      '<div class="main"><div class="title">' + esc(x.s.name) + '</div>' +
+      '<div class="meta">' + (x.ses.recitations.length
+        ? x.ses.recitations.map(r => esc(r.text) + ' — ' + esc(gradeText(r))).join(' · ')
+        : 'حاضر، بدون تسميع') + '</div></div>' +
+      '<div class="trail">' + attBadge(attendanceOf(x.s.id, today()) ? attendanceOf(x.s.id, today()).status : null) + '</div></div></div>'
+  ).join('');
+
+  return '<div class="page-head"><h2>أهلاً، ' + esc(teacherOf(me).name.replace(/^(الشيخ|الأستاذة)\s+/, '')) + '</h2>' +
+    '<p>اللي محتاجك النهارده</p></div>' +
     '<div class="kpis three">' +
-      kpi('طلبتي', 'users', st.length, 'كلهم تحت إشرافك') +
+      kpi('تسليمات واجب', 'check', subs.length, 'من طلبتك') +
       kpi('حضور اليوم', 'clipboard', marked + '<small> / ' + st.length + '</small>', 'تم تسجيلهم') +
       kpi('غياب اليوم', 'alert', absent, 'من ' + st.length + ' طالب', absent ? 'warn' : '') +
     '</div>' +
-    '<div class="card" style="margin-top:14px">' +
-      '<div class="sec-head" style="margin:0 0 4px"><h3>تسجيل حضور اليوم</h3><span class="hint">' + pct + '%</span></div>' +
-      '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
-      '<button class="btn primary wide" style="margin-top:14px" data-act="go" data-view="attendance">' +
-        (marked ? 'متابعة تسجيل الحضور' : 'ابدأ تسجيل الحضور') + '</button>' +
-    '</div>' +
-    '<div class="sec" style="margin-top:18px">' +
-      '<div class="sec-head"><h3>طلبتي</h3><span class="hint">' + st.length + ' طالب</span></div>' +
-      '<div class="list">' + rows + '</div>' +
-    '</div>';
+    '<div class="sec-head" style="margin-top:18px"><h3>تسليمات الواجب</h3><span class="hint">' + subs.length + '</span></div>' +
+    '<div class="list">' + (subRows || empty('check', 'لا يوجد تسليم بعد', 'لما الطالب يسلّم واجبه هيظهر هنا.')) + '</div>' +
+    '<div class="sec-head" style="margin-top:18px"><h3>حصص اليوم</h3><span class="hint">' + todaySessions.length + '</span></div>' +
+    '<div class="list">' + (sessionRows || empty('book', 'لا توجد حصص مسجّلة اليوم', 'سجّل حصة من تبويب المتابعة.')) + '</div>' +
+    '<button class="btn primary wide" style="margin-top:14px" data-act="go" data-view="followup">تسجيل حصة اليوم</button>';
 }
 
 function attTally(st) {
@@ -1983,7 +2015,8 @@ function applyBrand() {
 function render(scroll = true) {
   const e = eff();
   const nav = NAV[e.role];
-  const subViews = e.role === 'admin' ? ['spage', 'students', 'teachers', 'admins', 'settings'] : [];
+  const subViews = e.role === 'admin' ? ['spage', 'students', 'teachers', 'admins', 'settings']
+    : e.role === 'teacher' ? ['spage', 'students', 'settings'] : [];
   if (!nav.some(n => n.key === ui.view) && subViews.indexOf(ui.view) < 0) ui.view = nav[0].key;
 
   $('#todayLine').textContent = fmtLong(today());
@@ -2012,7 +2045,10 @@ function render(scroll = true) {
       : ui.view === 'settings' ? viewSettings()
       : viewAdminHome();
   } else if (e.role === 'teacher') {
-    html = ui.view === 'attendance' ? viewTeacherAttendance()
+    html = ui.view === 'students' ? viewTeacherStudents()
+      : ui.view === 'spage' ? viewAdminStudentPage()
+      : ui.view === 'settings' ? viewSettings()
+      : ui.view === 'attendance' ? viewTeacherAttendance()
       : ui.view === 'followup' ? viewTeacherFollowup()
       : ui.view === 'report' ? viewTeacherReport()
       : ui.view === 'settings' ? viewSettings()
