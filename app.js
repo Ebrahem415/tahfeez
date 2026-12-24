@@ -1393,6 +1393,15 @@ function installBlock() {
 function applyBrand() {
   const c = DB.center || { name: 'مركز تحفيظ القرآن الكريم', photo: null };
   document.title = c.name;
+  /* الآيفون بياخد اسم التطبيق من الميتا دي وقت الإضافة، مش من المانيفست */
+  const words = String(c.name || '').trim().split(/\s+/);
+  const shortName = words.length > 2 ? words.slice(0, 2).join(' ') : (c.name || 'مركز تحفيظ القرآن');
+  let t = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (!t) { t = document.createElement('meta'); t.name = 'apple-mobile-web-app-title'; document.head.appendChild(t); }
+  t.setAttribute('content', shortName);
+  let tt = document.querySelector('meta[name="application-name"]');
+  if (!tt) { tt = document.createElement('meta'); tt.name = 'application-name'; document.head.appendChild(tt); }
+  tt.setAttribute('content', shortName);
   applyInstallBrand();
   ['#centerNameApp', '#centerNameLogin'].forEach(sel => { const el = $(sel); if (el) el.textContent = c.name; });
   const ph = $('#centerPhoneLogin');
