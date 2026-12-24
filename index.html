@@ -459,6 +459,45 @@ body.joining .demo-box{display:none}
 .join-sub{font-size:12px;color:var(--muted);margin-bottom:14px}
 .join-form .field textarea{min-height:64px}
 
+/* ---------- recitations & homework ---------- */
+.rec{border:1px solid var(--line-2);border-radius:14px;padding:12px;margin-bottom:10px;background:#FBFBF7}
+.rec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.rec-head span{font-size:12px;font-weight:600;color:var(--muted)}
+.rec .field{margin-bottom:10px}
+.rec .field textarea{min-height:60px}
+.rec-mistakes{display:flex;align-items:center;gap:8px;margin-top:8px}
+.rec-mistakes input{
+  width:88px;font-family:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--line);
+  border-radius:11px;background:#fff;color:var(--ink);
+}
+.rec-mistakes span{font-size:12.5px;color:var(--muted)}
+.grades.sm{grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.grades.sm button{font-size:11.5px;padding:8px 3px}
+.seg3.wide.sm{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.seg3.wide.sm button{padding:8px 6px;font-size:12px}
+.rec-list{display:flex;flex-direction:column;gap:8px}
+.rec-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#FBFBF7;border:1px solid var(--line-2);border-radius:13px;padding:11px 12px;
+}
+.rec-item .t{font-size:13.5px;font-weight:500;color:var(--ink)}
+.hw-card{margin-bottom:0}
+.hw-text{font-size:13.5px;font-weight:600;color:var(--ink)}
+.hw-meta{font-size:11.5px;color:var(--muted);margin-top:3px}
+.hw-sub{margin-top:9px;font-size:12.5px;color:var(--accent);background:var(--accent-soft);border-radius:11px;padding:8px 11px}
+.hw-card .badge{margin-top:9px}
+.rep-day{flex:1;text-align:center;padding:2px 0}
+.daily-rec{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border-top:1px dashed var(--line);padding-top:8px;margin-top:8px;
+}
+.daily-rec span{font-size:12.5px;color:var(--ink-2)}
+.daily-rec b{font-size:12px;color:var(--accent);white-space:nowrap}
+.row-panel input[type="number"],.row-panel input[type="date"]{
+  font-family:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);
+  border-radius:10px;background:#fff;color:var(--ink);width:110px;
+}
+
 /* ---------- toast ---------- */
 .toast{
   position:fixed;right:50%;transform:translate(50%,14px);bottom:24px;z-index:40;
@@ -511,8 +550,8 @@ body.joining .demo-box{display:none}
 
 @media (max-width:560px){
   .role-tag{display:none}
-  .nav{gap:2px}
-  .nav button{padding:8px 8px;font-size:12.5px}
+  .nav{gap:4px;flex-wrap:wrap;overflow:visible}
+  .nav button{padding:8px 11px;font-size:12.5px}
   .nav svg{display:none}
 }
 
@@ -647,7 +686,7 @@ const SURAHS = [
   [111,'المسد',5],[112,'الإخلاص',4],[113,'الفلق',5],[114,'الناس',6]
 ];
 
-const GRADES = ['ممتاز','جيد جدًا','جيد','يحتاج إعادة'];
+const GRADES = ['ممتاز','جيد جدًا','جيد','ضعيف'];
 const STATUS_LABEL = { present:'حاضر', absent:'غائب' };
 const SURAH_NAME = id => (SURAHS.find(s => s[0] === id) || [0,''])[1];
 const SURAH_AYAHS = id => (SURAHS.find(s => s[0] === id) || [0,'',0])[2];
@@ -659,8 +698,8 @@ const SURAH_AYAHS = id => (SURAHS.find(s => s[0] === id) || [0,'',0])[2];
    البيانات وهمية ومحفوظة في localStorage على هذا الجهاز فقط.
    ============================================================ */
 
-const LS_DATA = 'tahfeez_demo_v5';
-const LS_SESS = 'tahfeez_session_v5';
+const LS_DATA = 'tahfeez_demo_v6';
+const LS_SESS = 'tahfeez_session_v6';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -702,6 +741,7 @@ const I = {
   trash: '<path d="M4.5 7h15"/><path d="M9.5 7V5.4h5V7"/><path d="M6.6 7l.9 12.1a2 2 0 0 0 2 1.9h5a2 2 0 0 0 2-1.9L17.4 7"/><path d="M10.4 11v5.6"/><path d="M13.6 11v5.6"/>',
   swap: '<path d="M4 8.5h13"/><path d="M13.6 5.1 17 8.5l-3.4 3.4"/><path d="M20 15.5H7"/><path d="M10.4 12.1 7 15.5l3.4 3.4"/>',
   shield: '<path d="M12 3.6 19 6v6c0 4-3 6.9-7 8.4-4-1.5-7-4.4-7-8.4V6z"/><path d="M9.2 12.2l2 2 3.6-3.8"/>',
+  chart: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
   chevR: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
   chevL: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
   alert: '<path d="M12 4.6 21 19.4H3z"/><path d="M12 10v4"/><path d="M12 16.6v.4"/>'
@@ -756,7 +796,8 @@ function seed() {
     ayah: r[4],
     code: String(3101 + i),
     guardian: 'والد ' + r[0].split(' ')[0],
-    phone: '010' + String(20000000 + i * 137).slice(0, 8)
+    phone: '010' + String(20000000 + i * 137).slice(0, 8),
+    fee: i % 4 === 0 ? 400 : i % 4 === 2 ? 300 : 350
   }));
 
   /* أيام الحصص: آخر أسبوعين، الجمعة إجازة */
@@ -781,28 +822,74 @@ function seed() {
     });
   });
 
-  /* سجل كل يوم حاضر: ما تم تسميعه، التقدير، المطلوب للمرة القادمة */
-  const GRADE_CYCLE = ['ممتاز', 'جيد جدًا', 'جيد', 'ممتاز', 'جيد جدًا', 'يحتاج إعادة'];
-  const followups = [];
+  /* كل يوم حاضر: حصة فيها تسميع أو أكتر، كل واحد بتقديره، وملاحظات */
+  const GRADE_CYCLE = ['ممتاز', 'جيد جدًا', 'جيد', 'ممتاز', 'جيد جدًا', 'ضعيف'];
+  const sessions = [];
+  const homework = [];
   students.forEach((s, i) => {
     let pos = { s: s.surahId, a: Math.max(1, s.ayah - 40) };
-    dates.slice().reverse().forEach((date, k) => {
+    const presentDays = dates.slice().reverse().filter(date => {
       const a = attendance.find(x => x.studentId === s.id && x.date === date);
-      if (!a || a.status !== 'present') return;
+      return a && a.status === 'present';
+    });
+    presentDays.forEach((date, k) => {
       const lastAyah = SURAH_AYAHS(pos.s);
       const to = Math.min(pos.a + 9, lastAyah);
-      const heard = SURAH_NAME(pos.s) + ' من ' + pos.a + ' إلى ' + to;
+      const recitations = [{
+        text: SURAH_NAME(pos.s) + ' من ' + pos.a + ' إلى ' + to,
+        mode: (i + k) % 3 === 2 ? 'mistakes' : 'rating',
+        grade: GRADE_CYCLE[(i + k) % GRADE_CYCLE.length],
+        mistakes: (i + k) % 5
+      }];
+      if ((i + k) % 4 === 1) {
+        recitations.push({
+          text: SURAH_NAME(Math.max(1, pos.s - 1)) + ' من 1 إلى 15',
+          mode: (i + k) % 2 === 0 ? 'rating' : 'mistakes',
+          grade: GRADE_CYCLE[(i + k + 2) % GRADE_CYCLE.length],
+          mistakes: (i + k) % 3
+        });
+      }
       const roll = to + 1 > lastAyah;
       const ns = roll ? Math.min(114, pos.s + 1) : pos.s;
       const nf = roll ? 1 : to + 1;
-      const nextTask = SURAH_NAME(ns) + ' من ' + nf + ' إلى ' + Math.min(nf + 9, SURAH_AYAHS(ns));
-      followups.push({
-        id: 'f' + (followups.length + 1), date, studentId: s.id,
-        heard, grade: GRADE_CYCLE[(i + k) % GRADE_CYCLE.length], nextTask
+      sessions.push({
+        id: 'x' + (sessions.length + 1), date, studentId: s.id, recitations,
+        notes: (i + k) % 5 === 3 ? 'يحتاج تثبيت الآيات الأخيرة قبل الانتقال.' : ''
       });
       pos = { s: ns, a: nf };
     });
     s.surahId = pos.s; s.ayah = pos.a;
+
+    /* واجب لكل طالب: نصّه الجزء الجاي، وبعضهم سلّمه */
+    const assigned = presentDays[presentDays.length - 1] || dates[dates.length - 1];
+    homework.push({
+      id: 'h' + (i + 1), studentId: s.id, teacherId: s.teacherId,
+      text: SURAH_NAME(pos.s) + ' من ' + pos.a + ' إلى ' + Math.min(pos.a + 9, SURAH_AYAHS(pos.s)),
+      date: assigned, status: i % 3 === 2 ? 'done' : 'open',
+      submission: i % 3 === 2 ? {
+        date: assigned, mode: i % 2 === 0 ? 'rating' : 'mistakes',
+        grade: GRADE_CYCLE[i % GRADE_CYCLE.length], mistakes: i % 4, note: ''
+      } : null
+    });
+  });
+
+  /* سجل مدفوعات شهري: الشهر الحالي والشهرين اللي قبله */
+  const monthOf = d => d.slice(0, 7);
+  const shiftMonth = (key, delta) => {
+    const p = key.split('-').map(Number);
+    const dt = new Date(Date.UTC(p[0], p[1] - 1 + delta, 1));
+    return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1);
+  };
+  const thisMonth = monthOf(today());
+  const months = [shiftMonth(thisMonth, -2), shiftMonth(thisMonth, -1), thisMonth];
+  const payments = [];
+  students.forEach((s, i) => {
+    months.forEach((m, mi) => {
+      const paid = mi < 2 ? i % 7 !== 3 : i % 3 !== 0;
+      if (!paid) return;
+      const day = String(2 + ((i + mi) % 20)).padStart(2, '0');
+      payments.push({ id: 'p' + (payments.length + 1), studentId: s.id, month: m, amount: s.fee, date: m + '-' + day });
+    });
   });
 
   const requests = [
@@ -813,18 +900,18 @@ function seed() {
   const admins = [{ id: 'a1', name: 'مدير المركز', phone: '01000000000', code: '1000' }];
 
   return {
-    admins, teachers, students, attendance, followups, requests,
+    admins, teachers, students, attendance, sessions, homework, payments, requests,
     seq: { admin: 1000, teacher: 2103, student: 3130 }
   };
 }
 
 let DB = null;
 let session = null;
-let ui = { view: 'home', search: '', att: null, fuGrade: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null };
+let ui = { view: 'home', search: '', att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwMode: {}, hwValue: {}, hwGrade: {} };
 
 function load() {
   try { DB = JSON.parse(localStorage.getItem(LS_DATA)); } catch (e) { DB = null; }
-  if (!DB || !DB.students || !DB.attendance || !DB.admins || !DB.seq) { DB = seed(); save(); }
+  if (!DB || !DB.students || !DB.attendance || !DB.admins || !DB.seq || !DB.sessions || !DB.homework || !DB.payments) { DB = seed(); save(); }
 }
 function save() { try { localStorage.setItem(LS_DATA, JSON.stringify(DB)); } catch (e) {} }
 function saveSession() { try { localStorage.setItem(LS_SESS, JSON.stringify(session)); } catch (e) {} }
@@ -834,7 +921,30 @@ const teacherOf = id => DB.teachers.find(t => t.id === id);
 const studentOf = id => DB.students.find(s => s.id === id);
 const studentsOf = tid => DB.students.filter(s => s.teacherId === tid);
 const attendanceOf = (sid, date) => DB.attendance.find(a => a.studentId === sid && a.date === date);
-const lastFollowup = sid => DB.followups.filter(f => f.studentId === sid).sort((a, b) => b.date.localeCompare(a.date))[0];
+const sessionsOf = sid => DB.sessions.filter(x => x.studentId === sid).sort((a, b) => b.date.localeCompare(a.date));
+const sessionOf = (sid, date) => DB.sessions.find(x => x.studentId === sid && x.date === date);
+const lastSession = sid => sessionsOf(sid)[0];
+const mistakesLabel = n => {
+  n = Number(n) || 0;
+  if (n === 0) return 'بدون أخطاء';
+  if (n === 1) return 'خطأ واحد';
+  if (n === 2) return 'خطأان';
+  if (n <= 10) return n + ' أخطاء';
+  return n + ' خطأً';
+};
+const gradeText = r => !r ? '' : (r.mode === 'mistakes' ? mistakesLabel(r.mistakes) : (r.grade || 'ممتاز'));
+const monthKey = d => d.slice(0, 7);
+const shiftMonthKey = (key, delta) => {
+  const p = key.split('-').map(Number);
+  const dt = new Date(Date.UTC(p[0], p[1] - 1 + delta, 1));
+  return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1);
+};
+const monthLabel = key => {
+  const p = key.split('-').map(Number);
+  return MONTHS[p[1] - 1] + ' ' + p[0];
+};
+const paymentFor = (sid, month) => DB.payments.find(p => p.studentId === sid && p.month === month);
+const homeworkOf = sid => DB.homework.filter(h => h.studentId === sid).sort((a, b) => b.date.localeCompare(a.date));
 const eff = () => (session.role === 'admin' && session.as) ? session.as : { role: session.role, id: session.id };
 function nextCode(kind) {
   const used = new Set([].concat(DB.admins, DB.teachers, DB.students).map(x => String(x.code)));
@@ -892,12 +1002,14 @@ const NAV = {
     { key: 'students', label: 'الطلاب', ic: 'users' },
     { key: 'teachers', label: 'المحفظون', ic: 'teacher' },
     { key: 'admins', label: 'الإداريون', ic: 'shield' },
-    { key: 'requests', label: 'تسجيل', ic: 'inbox' }
+    { key: 'requests', label: 'الطلبات', ic: 'inbox' },
+    { key: 'reports', label: 'التقارير', ic: 'chart' }
   ],
   teacher: [
     { key: 'home', label: 'الرئيسية', ic: 'home' },
     { key: 'attendance', label: 'الحضور', ic: 'clipboard' },
     { key: 'followup', label: 'المتابعة', ic: 'book' },
+    { key: 'homework', label: 'الواجب', ic: 'check' },
     { key: 'report', label: 'التقرير', ic: 'chat' }
   ],
   student: [{ key: 'card', label: 'بطاقتي', ic: 'card' }]
@@ -1122,10 +1234,11 @@ function viewTeacherHome() {
   const pct = st.length ? Math.round((marked / st.length) * 100) : 0;
 
   const rows = st.map(s => {
-    const last = lastFollowup(s.id);
+    const last = lastSession(s.id);
+    const lastGrade = last && last.recitations.length ? gradeText(last.recitations[0]) : '';
     return '<div class="row"><div class="avatar">' + initial(s.name) + '</div>' +
       '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
-      '<div class="meta">' + (last ? 'آخر متابعة ' + fmtShort(last.date) + ' · ' + esc(last.grade) : 'لم تُسجَّل متابعة بعد') + '</div></div>' +
+      '<div class="meta">' + (last ? 'آخر حصة ' + fmtShort(last.date) + ' · ' + esc(lastGrade) : 'لم تُسجَّل حصة بعد') + '</div></div>' +
       '<div class="trail">' + attBadge(attendanceOf(s.id, today()) ? attendanceOf(s.id, today()).status : null) +
       '<button class="btn ghost sm" data-act="open-fu" data-id="' + s.id + '" title="تسجيل متابعة">' + icon('external') + '</button></div></div>';
   }).join('');
@@ -1179,15 +1292,33 @@ function viewTeacherAttendance() {
     '<button class="btn primary sm" data-act="save-att">حفظ الحضور</button></div>';
 }
 
+function recRow(r, i) {
+  const modeBtns = [['rating', 'تقدير'], ['mistakes', 'عدد الأخطاء']].map(m =>
+    '<button data-act="rec-mode" data-i="' + i + '" data-mode="' + m[0] + '" aria-pressed="' + (r.mode === m[0]) + '">' + m[1] + '</button>'
+  ).join('');
+  const value = r.mode === 'mistakes'
+    ? '<div class="rec-mistakes"><input class="recMist" data-i="' + i + '" type="number" min="0" value="' + (r.mistakes || 0) + '"><span>أخطاء</span></div>'
+    : '<div class="grades sm">' + GRADES.map(g => '<button data-act="rec-grade" data-i="' + i + '" data-grade="' + g + '" aria-pressed="' + (r.grade === g) + '">' + g + '</button>').join('') + '</div>';
+  return '<div class="rec" data-i="' + i + '">' +
+    '<div class="rec-head"><span>تسميع ' + (i + 1) + '</span>' +
+      (i > 0 ? '<button class="icon-btn danger" data-act="rec-del" data-i="' + i + '" title="حذف التسميع" aria-label="حذف التسميع">' + icon('trash') + '</button>' : '') +
+    '</div>' +
+    '<label class="field"><span>ما تم تسميعه</span><textarea class="recText" data-i="' + i + '" placeholder="مثال: الكهف من 10 إلى 20">' + esc(r.text || '') + '</textarea></label>' +
+    '<div class="seg3 wide sm">' + modeBtns + '</div>' +
+    value +
+  '</div>';
+}
+
 function viewTeacherFollowup() {
   const st = myStudents();
   const sid = ui.fuStudentId || (st[0] && st[0].id);
   const s = studentOf(sid) || st[0];
   const opts = st.map(x => '<option value="' + x.id + '"' + (x.id === s.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('');
   const att = attendanceOf(s.id, today());
-  const todayFu = DB.followups.find(f => f.studentId === s.id && f.date === today());
+  const cur = sessionOf(s.id, today());
   const curAtt = ui.fuAtt || (att ? att.status : 'present');
-  const grade = ui.fuGrade || (todayFu ? todayFu.grade : 'ممتاز');
+  if (!ui.recs) ui.recs = cur ? cur.recitations.map(r => Object.assign({}, r)) : [{ text: '', mode: 'rating', grade: 'ممتاز', mistakes: 0 }];
+  if (ui.notes == null) ui.notes = cur ? (cur.notes || '') : '';
 
   const seg = ['present', 'absent'].map(k =>
     '<button data-act="fu-att" data-status="' + k + '" aria-pressed="' + (curAtt === k) + '">' + STATUS_LABEL[k] + '</button>'
@@ -1195,12 +1326,9 @@ function viewTeacherFollowup() {
 
   const body = curAtt === 'absent'
     ? '<p class="log-empty">الطالب غائب اليوم، فلا يُسجَّل تسميع.</p>'
-    : '<label class="field"><span>ما تم تسميعه</span>' +
-        '<textarea id="fuHeard" placeholder="مثال: الكهف من 10 إلى 20، ومراجعة الإسراء من 1 إلى 50">' + esc(todayFu ? todayFu.heard : '') + '</textarea></label>' +
-      '<div class="sec-head" style="margin:14px 0 8px"><h3>التقدير</h3></div>' +
-      '<div class="grades">' + GRADES.map(g => '<button data-act="grade" data-grade="' + g + '" aria-pressed="' + (grade === g) + '">' + g + '</button>').join('') + '</div>' +
-      '<label class="field" style="margin-top:14px"><span>المطلوب للمرة القادمة</span>' +
-        '<textarea id="fuNext" placeholder="مثال: الكهف من 21 إلى 30">' + esc(todayFu ? todayFu.nextTask : '') + '</textarea></label>';
+    : ui.recs.map(recRow).join('') +
+      '<button class="add-toggle" data-act="rec-add">' + icon('plus') + 'إضافة تسميع آخر</button>' +
+      '<label class="field"><span>ملاحظات الحصة</span><textarea id="fuNotes" placeholder="ملاحظة قصيرة عن الحصة">' + esc(ui.notes || '') + '</textarea></label>';
 
   return '<div class="page-head"><h2>المتابعة</h2><p>حصة اليوم: ' + fmtLong(today()) + '</p></div>' +
     '<div class="card">' +
@@ -1215,16 +1343,20 @@ function viewTeacherFollowup() {
 function reportText(s) {
   const t = teacherOf(s.teacherId);
   const att = attendanceOf(s.id, today());
-  const fu = DB.followups.find(f => f.studentId === s.id && f.date === today());
+  const ses = sessionOf(s.id, today());
+  const hw = homeworkOf(s.id).filter(h => h.status === 'open')[0];
   const lines = [s.name + ' — ' + fmtShort(today())];
   if (!att) {
     lines.push('لم يُسجَّل حضور اليوم بعد.');
   } else if (att.status === 'absent') {
     lines.push('غائب اليوم.');
   } else {
-    lines.push('حضر اليوم.' + (fu ? ' سمع: ' + fu.heard + ' — التقدير: ' + fu.grade : ''));
-    if (fu && fu.nextTask) lines.push('المطلوب للمرة القادمة: ' + fu.nextTask);
+    const recs = ses && ses.recitations.length
+      ? ses.recitations.map(r => r.text + ' — ' + gradeText(r)).join('، ')
+      : '';
+    lines.push('حضر اليوم.' + (recs ? ' سمّع: ' + recs : ''));
   }
+  if (hw) lines.push('الواجب: ' + hw.text);
   lines.push('المحفظ: ' + t.name);
   return lines.join('\n');
 }
@@ -1251,9 +1383,21 @@ function viewTeacherReport() {
 function studentDays(sid) {
   const set = {};
   DB.attendance.filter(a => a.studentId === sid).forEach(a => { set[a.date] = 1; });
-  DB.followups.filter(f => f.studentId === sid).forEach(f => { set[f.date] = 1; });
+  DB.sessions.filter(f => f.studentId === sid).forEach(f => { set[f.date] = 1; });
   set[today()] = 1;
   return Object.keys(set).sort((a, b) => b.localeCompare(a)).slice(0, 14);
+}
+
+function hwSubmitForm(h) {
+  const mode = ui.hwMode[h.id] || 'rating';
+  const modeBtns = [['rating', 'تقدير'], ['mistakes', 'عدد الأخطاء']].map(m =>
+    '<button data-act="hw-mode" data-id="' + h.id + '" data-mode="' + m[0] + '" aria-pressed="' + (mode === m[0]) + '">' + m[1] + '</button>'
+  ).join('');
+  const value = mode === 'mistakes'
+    ? '<div class="rec-mistakes"><input class="hwMist" data-id="' + h.id + '" type="number" min="0" value="' + (ui.hwValue[h.id] != null ? ui.hwValue[h.id] : 0) + '"><span>أخطاء</span></div>'
+    : '<div class="grades sm">' + GRADES.map(g => '<button data-act="hw-grade" data-id="' + h.id + '" data-grade="' + g + '" aria-pressed="' + ((ui.hwGrade[h.id] || 'ممتاز') === g) + '">' + g + '</button>').join('') + '</div>';
+  return '<div class="seg3 wide sm" style="margin-bottom:8px">' + modeBtns + '</div>' + value +
+    '<button class="btn primary sm" style="margin-top:10px" data-act="hw-submit" data-id="' + h.id + '">تسليم الواجب</button>';
 }
 
 function viewStudentCard() {
@@ -1263,7 +1407,7 @@ function viewStudentCard() {
   const sel = ui.day && days.indexOf(ui.day) > -1 ? ui.day : days[0];
   const pos = days.indexOf(sel);
   const att = attendanceOf(s.id, sel);
-  const fu = DB.followups.find(f => f.studentId === s.id && f.date === sel);
+  const ses = sessionOf(s.id, sel);
   const absent = att && att.status === 'absent';
 
   const chips = days.map(d => {
@@ -1277,17 +1421,30 @@ function viewStudentCard() {
   }).join('');
 
   let panel = '';
-  if (absent) {
-    panel = '';
-  } else if (fu) {
-    panel = '<div class="log-boxes">' +
-      '<div class="me-box"><div class="l">ما تم تسميعه</div><div class="v">' + esc(fu.heard) + '</div></div>' +
-      '<div class="me-box"><div class="l">التقدير</div><div class="v">' + esc(fu.grade) + '</div></div>' +
-      '<div class="me-box"><div class="l">المطلوب للمرة القادمة</div><div class="v">' + esc(fu.nextTask) + '</div></div>' +
-    '</div>';
-  } else {
-    panel = '<p class="log-empty">' + (att ? 'لا يوجد تسميع مسجّل لهذا اليوم.' : 'لم يُسجَّل هذا اليوم بعد.') + '</p>';
+  if (!absent) {
+    if (ses && ses.recitations.length) {
+      panel = '<div class="rec-list">' + ses.recitations.map(r =>
+        '<div class="rec-item"><div class="t">' + esc(r.text) + '</div><span class="badge ok">' + esc(gradeText(r)) + '</span></div>'
+      ).join('') + '</div>' +
+      (ses.notes ? '<div class="me-box" style="margin-top:10px"><div class="l">ملاحظات الحصة</div><div class="v" style="font-size:13px">' + esc(ses.notes) + '</div></div>' : '');
+    } else {
+      panel = '<p class="log-empty">' + (att ? 'لا يوجد تسميع مسجّل لهذا اليوم.' : 'لم يُسجَّل هذا اليوم بعد.') + '</p>';
+    }
   }
+
+  const hws = homeworkOf(s.id);
+  const hwSection = '<div class="sec" style="margin-top:18px">' +
+    '<div class="sec-head"><h3>الواجب</h3><span class="hint">' + hws.filter(h => h.status === 'open').length + ' مطلوب</span></div>' +
+    '<div class="list">' + (hws.length ? hws.map(h =>
+      '<div class="card tight hw-card">' +
+        '<div class="hw-text">' + esc(h.text) + '</div>' +
+        '<div class="hw-meta">أُسند في ' + fmtShort(h.date) + '</div>' +
+        (h.status === 'done' && h.submission
+          ? '<div class="hw-sub">سلّمته في ' + fmtShort(h.submission.date) + ' — ' + esc(gradeText(h.submission)) + '</div>'
+          : hwSubmitForm(h)) +
+      '</div>'
+    ).join('') : empty('check', 'لا يوجد واجب', 'المحفظ لم يُسند واجبًا بعد.')) + '</div>' +
+  '</div>';
 
   return '<div class="card">' +
       '<div class="me-head"><div class="avatar">' + initial(s.name) + '</div>' +
@@ -1305,7 +1462,149 @@ function viewStudentCard() {
         attBadge(att ? att.status : null) +
       '</div>' +
       panel +
+    '</div>' +
+    hwSection;
+}
+
+/* ---------- teacher: homework ---------- */
+function viewTeacherHomework() {
+  const st = myStudents();
+  const sid = ui.hwStudentId || (st[0] && st[0].id);
+  const s = studentOf(sid) || st[0];
+  const opts = st.map(x => '<option value="' + x.id + '"' + (x.id === s.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('');
+  const list = homeworkOf(s.id);
+
+  const rows = list.map(h =>
+    '<div class="card tight hw-card">' +
+      '<div class="hw-text">' + esc(h.text) + '</div>' +
+      '<div class="hw-meta">أُسند في ' + fmtShort(h.date) + '</div>' +
+      (h.status === 'done' && h.submission
+        ? '<div class="hw-sub">سلّمه في ' + fmtShort(h.submission.date) + ' — ' + esc(gradeText(h.submission)) + '</div>'
+        : '<span class="badge">بانتظار تسليم الطالب</span>') +
+    '</div>'
+  ).join('');
+
+  return '<div class="page-head"><h2>الواجب</h2><p>إسناد واجب ومتابعة تسليمه</p></div>' +
+    '<div class="card">' +
+      '<label class="field"><span>الطالب</span><select id="hwStudent">' + opts + '</select></label>' +
+      '<label class="field"><span>واجب جديد</span><textarea id="hwText" placeholder="مثال: الكهف من 21 إلى 30">' + esc(ui.hwText || '') + '</textarea></label>' +
+      '<button class="btn primary wide" data-act="hw-assign">إسناد الواجب</button>' +
+    '</div>' +
+    '<div class="sec" style="margin-top:18px">' +
+      '<div class="sec-head"><h3>واجبات ' + esc(s.name) + '</h3><span class="hint">' + list.length + '</span></div>' +
+      '<div class="list">' + (rows || empty('check', 'لا يوجد واجب', 'أسنِد واجبًا من الأعلى.')) + '</div>' +
     '</div>';
+}
+
+/* ---------- admin: reports (secondary) ---------- */
+function viewAdminReports() {
+  const tabs = [['daily', 'التقرير اليومي'], ['payments', 'المدفوعات'], ['homework', 'الواجبات']];
+  const sub = '<div class="chips" style="margin-bottom:14px">' + tabs.map(t =>
+    '<button class="chip" data-act="rep-tab" data-tab="' + t[0] + '" aria-pressed="' + (ui.repTab === t[0]) + '">' + t[1] + '</button>'
+  ).join('') + '</div>';
+  return '<div class="page-head"><h2>التقارير</h2><p>قسم ثانوي للإدارة: الحضور والتسميع، والمدفوعات، والواجبات</p></div>' + sub +
+    (ui.repTab === 'payments' ? viewAdminPayments()
+      : ui.repTab === 'homework' ? viewAdminHomeworkList()
+      : viewAdminDaily());
+}
+
+function viewAdminDaily() {
+  const day = ui.repDay || today();
+  const marked = DB.attendance.filter(a => a.date === day);
+  const present = marked.filter(a => a.status === 'present').length;
+  const absent = marked.filter(a => a.status === 'absent').length;
+  const notMarked = DB.students.length - marked.length;
+
+  const teacherCards = DB.teachers.map(t => {
+    const st = studentsOf(t.id);
+    const p = st.filter(s => { const a = attendanceOf(s.id, day); return a && a.status === 'present'; });
+    const ab = st.filter(s => { const a = attendanceOf(s.id, day); return a && a.status === 'absent'; });
+    const rows = st.map(s => {
+      const a = attendanceOf(s.id, day);
+      const ses = sessionOf(s.id, day);
+      const detail = a && a.status === 'present' && ses && ses.recitations.length
+        ? ses.recitations.map(r => '<div class="daily-rec"><span>' + esc(r.text) + '</span><b>' + esc(gradeText(r)) + '</b></div>').join('')
+        : '';
+      return '<div class="row col"><div class="row-top"><div class="avatar">' + initial(s.name) + '</div>' +
+        '<div class="main"><div class="title">' + esc(s.name) + '</div></div>' +
+        '<div class="trail">' + attBadge(a ? a.status : null) + '</div></div>' + detail + '</div>';
+    }).join('');
+    return '<div class="card">' +
+      '<div class="row flat" style="padding:0;border:none;background:none">' +
+        '<div class="avatar">' + initial(t.name.replace(/^(الشيخ|الأستاذة)\s+/, '')) + '</div>' +
+        '<div class="main"><div class="title">' + esc(t.name) + '</div>' +
+        '<div class="meta">' + p.length + ' حاضر · ' + ab.length + ' غائب · ' + (st.length - p.length - ab.length) + ' بدون تسجيل</div></div>' +
+      '</div>' +
+      '<div class="list" style="margin-top:12px">' + rows + '</div>' +
+    '</div>';
+  }).join('');
+
+  return '<div class="daybar">' +
+      '<button class="daynav" data-act="rep-day" data-step="-1" aria-label="يوم أحدث" title="يوم أحدث"' + (day >= today() ? ' disabled' : '') + '>' + icon('chevR') + '</button>' +
+      '<div class="rep-day"><div class="d-hijri" style="font-size:15px">' + fmtHijri(day) + '</div><div class="d-greg">' + fmtLong(day) + '</div></div>' +
+      '<button class="daynav" data-act="rep-day" data-step="1" aria-label="يوم أقدم" title="يوم أقدم">' + icon('chevL') + '</button>' +
+    '</div>' +
+    '<div class="kpis three" style="margin-bottom:14px">' +
+      kpi('حضور اليوم', 'clipboard', present, 'من ' + DB.students.length + ' طالب') +
+      kpi('غياب اليوم', 'alert', absent, 'مسجّل غيابهم', absent ? 'warn' : '') +
+      kpi('بدون تسجيل', 'clock', notMarked, 'لم يُسجَّل لهم حضور') +
+    '</div>' +
+    '<div class="list">' + teacherCards + '</div>';
+}
+
+function viewAdminPayments() {
+  const month = ui.month || monthKey(today());
+  const paid = DB.students.filter(s => paymentFor(s.id, month));
+  const total = paid.reduce((n, s) => n + paymentFor(s.id, month).amount, 0);
+
+  const rows = DB.students.map(s => {
+    const p = paymentFor(s.id, month);
+    const editing = ui.payFor === s.id;
+    return '<div class="row col"><div class="row-top">' +
+      '<div class="avatar">' + initial(s.name) + '</div>' +
+      '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
+      '<div class="meta">' + esc(teacherOf(s.teacherId).name) + ' · ' + (p ? p.amount + ' ج.م · ' + fmtShort(p.date) : s.fee + ' ج.م') + '</div></div>' +
+      '<div class="trail">' + (p ? '<span class="badge ok">مدفوع</span>'
+        : '<button class="btn ghost sm" data-act="pay-ask" data-id="' + s.id + '">تسجيل الدفع</button>') + '</div>' +
+    '</div>' +
+    (editing ? '<div class="row-panel">' +
+      '<span class="lbl">المبلغ</span><input id="payAmount" type="number" min="0" value="' + s.fee + '" dir="ltr">' +
+      '<span class="lbl">التاريخ</span><input id="payDate" type="date" value="' + today() + '" dir="ltr">' +
+      '<div class="panel-actions">' +
+        '<button class="btn primary sm" data-act="pay-save" data-id="' + s.id + '">تسجيل</button>' +
+        '<button class="btn ghost sm" data-act="cancel-panel">إلغاء</button>' +
+      '</div></div>' : '') +
+    '</div>';
+  }).join('');
+
+  return '<div class="daybar">' +
+      '<button class="daynav" data-act="month-step" data-step="-1" aria-label="شهر أحدث" title="شهر أحدث"' + (month >= monthKey(today()) ? ' disabled' : '') + '>' + icon('chevR') + '</button>' +
+      '<div class="rep-day"><div class="d-hijri" style="font-size:15px">' + monthLabel(month) + '</div><div class="d-greg">سجل مدفوعات الشهر</div></div>' +
+      '<button class="daynav" data-act="month-step" data-step="1" aria-label="شهر أقدم" title="شهر أقدم">' + icon('chevL') + '</button>' +
+    '</div>' +
+    '<div class="kpis three" style="margin-bottom:14px">' +
+      kpi('مدفوع', 'check', paid.length, 'من ' + DB.students.length + ' طالب') +
+      kpi('لم يُدفع', 'clock', DB.students.length - paid.length, 'بدون تسجيل دفع', (DB.students.length - paid.length) ? 'warn' : '') +
+      kpi('الإجمالي', 'chart', total + '<small> ج.م</small>', 'إجمالي المدفوعات هذا الشهر') +
+    '</div>' +
+    '<div class="list">' + rows + '</div>';
+}
+
+function viewAdminHomeworkList() {
+  const items = DB.homework.slice().sort((a, b) => b.date.localeCompare(a.date));
+  const rows = items.map(h => {
+    const s = studentOf(h.studentId);
+    const t = teacherOf(h.teacherId);
+    return '<div class="card tight hw-card">' +
+      '<div class="hw-text">' + esc(h.text) + '</div>' +
+      '<div class="hw-meta">' + esc(s ? s.name : '—') + ' · ' + esc(t ? t.name : '—') + ' · ' + fmtShort(h.date) + '</div>' +
+      (h.status === 'done' && h.submission
+        ? '<div class="hw-sub">سلّمه في ' + fmtShort(h.submission.date) + ' — ' + esc(gradeText(h.submission)) + '</div>'
+        : '<span class="badge">بانتظار تسليم الطالب</span>') +
+    '</div>';
+  }).join('');
+  return '<div class="sec-head"><h3>الواجبات</h3><span class="hint">' + items.length + '</span></div>' +
+    '<div class="list">' + (rows || empty('check', 'لا يوجد واجبات', 'المحفظون لم يُسندوا واجبًا بعد.')) + '</div>';
 }
 
 /* ---------- render ---------- */
@@ -1331,10 +1630,12 @@ function render(scroll = true) {
       : ui.view === 'teachers' ? viewAdminTeachers()
       : ui.view === 'admins' ? viewAdminAdmins()
       : ui.view === 'requests' ? viewAdminRequests()
+      : ui.view === 'reports' ? viewAdminReports()
       : viewAdminHome();
   } else if (e.role === 'teacher') {
     html = ui.view === 'attendance' ? viewTeacherAttendance()
       : ui.view === 'followup' ? viewTeacherFollowup()
+      : ui.view === 'homework' ? viewTeacherHomework()
       : ui.view === 'report' ? viewTeacherReport()
       : viewTeacherHome();
   } else {
@@ -1356,7 +1657,7 @@ function toast(msg) {
 function enter() {
   document.body.classList.remove('logged-out');
   ui.view = NAV[eff().role][0].key;
-  ui.att = null; ui.search = ''; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.delId = null; ui.moveId = null; ui.addAdminOpen = false;
+  ui.att = null; ui.search = ''; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.delId = null; ui.moveId = null; ui.addAdminOpen = false; ui.recs = null; ui.notes = null; ui.payFor = null; ui.hwText = '';
   renderNav();
   $('#view').innerHTML =
     '<div class="sk" style="height:110px"></div>' +
@@ -1378,6 +1679,22 @@ function doLogout() {
 }
 
 /* ---------- events ---------- */
+function captureRecs() {
+  if (ui.recs) {
+    $$('.rec').forEach(el => {
+      const i = +el.dataset.i;
+      const ta = el.querySelector('.recText');
+      if (ui.recs[i] && ta) ui.recs[i].text = ta.value;
+      const mi = el.querySelector('.recMist');
+      if (ui.recs[i] && mi) ui.recs[i].mistakes = Number(mi.value) || 0;
+    });
+  }
+  const notes = $('#fuNotes');
+  if (notes) ui.notes = notes.value;
+}
+function captureHw() {
+  $$('.hwMist').forEach(el => { ui.hwValue[el.dataset.id] = el.value; });
+}
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]');
   if (!b) return;
@@ -1385,7 +1702,7 @@ document.addEventListener('click', ev => {
 
   if (act === 'tab' || act === 'go') {
     ui.view = b.dataset.view;
-    ui.att = null; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null;
+    ui.att = null; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.recs = null; ui.notes = null; ui.payFor = null;
     render();
     return;
   }
@@ -1431,7 +1748,9 @@ document.addEventListener('click', ev => {
       if (!st) return;
       DB.students = DB.students.filter(x => x.id !== id);
       DB.attendance = DB.attendance.filter(x => x.studentId !== id);
-      DB.followups = DB.followups.filter(x => x.studentId !== id);
+      DB.sessions = DB.sessions.filter(x => x.studentId !== id);
+      DB.homework = DB.homework.filter(x => x.studentId !== id);
+      DB.payments = DB.payments.filter(x => x.studentId !== id);
       ui.delId = null; save(); render(false);
       toast('تم حذف الطالب ' + st.name);
       return;
@@ -1476,7 +1795,7 @@ document.addEventListener('click', ev => {
     return;
   }
   if (act === 'open-fu') {
-    ui.fuStudentId = b.dataset.id; ui.fuAtt = null; ui.fuGrade = null;
+    ui.fuStudentId = b.dataset.id; ui.fuAtt = null; ui.recs = null; ui.notes = null;
     ui.view = 'followup';
     render();
     return;
@@ -1551,9 +1870,110 @@ document.addEventListener('click', ev => {
     toast(rows.length ? 'تم حفظ حضور ' + rows.length + ' طالب' : 'لم تسجّل حضور أي طالب بعد');
     return;
   }
-  if (act === 'grade') {
-    ui.fuGrade = b.dataset.grade;
-    $$('.grades button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  if (act === 'rec-add') {
+    captureRecs();
+    ui.recs.push({ text: '', mode: 'rating', grade: 'ممتاز', mistakes: 0 });
+    render(false);
+    return;
+  }
+  if (act === 'rec-del') {
+    captureRecs();
+    ui.recs.splice(+b.dataset.i, 1);
+    if (!ui.recs.length) ui.recs.push({ text: '', mode: 'rating', grade: 'ممتاز', mistakes: 0 });
+    render(false);
+    return;
+  }
+  if (act === 'rec-mode') {
+    captureRecs();
+    const r = ui.recs[+b.dataset.i];
+    if (r) r.mode = b.dataset.mode;
+    render(false);
+    return;
+  }
+  if (act === 'rec-grade') {
+    captureRecs();
+    const r = ui.recs[+b.dataset.i];
+    if (r) { r.grade = b.dataset.grade; }
+    render(false);
+    return;
+  }
+  if (act === 'hw-mode') {
+    captureHw();
+    ui.hwMode[b.dataset.id] = b.dataset.mode;
+    render(false);
+    return;
+  }
+  if (act === 'hw-grade') {
+    captureHw();
+    ui.hwGrade[b.dataset.id] = b.dataset.grade;
+    render(false);
+    return;
+  }
+  if (act === 'hw-submit') {
+    captureHw();
+    const h = DB.homework.find(x => x.id === b.dataset.id);
+    if (!h) return;
+    const mode = ui.hwMode[h.id] || 'rating';
+    h.status = 'done';
+    h.submission = {
+      date: today(), mode,
+      grade: ui.hwGrade[h.id] || 'ممتاز',
+      mistakes: Number(ui.hwValue[h.id] || 0),
+      note: ''
+    };
+    save(); render(false);
+    toast('تم تسليم الواجب');
+    return;
+  }
+  if (act === 'hw-assign') {
+    const sid = $('#hwStudent').value;
+    const text = ($('#hwText').value || '').trim();
+    const s2 = studentOf(sid);
+    if (!s2) return;
+    if (!text) { toast('اكتب المطلوب في الواجب'); return; }
+    DB.homework.push({ id: 'h' + Date.now().toString(36), studentId: sid, teacherId: s2.teacherId, text, date: today(), status: 'open', submission: null });
+    ui.hwText = '';
+    save(); render(false);
+    toast('تم إسناد الواجب لـ ' + s2.name);
+    return;
+  }
+  if (act === 'rep-tab') {
+    ui.repTab = b.dataset.tab; ui.payFor = null;
+    render(false);
+    return;
+  }
+  if (act === 'rep-day') {
+    const step = Number(b.dataset.step);
+    const cur = ui.repDay || today();
+    ui.repDay = daysAgo(Math.max(0, Math.round((Date.parse(today()) - Date.parse(cur)) / 86400000) + step));
+    if (ui.repDay > today()) ui.repDay = today();
+    render(false);
+    return;
+  }
+  if (act === 'month-step') {
+    const cur = ui.month || monthKey(today());
+    const next = shiftMonthKey(cur, -Number(b.dataset.step));
+    ui.month = next > monthKey(today()) ? monthKey(today()) : next;
+    ui.payFor = null;
+    render(false);
+    return;
+  }
+  if (act === 'pay-ask') {
+    ui.payFor = b.dataset.id;
+    render(false);
+    return;
+  }
+  if (act === 'pay-save') {
+    const sid = b.dataset.id;
+    const month = ui.month || monthKey(today());
+    const amount = Number($('#payAmount').value) || 0;
+    const date = $('#payDate').value || today();
+    const cur = paymentFor(sid, month);
+    if (cur) { cur.amount = amount; cur.date = date; }
+    else DB.payments.push({ id: 'p' + Date.now().toString(36), studentId: sid, month, amount, date });
+    ui.payFor = null;
+    save(); render(false);
+    toast('تم تسجيل الدفع');
     return;
   }
   if (act === 'fu-att') {
@@ -1576,22 +1996,24 @@ document.addEventListener('click', ev => {
     return;
   }
   if (act === 'save-fu') {
+    captureRecs();
     const sid = $('#fuStudent').value;
-    const s = studentOf(sid);
-    if (!s) return;
+    const s2 = studentOf(sid);
+    if (!s2) return;
     const att = ui.fuAtt || 'present';
     const cur = attendanceOf(sid, today());
     if (cur) cur.status = att; else DB.attendance.push({ date: today(), studentId: sid, status: att });
     if (att === 'present') {
-      const heard = ($('#fuHeard') ? $('#fuHeard').value : '').trim();
-      const nextTask = ($('#fuNext') ? $('#fuNext').value : '').trim();
-      if (!heard) { toast('اكتب ما تم تسميعه أولًا'); return; }
-      const fu = DB.followups.find(f => f.studentId === sid && f.date === today());
-      if (fu) { fu.heard = heard; fu.nextTask = nextTask; fu.grade = ui.fuGrade; }
-      else DB.followups.push({ id: 'f' + (DB.followups.length + 1), date: today(), studentId: sid, heard, grade: ui.fuGrade, nextTask });
+      const recs = (ui.recs || []).map(r => ({
+        text: String(r.text || '').trim(), mode: r.mode,
+        grade: r.grade || 'ممتاز', mistakes: Number(r.mistakes) || 0
+      })).filter(r => r.text);
+      const existing = sessionOf(sid, today());
+      if (existing) { existing.recitations = recs; existing.notes = ui.notes || ''; }
+      else DB.sessions.push({ id: 'x' + Date.now().toString(36), date: today(), studentId: sid, recitations: recs, notes: ui.notes || '' });
     }
-    save(); ui.fuAtt = null; render(false);
-    toast('تم حفظ حصة ' + s.name);
+    save(); ui.fuAtt = null; ui.recs = null; ui.notes = null; render(false);
+    toast('تم حفظ حصة ' + s2.name);
     return;
   }
   if (act === 'reset-report') {
@@ -1609,7 +2031,8 @@ document.addEventListener('click', ev => {
 
 document.addEventListener('change', ev => {
   const t = ev.target;
-  if (t.id === 'fuStudent') { ui.fuStudentId = t.value; ui.fuAtt = null; ui.fuGrade = null; render(false); }
+  if (t.id === 'fuStudent') { ui.fuStudentId = t.value; ui.fuAtt = null; ui.recs = null; ui.notes = null; render(false); }
+  if (t.id === 'hwStudent') { ui.hwStudentId = t.value; ui.hwText = ''; render(false); }
   if (t.id === 'repStudent') { ui.reportId = t.value; ui.editReport = null; render(false); }
 });
 
