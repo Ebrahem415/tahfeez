@@ -1354,7 +1354,7 @@ function applyInstallBrand() {
     window.__defaultApple = a ? a.getAttribute('href') : '';
   }
   const defIcon = new URL('icon.svg', location.href).href;
-  const brand = { name: c.name || 'مركز تحفيظ القرآن الكريم', photo: c.photo || null };
+  const brand = { name: c.name || 'مركز تحفيظ القرآن الكريم', photo: c.photo || null, iconUrl: c.iconUrl || '' };
   /* نسخة للـservice worker (لو حد قرا /manifest.webmanifest من الشبكة) */
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(reg => {
