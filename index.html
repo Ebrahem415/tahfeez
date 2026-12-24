@@ -2220,7 +2220,7 @@ $$('.demo-row').forEach(r => r.addEventListener('click', () => {
 }));
 
 $('#resetDemo').addEventListener('click', () => {
-  DB = seed(); save(); doLogout();
+  DB = seed(); save(); doLogout(); applyBrand();
   toast('تم إعادة ضبط البيانات التجريبية');
 });
 
