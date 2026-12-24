@@ -1274,6 +1274,8 @@ function viewSettings() {
           '</div>' +
           '<label class="field"><span>اسم المركز</span><input id="setCenter" value="' + esc(DB.center.name) + '"></label>' +
           '<label class="field"><span>هاتف المركز</span><input id="setCenterPhone" value="' + esc(DB.center.phone || '') + '" dir="ltr" inputmode="tel"></label>' +
+          '<label class="field"><span>رابط صورة المركز للأيقونة (اختياري)</span><input id="setIconUrl" value="' + esc(DB.center.iconUrl || '') + '" dir="ltr" placeholder="https://.../logo.png"></label>' +
+          '<div class="hint">لأيقونة التطبيق على الشاشة الرئيسية. لازم رابط صورة عام على النت (png أو jpg)، لأن أندرويد بينزّل الأيقونة بنفسه وقت التثبيت. الصورة اللي بترفعها هنا بتظهر جوّه البرنامج على الجهاز ده بس.</div>' +
           '<div class="hint">الاسم والصورة بيظهروا في الترويسة وشاشة الدخول، والهاتف تحت اسم المركز.</div>' +
         '</div>'
       : '') +
@@ -1339,7 +1341,7 @@ function iconFromPhoto(photo, size) {
 let lastIconKey = null;
 function applyInstallBrand() {
   const c = DB.center || {};
-  const key = (c.photo || '') + '|' + (c.name || '');
+  const key = (c.photo || '') + '|' + (c.name || '') + '|' + (c.iconUrl || '');
   if (key === lastIconKey) return;
   lastIconKey = key;
   const setLink = (rel, href) => {
@@ -1352,24 +1354,56 @@ function applyInstallBrand() {
     window.__defaultApple = a ? a.getAttribute('href') : '';
   }
   const defIcon = new URL('icon.svg', location.href).href;
-  /* المانيفست والأيقونة بيتبعتوا للـservice worker على نفس الروابط الثابتة */
   const brand = { name: c.name || 'مركز تحفيظ القرآن الكريم', photo: c.photo || null };
+  /* نسخة للـservice worker (لو حد قرا /manifest.webmanifest من الشبكة) */
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(reg => {
       const target = reg.active || navigator.serviceWorker.controller;
       if (target) target.postMessage({ type: 'brand', brand: brand });
     }).catch(() => {});
   }
+  /* المانيفست اللي المُثبِّت بيقراه: بيتبني هنا في الصفحة بنفس اسم المركز.
+     الأيقونة لازم تكون ملف حقيقي على السيرفر — كروم وجوجل بينزّلوها بأنفسهم،
+     فالرابط العام اللي بيحطه المدير هو اللي بيتحط هنا. */
+  const writeManifest = () => {
+    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const words = String(brand.name).trim().split(/\s+/);
+    const pub = (c.iconUrl || '').trim();
+    const icons = pub
+      ? [
+          { src: pub, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: pub, sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: pub, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
+      : [{ src: defIcon, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }];
+    const m = {
+      id: base,
+      name: brand.name,
+      short_name: words.length > 2 ? words.slice(0, 2).join(' ') : brand.name,
+      description: 'نظام إدارة مركز تحفيظ القرآن',
+      lang: 'ar', dir: 'rtl',
+      start_url: base,
+      scope: base,
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#F6F5F0',
+      theme_color: '#0B5445',
+      icons: icons
+    };
+    setLink('manifest', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(m)));
+  };
   if (!c.photo) {
     window.__iconSmall = null;
     setLink('icon', defIcon);
     setLink('apple-touch-icon', window.__defaultApple || defIcon);
+    writeManifest();
     return;
   }
   iconFromPhoto(c.photo, 192).then(small => {
     window.__iconSmall = small;
     setLink('icon', small || defIcon);
     setLink('apple-touch-icon', small || window.__defaultApple || defIcon);
+    writeManifest();
   });
 }
 
@@ -2491,6 +2525,8 @@ document.addEventListener('click', ev => {
       if (cn.length >= 3) DB.center.name = cn;
       const cpEl = $('#setCenterPhone');
       if (cpEl) DB.center.phone = cpEl.value.trim();
+      const iuEl = $('#setIconUrl');
+      if (iuEl) DB.center.iconUrl = iuEl.value.trim();
       if (ui.centerDraft !== undefined) DB.center.photo = ui.centerDraft || null;
     }
     ui.photoDraft = undefined; ui.centerDraft = undefined;
