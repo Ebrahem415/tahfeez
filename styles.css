@@ -739,19 +739,14 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
 .pdf-t span{font-size:11.5px;color:var(--muted)}
 
 /* ---------- اختيار أيام الحضور ---------- */
-.daypick{background:#FBFBF7;border:1px solid var(--line);border-radius:16px;padding:10px}
-.daypick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.dpick{position:relative;display:flex;align-items:center;justify-content:center;padding:11px 2px;border:1px solid var(--line);background:#fff;border-radius:12px;font:inherit;color:var(--ink-2);cursor:pointer;transition:background .14s,border-color .14s,color .14s}
-.dpick b{font-weight:600;font-size:11.5px}
-.dpick .dp-check{position:absolute;top:4px;inset-inline-start:4px;opacity:0;transition:opacity .12s;display:inline-flex}
-.dpick .dp-check svg{width:11px;height:11px}
-.dpick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-.dpick[aria-pressed="true"] .dp-check{opacity:1}
-.dpick:active{transform:scale(.97)}
-.daypick-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;flex-wrap:wrap}
-.dp-sum{font-size:11.5px;color:var(--accent-ink);font-weight:500}
-.dp-acts{display:flex;gap:10px}
-.dp-acts .linkbtn{font-size:11px}
+.daylist{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+.daylist-sum{padding:10px 13px;background:var(--accent-soft);color:var(--accent-ink);font-size:12px;font-weight:600}
+.dayrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;border-top:1px solid var(--line-2)}
+.dayrow-n{font-size:13.5px;color:var(--ink)}
+.switch{width:46px;height:27px;border-radius:999px;border:1px solid var(--line);background:#EDEFE8;display:flex;align-items:center;justify-content:flex-start;padding:3px;cursor:pointer;transition:background .16s,border-color .16s;flex:none}
+.switch .knob{width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(15,31,26,.28);transition:transform .16s}
+.switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent);justify-content:flex-end}
+.switch:active{transform:scale(.97)}
 
 /* ---------- أرقام ولي الأمر ---------- */
 .phone-list{display:flex;flex-direction:column;gap:6px}
@@ -812,3 +807,13 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
   .doc-sec{break-inside:auto}
   a[href]::after{content:""}
 }
+
+/* ---------- قائمة اختيار الطلاب ---------- */
+.picklist{border:1px solid var(--line);border-radius:14px;background:#fff;max-height:230px;overflow-y:auto}
+.pickrow{display:flex;align-items:center;gap:9px;padding:9px 12px;border-bottom:1px solid var(--line-2);cursor:pointer}
+.pickrow:last-child{border-bottom:0}
+.pickrow input{width:17px;height:17px;accent-color:var(--accent);flex:none}
+.pickrow span{flex:1;font-size:13px;color:var(--ink)}
+.pickrow i{font-style:normal;font-size:11px;color:var(--muted)}
+.pick-acts{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
+.pick-acts .hint{margin-inline-start:auto;font-size:11px}
