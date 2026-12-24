@@ -259,7 +259,9 @@ function seed() {
       const paid = mi < 2 ? i % 7 !== 3 : i % 3 !== 0;
       if (!paid) return;
       const day = String(2 + ((i + mi) % 20)).padStart(2, '0');
-      payments.push({ id: 'p' + (payments.length + 1), studentId: s.id, month: m, amount: s.fee, date: m + '-' + day });
+      /* آخر شهر: بعض الطلاب دفعوا جزء والمتبقي لسه */
+      const amount = mi === months.length - 1 && i % 5 === 2 ? Math.round(s.fee / 2) : s.fee;
+      payments.push({ id: 'p' + (payments.length + 1), studentId: s.id, month: m, amount, date: m + '-' + day });
     });
   });
 
@@ -334,6 +336,9 @@ const monthLabel = key => {
   return MONTHS[p[1] - 1] + ' ' + p[0];
 };
 const paymentFor = (sid, month) => DB.payments.find(p => p.studentId === sid && p.month === month);
+const paidFor = (sid, month) => { const p = paymentFor(sid, month); return p ? (Number(p.amount) || 0) : 0; };
+const dueFor = (s, month) => Math.max(0, (s.fee || 0) - paidFor(s.id, month));
+const payState = (s, month) => { const paid = paidFor(s.id, month); if (paid <= 0) return 'none'; return dueFor(s, month) > 0 ? 'part' : 'full'; };
 const homeworkOf = sid => DB.homework.filter(h => h.studentId === sid).sort((a, b) => b.date.localeCompare(a.date));
 const eff = () => (session.role === 'admin' && session.as) ? session.as : { role: session.role, id: session.id };
 function nextCode(kind) {
@@ -650,10 +655,12 @@ function viewAdminStudentPage() {
 
   const payRows = months.map(m => {
     const p = DB.payments.find(x => x.studentId === s.id && x.month === m);
+    const paid = paidFor(s.id, m);
+    const due = dueFor(s, m);
     return '<div class="row flat" style="padding:9px 11px">' +
       '<div class="main"><div class="title" style="font-weight:500">' + monthLabel(m) + '</div>' +
-      '<div class="meta">' + (p ? p.amount + ' ج.م · ' + fmtShort(p.date) : s.fee + ' ج.م') + '</div></div>' +
-      '<div class="trail">' + (p ? '<span class="badge ok">مدفوع</span>' : '<span class="badge">لم يُدفع</span>') +
+      '<div class="meta">' + (s.fee || 0) + ' ج.م · مدفوع ' + paid + ' ج.م · متبقي ' + due + ' ج.م' + (p ? ' · ' + fmtShort(p.date) : '') + '</div></div>' +
+      '<div class="trail">' + (paid > 0 ? (due > 0 ? '<span class="badge due">متبقي ' + due + '</span>' : '<span class="badge ok">مكتمل</span>') : '<span class="badge">لم يُدفع</span>') +
         (canEdit ? '<button class="icon-btn" data-act="edit-payment" data-id="' + s.id + '" data-month="' + m + '" title="تعديل الدفع" aria-label="تعديل الدفع">' + icon('gear') + '</button>' : '') +
       '</div>' +
     '</div>';
@@ -1177,23 +1184,32 @@ function viewAdminDaily() {
 
 function viewAdminPayments() {
   const month = ui.month || monthKey(today());
-  const paid = DB.students.filter(s => paymentFor(s.id, month));
+  const paid = DB.students.filter(s => paidFor(s.id, month) > 0);
+  const collected = DB.students.reduce((n, s) => n + paidFor(s.id, month), 0);
+  const remaining = DB.students.reduce((n, s) => n + dueFor(s, month), 0);
   const qp = norm(qOf('payments'));
   const rows = DB.students.filter(s => hits(qp, s.name, teacherOf(s.teacherId).name, s.code)).map(s => {
     const p = paymentFor(s.id, month);
     const editing = ui.payFor === s.id;
+    const paid = paidFor(s.id, month);
+    const due = dueFor(s, month);
+    const st = payState(s, month);
     return '<div class="row col"><div class="row-top">' +
       av(s) +
       '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
-      '<div class="meta">' + esc(teacherOf(s.teacherId).name) + ' · ' + (p ? p.amount + ' ج.م · ' + fmtShort(p.date) : s.fee + ' ج.م') + '</div></div>' +
-      '<div class="trail">' + (p ? '<span class="badge ok">مدفوع</span>'
-        : '<button class="btn ghost sm" data-act="pay-ask" data-id="' + s.id + '">تسجيل الدفع</button>') + '</div>' +
+      '<div class="meta">' + esc(teacherOf(s.teacherId).name) + ' · الاشتراك ' + (s.fee || 0) + ' · المدفوع ' + paid + ' · المتبقي ' + due + ' ج.م</div></div>' +
+      '<div class="trail">' + (st === 'full' ? '<span class="badge ok">مكتمل</span>'
+        : st === 'part' ? '<span class="badge due">متبقي ' + due + '</span>'
+        : '<span class="badge">لم يُدفع</span>') +
+        '<button class="btn ghost sm" data-act="pay-ask" data-id="' + s.id + '">' + (paid > 0 ? 'تعديل الدفع' : 'تسجيل الدفع') + '</button>' + '</div>' +
     '</div>' +
     (editing ? '<div class="row-panel">' +
-      '<span class="lbl">المبلغ</span><input id="payAmount" type="number" min="0" value="' + s.fee + '" dir="ltr">' +
-      '<span class="lbl">التاريخ</span><input id="payDate" type="date" value="' + today() + '" dir="ltr">' +
+      '<span class="lbl">المدفوع</span><input id="payAmount" type="number" min="0" value="' + (paid > 0 ? paid : (s.fee || 0)) + '" dir="ltr">' +
+      '<span class="lbl">التاريخ</span><input id="payDate" type="date" value="' + (p ? p.date : today()) + '" dir="ltr">' +
+      '<span class="lbl">متبقي ' + due + ' ج.م</span>' +
       '<div class="panel-actions">' +
-        '<button class="btn primary sm" data-act="pay-save" data-id="' + s.id + '">تسجيل</button>' +
+        (due > 0 ? '<button class="btn ghost sm" data-act="pay-rest" data-id="' + s.id + '">دفع المتبقي</button>' : '') +
+        '<button class="btn primary sm" data-act="pay-save" data-id="' + s.id + '">حفظ</button>' +
         '<button class="btn ghost sm" data-act="cancel-panel">إلغاء</button>' +
       '</div></div>' : '') +
     '</div>';
@@ -1205,8 +1221,9 @@ function viewAdminPayments() {
       '<button class="daynav" data-act="month-step" data-step="1" aria-label="شهر أقدم" title="شهر أقدم">' + icon('chevL') + '</button>' +
     '</div>' +
     '<div class="kpis" style="margin-bottom:14px">' +
-      kpi('مدفوع', 'check', paid.length, 'من ' + DB.students.length + ' طالب') +
-      kpi('لم يُدفع', 'clock', DB.students.length - paid.length, 'بدون تسجيل دفع', (DB.students.length - paid.length) ? 'warn' : '') +
+      kpi('محصّل', 'check', collected + ' ج.م', paid.length + ' من ' + DB.students.length + ' طالب') +
+      kpi('متبقّي', 'clock', remaining + ' ج.م', 'لم يُحصَّل بعد', remaining ? 'warn' : '') +
+      kpi('لم يُدفع', 'alert', DB.students.length - paid.length, 'بدون أي دفعة', (DB.students.length - paid.length) ? 'warn' : '') +
     '</div>' +
     searchBox('payments', 'ابحث باسم الطالب أو المحفظ') +
     '<div class="list">' + (rows || empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
@@ -1298,6 +1315,7 @@ function viewSettings() {
       : '') +
     '<button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button>' +
     '<div class="hint" style="text-align:center;margin-top:10px">الصور بتتحفظ مع بيانات التجربة على نفس الجهاز.</div>' +
+    '<div class="sec-head"><h3>التطبيق</h3></div>' + installBlock() +
     (isAdmin ? resetSection() : '') +
     '<div class="sec-head"><h3>الحساب</h3></div>' +
     '<div class="card">' +
@@ -1317,7 +1335,7 @@ function readPhoto(file, cb) {
   fr.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const max = 256;
+      const max = 512;
       const sc = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
       const cv = document.createElement('canvas');
       cv.width = Math.max(1, Math.round((img.width || 1) * sc));
@@ -1334,9 +1352,97 @@ function readPhoto(file, cb) {
   fr.readAsDataURL(file);
 }
 
+/* ---------- تطبيق قابل للتثبيت: الاسم والأيقونة يتبعوا بيانات المركز ---------- */
+function iconFromPhoto(photo, size) {
+  return new Promise(res => {
+    if (!photo) return res(null);
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = size;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#0B5445';
+      g.fillRect(0, 0, size, size);
+      const sc = Math.min(size / (img.width || 1), size / (img.height || 1));
+      const w = (img.width || 1) * sc, h = (img.height || 1) * sc;
+      g.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+      try { res(cv.toDataURL('image/png')); } catch (e) { res(null); }
+    };
+    img.onerror = () => res(null);
+    img.src = photo;
+  });
+}
+
+function buildManifest(c, big, small) {
+  const name = c.name || 'مركز تحفيظ القرآن الكريم';
+  const icons = [];
+  if (big) icons.push({ src: big, sizes: '512x512', type: 'image/png', purpose: 'any' });
+  if (small) icons.push({ src: small, sizes: '192x192', type: 'image/png', purpose: 'any' });
+  if (!icons.length) {
+    const def = new URL('icon.svg', location.href).href;
+    icons.push({ src: def, sizes: 'any', type: 'image/svg+xml', purpose: 'any' });
+    icons.push({ src: def, sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' });
+  }
+  return {
+    name: name, short_name: (name.split(/\s+/).length > 2 ? name.split(/\s+/).slice(0, 2).join(' ') : name),
+    description: 'نظام إدارة مركز تحفيظ القرآن',
+    lang: 'ar', dir: 'rtl', start_url: './', scope: './',
+    display: 'standalone', orientation: 'portrait',
+    background_color: '#F6F5F0', theme_color: '#0B5445',
+    icons: icons
+  };
+}
+
+let lastIconKey = null;
+function applyInstallBrand() {
+  const c = DB.center || {};
+  const key = (c.photo || '') + '|' + (c.name || '');
+  if (key === lastIconKey) return;
+  lastIconKey = key;
+  const setLink = (rel, href) => {
+    let el = document.querySelector('link[rel="' + rel + '"]');
+    if (!el) { el = document.createElement('link'); el.rel = rel; document.head.appendChild(el); }
+    el.href = href;
+  };
+  const manifestLink = () => {
+    const m = buildManifest(c, window.__iconBig, window.__iconSmall);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
+    if (window.__manifestUrl) URL.revokeObjectURL(window.__manifestUrl);
+    window.__manifestUrl = url;
+    setLink('manifest', url);
+  };
+  const applyIcons = () => {
+    if (window.__iconSmall) setLink('apple-touch-icon', window.__iconSmall);
+    if (window.__iconSmall) setLink('icon', window.__iconSmall);
+    manifestLink();
+  };
+  if (!c.photo) { window.__iconBig = null; window.__iconSmall = null; applyIcons(); return; }
+  Promise.all([iconFromPhoto(c.photo, 512), iconFromPhoto(c.photo, 192)]).then(([big, small]) => {
+    window.__iconBig = big; window.__iconSmall = small;
+    applyIcons();
+  });
+}
+
+/* تثبيت التطبيق */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installEvt = ev; render(false); });
+window.addEventListener('appinstalled', () => { installEvt = null; toast('تم تثبيت التطبيق على جهازك'); });
+
+function installBlock() {
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (standalone) return '<div class="card"><div class="reset-txt"><b>التطبيق مثبَّت</b><span>الموقع مفتوح كتطبيق على الجهاز ده.</span></div></div>';
+  return '<div class="card">' +
+    '<div class="reset-txt" style="margin-bottom:10px"><b>تنزيل الموقع كتطبيق</b><span>بيتثبت على الشاشة الرئيسية ويفتح لوحده من غير شريط المتصفح. الاسم والصورة بيجوا من بيانات المركز.</span></div>' +
+    (installEvt
+      ? '<button class="btn primary wide" data-act="do-install">تثبيت التطبيق</button>'
+      : '<div class="hint">على الآيفون: زرار المشاركة في سفاري ← «إضافة إلى الشاشة الرئيسية». على أندرويد: قائمة المتصفح ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</div>') +
+  '</div>';
+}
+
 function applyBrand() {
   const c = DB.center || { name: 'مركز تحفيظ القرآن الكريم', photo: null };
   document.title = c.name;
+  applyInstallBrand();
   ['#centerNameApp', '#centerNameLogin'].forEach(sel => { const el = $(sel); if (el) el.textContent = c.name; });
   const ph = $('#centerPhoneLogin');
   if (ph) { ph.textContent = c.phone ? 'هاتف المركز: ' + c.phone : ''; ph.hidden = !c.phone; }
@@ -1474,10 +1580,11 @@ function renderSheet() {
     title = 'دفعة ' + monthLabel(sh.month) + ' — ' + s.name;
     body =
       '<div class="field-row">' +
-        '<label class="field"><span>المبلغ (ج.م)</span><input id="shAmount" type="number" min="0" value="' + (p ? p.amount : s.fee) + '" dir="ltr"></label>' +
+        '<label class="field"><span>المدفوع (ج.م)</span><input id="shAmount" type="number" min="0" value="' + (p ? (Number(p.amount) || 0) : (s.fee || 0)) + '" dir="ltr"></label>' +
         '<label class="field"><span>تاريخ الدفع</span><input id="shPayDate" type="date" value="' + (p ? p.date : today()) + '" dir="ltr"></label>' +
       '</div>' +
-      (p ? '' : '<div class="hint">مفيش دفعة مسجّلة للشهر ده — الحفظ هيسجّل دفعة جديدة.</div>');
+      '<div class="hint">الاشتراك ' + (s.fee || 0) + ' ج.م · المدفوع ' + paidFor(sh.sid, sh.month) + ' ج.م · المتبقي ' + dueFor(s, sh.month) + ' ج.م</div>' +
+      (dueFor(s, sh.month) > 0 ? '<button class="btn ghost wide" data-act="sheet-pay-rest">دفع المتبقي (' + dueFor(s, sh.month) + ' ج.م)</button>' : '');
     foot = '<button class="btn primary wide" data-act="sheet-save">حفظ الدفعة</button>' +
       (p ? '<button class="btn ghost wide" data-act="sheet-del">' + icon('trash') + 'حذف الدفعة</button>' : '');
   }
@@ -1592,26 +1699,34 @@ function pdfPayRows(month) {
   return DB.students.slice().sort(byName).map((s, i) => {
     const t = teacherOf(s.teacherId);
     const p = paymentFor(s.id, month);
+    const paid = paidFor(s.id, month);
+    const due = dueFor(s, month);
     return [String(i + 1), esc(s.name), esc(s.code), esc(t ? t.name : '—'), (s.fee || 0) + ' ج.م',
-      p ? p.amount + ' ج.م' : '—', p ? fmtShort(p.date) : '—',
-      p ? '<span class="dok">مدفوع</span>' : '<span class="dno">لم يُدفع</span>'];
+      paid ? paid + ' ج.م' : '—', due + ' ج.م', p ? fmtShort(p.date) : '—',
+      due <= 0 ? '<span class="dok">مدفوع بالكامل</span>'
+        : paid > 0 ? '<span class="dno">متبقي ' + due + ' ج.م</span>'
+        : '<span class="dno">لم يُدفع</span>'];
   });
 }
 
 function pdfPayBody(month) {
   const list = DB.students;
-  const paid = list.filter(s => paymentFor(s.id, month));
-  const total = paid.reduce((n, s) => n + (paymentFor(s.id, month).amount || 0), 0);
+  const paid = list.filter(s => paidFor(s.id, month) > 0);
+  const full = list.filter(s => paidFor(s.id, month) > 0 && dueFor(s, month) <= 0);
+  const total = list.reduce((n, s) => n + paidFor(s.id, month), 0);
+  const due = list.reduce((n, s) => n + dueFor(s, month), 0);
   const expected = list.reduce((n, s) => n + (s.fee || 0), 0);
   return docSection('ملخص الشهر', docStats([
     ['عدد الطلاب', String(list.length)],
-    ['دفعوا', String(paid.length)],
+    ['دفعوا بالكامل', String(full.length)],
+    ['دفعوا جزءًا', String(paid.length - full.length)],
     ['لم يدفعوا', String(list.length - paid.length)],
     ['إجمالي المحصّل', total + ' ج.م'],
+    ['إجمالي المتبقي', due + ' ج.م'],
     ['المتوقع للشهر', expected + ' ج.م']
   ]), 'شهر ' + monthLabel(month)) +
   docSection('تفصيل المدفوعات', docTable(
-    ['#', 'الطالب', 'الكود', 'المحفظ', 'الاشتراك', 'المدفوع', 'تاريخ الدفع', 'الحالة'],
+    ['#', 'الطالب', 'الكود', 'المحفظ', 'الاشتراك', 'المدفوع', 'المتبقي', 'تاريخ الدفع', 'الحالة'],
     pdfPayRows(month)));
 }
 
@@ -1687,12 +1802,13 @@ function pdfAllBody(month) {
     ['حضور الشهر', String(pr)],
     ['غياب الشهر', String(ab)],
     ['المحصّل', total + ' ج.م'],
+    ['المتبقي', list.reduce((n, s) => n + dueFor(s, month), 0) + ' ج.م'],
     ['المتوقع', list.reduce((n, s) => n + (s.fee || 0), 0) + ' ج.م']
   ]), 'شهر ' + monthLabel(month)) +
-  docSection('المدفوعات', docTable(['#', 'الطالب', 'الكود', 'المحفظ', 'الاشتراك', 'المدفوع', 'تاريخ الدفع', 'الحالة'], pdfPayRows(month))) +
+  docSection('المدفوعات', docTable(['#', 'الطالب', 'الكود', 'المحفظ', 'الاشتراك', 'المدفوع', 'المتبقي', 'تاريخ الدفع', 'الحالة'], pdfPayRows(month))) +
   docSection('الحضور', docTable(['#', 'الطالب', 'الكود', 'المحفظ', 'حضور', 'غياب', 'أيام مسجّلة', 'نسبة الحضور'], attRows)) +
   docSection('المحفظون', docTable(['المحفظ', 'الهاتف', 'كود الدخول', 'عدد الطلاب'],
-    DB.teachers.map(t => [esc(t.name), esc(t.phone || '—'), esc(t.code), String(studentsOf(t.id).length)])));
+    DB.teachers.map(t => [esc(t.name), esc(phonesLabel(personPhones(t, 'teacher'))), esc(t.code), String(studentsOf(t.id).length)])));
 }
 
 function printReport(kind, filter) {
@@ -2110,6 +2226,20 @@ document.addEventListener('click', ev => {
     render(false);
     return;
   }
+  if (act === 'pay-rest') {
+    const sid = b.dataset.id;
+    const st = studentOf(sid);
+    const el = $('#payAmount');
+    if (st && el) el.value = String(st.fee || 0);
+    return;
+  }
+  if (act === 'sheet-pay-rest') {
+    const sh = ui.sheet;
+    const st = sh && sh.kind === 'pay' ? studentOf(sh.sid) : null;
+    const el = $('#shAmount');
+    if (st && el) el.value = String(st.fee || 0);
+    return;
+  }
   if (act === 'pay-save') {
     const sid = b.dataset.id;
     const month = ui.month || monthKey(today());
@@ -2374,6 +2504,11 @@ document.addEventListener('click', ev => {
   if (act === 'sp-jump') {
     const el = document.getElementById('d-' + b.dataset.date);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (act === 'do-install') {
+    if (installEvt) { installEvt.prompt(); installEvt = null; }
+    else toast('اتبع خطوات المتصفح لإضافة الموقع للشاشة الرئيسية');
     return;
   }
   if (act === 'ask-reset-look') { ui.resetAsk = 'look'; render(false); return; }
