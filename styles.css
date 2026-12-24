@@ -825,3 +825,9 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
 .pickrow i{font-style:normal;font-size:11px;color:var(--muted)}
 .pick-acts{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
 .pick-acts .hint{margin-inline-start:auto;font-size:11px}
+
+/* ---------- install call to action (welcome) ---------- */
+.install-cta{margin-top:14px}
+.install-cta .btn{gap:8px}
+.install-steps{margin-top:9px;font-size:12.5px;line-height:1.75;color:var(--muted);background:#FBFBF7;border:1px solid var(--line-2);border-radius:12px;padding:10px 12px}
+.install-steps b{color:var(--ink-2)}
