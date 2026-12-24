@@ -600,6 +600,70 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
   .menu-row{padding:15px 12px}
 }
 
+/* ---------- motion ---------- */
+@keyframes fadeUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes dropIn{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes sheetUp{from{transform:translateY(16%)}to{transform:none}}
+@keyframes popIn{from{opacity:.45;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes toastUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion: no-preference){
+  #view.swap{animation:fadeUp .24s cubic-bezier(.22,.61,.36,1) both}
+  #view .list > *, #view .kpi, #view .card{animation:fadeUp .26s cubic-bezier(.22,.61,.36,1) both}
+  #view .list > *:nth-child(2){animation-delay:26ms}
+  #view .list > *:nth-child(3){animation-delay:52ms}
+  #view .list > *:nth-child(4){animation-delay:78ms}
+  #view .list > *:nth-child(5){animation-delay:104ms}
+  #view .list > *:nth-child(6){animation-delay:130ms}
+  #view .list > *:nth-child(7){animation-delay:156ms}
+  #view .list > *:nth-child(8){animation-delay:182ms}
+  #view .list > *:nth-child(n+9){animation-delay:200ms}
+  #view .kpi:nth-child(2){animation-delay:40ms}
+  #view .kpi:nth-child(3){animation-delay:80ms}
+  #view .card:nth-child(2){animation-delay:30ms}
+  .menu-panel{animation:dropIn .18s cubic-bezier(.22,.61,.36,1) both}
+  .menu-scrim{animation:fadeIn .16s ease both}
+  .menu-row{transition:background .16s ease, transform .14s ease}
+  .menu-row:active{transform:scale(.985)}
+  .row-panel{animation:fadeUp .2s ease both}
+  #toast.on{animation:toastUp .22s cubic-bezier(.22,.61,.36,1) both}
+  .btn{transition:transform .14s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease, color .16s ease}
+  .btn:active{transform:translateY(1px) scale(.985)}
+  .nav button{transition:background .16s ease, color .16s ease, transform .14s ease}
+  .nav button:active{transform:scale(.97)}
+  .row, .card{transition:box-shadow .18s ease, transform .18s ease, background .18s ease}
+  .row-top.tappable:active{transform:scale(.995)}
+  .kpi .k-value{animation:popIn .3s cubic-bezier(.22,.61,.36,1) both}
+  .chip, .seg3 button, .grades button, .day{transition:background .16s ease, color .16s ease, transform .12s ease, border-color .16s ease}
+  .seg3 button:active, .grades button:active, .chip:active{transform:scale(.96)}
+  .search input{transition:border-color .16s ease, box-shadow .16s ease}
+  .search:focus-within{transition:box-shadow .18s ease}
+  .daynav{transition:background .16s ease, transform .14s ease}
+  .daynav:active{transform:scale(.92)}
+}
+@media (max-width:560px){
+  @media (prefers-reduced-motion: no-preference){
+    .menu-panel{animation:sheetUp .26s cubic-bezier(.22,.61,.36,1) both}
+  }
+}
+#view.no-anim, #view.no-anim *{animation:none !important}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+}
+
+/* ---------- today card (admin student page) ---------- */
+.today-card{padding:14px}
+.today-card .today-top{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+.today-card .main{flex:1;min-width:0}
+.today-card .title{font-size:15px;font-weight:600;color:var(--ink)}
+.today-card .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.today-card.present{border-color:#CFE3D8;background:linear-gradient(180deg,#F6FBF8,#FFFFFF)}
+.today-card.absent{border-color:#F0D6CF;background:linear-gradient(180deg,#FDF6F4,#FFFFFF)}
+.today-note{font-size:13px;color:var(--ink-2);line-height:1.7;padding-top:2px}
+.qclear{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border:0;background:#EDEFE8;color:var(--muted);border-radius:50%;flex:none;cursor:pointer}
+.qclear svg{width:14px;height:14px}
+
 </style>
 </head>
 <body class="logged-out">
@@ -801,6 +865,7 @@ const I = {
   chevR: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
   chevL: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
   alert: '<path d="M12 4.6 21 19.4H3z"/><path d="M12 10v4"/><path d="M12 16.6v.4"/>',
+  x: '<path d="M6 6l12 12"/><path d="M18 6 6 18"/>',
   gear: '<circle cx="12" cy="12" r="3.1"/><path d="M19.2 14.4a1.6 1.6 0 0 0 .3 1.8l.1.1a1.9 1.9 0 1 1-2.7 2.7l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a1.9 1.9 0 1 1-3.8 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a1.9 1.9 0 1 1-2.7-2.7l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a1.9 1.9 0 1 1 0-3.8h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a1.9 1.9 0 1 1 2.7-2.7l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a1.9 1.9 0 1 1 3.8 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a1.9 1.9 0 1 1 2.7 2.7l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a1.9 1.9 0 1 1 0 3.8h-.1a1.6 1.6 0 0 0-1.5 1Z"/>',
   camera: '<path d="M4 8.4h2.8l1.4-2h7.6l1.4 2H20a1.6 1.6 0 0 1 1.6 1.6v8a1.6 1.6 0 0 1-1.6 1.6H4a1.6 1.6 0 0 1-1.6-1.6v-8A1.6 1.6 0 0 1 4 8.4Z"/><circle cx="12" cy="13.8" r="3.2"/>'
 };
@@ -966,7 +1031,7 @@ function seed() {
 
 let DB = null;
 let session = null;
-let ui = { view: 'home', search: '', att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwMode: {}, hwValue: {}, hwGrade: {}, spId: null, confirmLogout: false, menuOpen: false };
+let ui = { view: 'home', search: '', q: {}, att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwMode: {}, hwValue: {}, hwGrade: {}, spId: null, confirmLogout: false, menuOpen: false };
 
 function load() {
   try { DB = JSON.parse(localStorage.getItem(LS_DATA)); } catch (e) { DB = null; }
@@ -1066,7 +1131,6 @@ const NAV = {
     { key: 'home', label: 'الرئيسية', ic: 'home' },
     { key: 'attendance', label: 'الحضور', ic: 'clipboard' },
     { key: 'followup', label: 'المتابعة', ic: 'book' },
-    { key: 'homework', label: 'الواجب', ic: 'check' },
     { key: 'report', label: 'التقرير', ic: 'chat' },
     { key: 'settings', label: 'الإعدادات', ic: 'gear' }
   ],
@@ -1115,6 +1179,15 @@ function renderMenu() {
 }
 
 /* ---------- small pieces ---------- */
+const qOf = k => (ui.q && ui.q[k]) || '';
+const setQ = (k, v) => { ui.q = ui.q || {}; ui.q[k] = v; };
+const hits = (q, ...fields) => !q || fields.some(f => norm(f || '').includes(q));
+const searchBox = (k, ph) =>
+  '<div class="search">' + icon('search') +
+    '<input id="q" data-q="' + k + '" type="text" placeholder="' + ph + '" value="' + esc(qOf(k)) + '" autocomplete="off">' +
+    (qOf(k) ? '<button class="qclear" data-act="q-clear" data-q="' + k + '" aria-label="مسح البحث">' + icon('x') + '</button>' : '') +
+  '</div>';
+
 const kpi = (label, ic, value, hint, cls = '') =>
   '<div class="kpi ' + cls + '"><div class="k-label">' + icon(ic) + label + '</div>' +
   '<div class="k-value">' + value + '</div>' + (hint ? '<div class="k-hint">' + hint + '</div>' : '') + '</div>';
@@ -1165,8 +1238,8 @@ function viewAdminHome() {
 
 /* ---------- admin: students ---------- */
 function viewAdminStudents() {
-  const q = norm(ui.search);
-  const list = DB.students.filter(s => !q || norm(s.name).includes(q) || norm(teacherOf(s.teacherId).name).includes(q));
+  const q = norm(qOf('students'));
+  const list = DB.students.filter(s => hits(q, s.name, s.code, teacherOf(s.teacherId).name));
   const rows = list.map(s => {
     const moving = ui.moveId === s.id;
     return '<div class="row col">' +
@@ -1209,7 +1282,7 @@ function viewAdminStudents() {
   return '<div class="page-head"><h2>الطلاب</h2><p>' + DB.students.length + ' طالب مسجّل في المركز</p></div>' +
     '<button class="add-toggle" data-act="toggle-add">' + icon('plus') + 'إضافة طالب</button>' +
     form +
-    '<div class="search">' + icon('search') + '<input id="q" type="text" placeholder="ابحث بالاسم أو المحفظ" value="' + esc(ui.search) + '"></div>' +
+    searchBox('students', 'ابحث بالاسم أو المحفظ أو الكود') +
     '<div class="list">' + (rows || empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
 }
 
@@ -1236,6 +1309,28 @@ function viewAdminStudentPage() {
   const recCount = sess.reduce((n, x) => n + x.recitations.length, 0);
   const hw = DB.homework.filter(h => h.studentId === s.id).sort((a, b) => b.date.localeCompare(a.date));
   const months = recentMonths(3);
+
+  const tAtt = attendanceOf(s.id, today());
+  const tSes = sessionOf(s.id, today());
+  const tHw = hw.filter(h => h.date === today() || h.status === 'open')[0];
+  const todayBlock =
+    '<div class="sec-head"><h3>اليوم</h3><span class="hint">' + fmtLong(today()) + '</span></div>' +
+    '<div class="card today-card ' + (!tAtt ? 'unknown' : (tAtt.status === 'present' ? 'present' : 'absent')) + '">' +
+      '<div class="today-top">' + av(s) +
+        '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
+        '<div class="meta">' + fmtHijri(today()) + '</div></div>' +
+        attBadge(tAtt ? tAtt.status : null) +
+      '</div>' +
+      (tAtt && tAtt.status === 'present'
+        ? ((tSes && tSes.recitations.length)
+            ? tSes.recitations.map(r => '<div class="daily-rec"><span>' + esc(r.text) + '</span><b>' + esc(gradeText(r)) + '</b></div>').join('')
+            : '<div class="hint">حاضر، ولا يوجد تسميع مسجّل اليوم.</div>') +
+          (tSes && tSes.notes ? '<div class="hw-sub" style="margin-top:8px">ملاحظات: ' + esc(tSes.notes) + '</div>' : '') +
+          (tHw ? '<div class="hw-sub" style="margin-top:6px">الواجب: ' + esc(tHw.text) + '</div>' : '')
+        : (tAtt && tAtt.status === 'absent'
+            ? '<div class="today-note">غائب اليوم — لا تسميع ولا واجب لهذا اليوم.</div>'
+            : '<div class="today-note">لم يُسجَّل حضور اليوم بعد.</div>')) +
+    '</div>';
 
   const attRows = atts.slice(0, 14).map(a =>
     '<div class="row flat" style="padding:9px 11px">' +
@@ -1285,6 +1380,7 @@ function viewAdminStudentPage() {
         '</div>' +
       '</div>' +
     '</div>' +
+    todayBlock +
     '<div class="kpis three" style="margin:14px 0">' +
       kpi('حاضر', 'check', present, 'يوم مسجّل') +
       kpi('غائب', 'alert', absent, 'يوم مسجّل', absent ? 'warn' : '') +
@@ -1302,7 +1398,8 @@ function viewAdminStudentPage() {
 
 /* ---------- admin: teachers ---------- */
 function viewAdminTeachers() {
-  const cards = DB.teachers.map(t => {
+  const q = norm(qOf('teachers'));
+  const cards = DB.teachers.filter(t => hits(q, t.name, t.phone, t.code)).map(t => {
     const st = studentsOf(t.id);
     const names = st.slice(0, 6).map(s => '<span class="badge">' + esc(s.name) + '</span>').join(' ') +
       (st.length > 6 ? ' <span class="badge">+' + (st.length - 6) + '</span>' : '');
@@ -1337,12 +1434,14 @@ function viewAdminTeachers() {
   return '<div class="page-head"><h2>المحفظون</h2><p>' + DB.teachers.length + ' محفظين، وكل طالب تابع لمحفظه</p></div>' +
     '<button class="add-toggle" data-act="toggle-add">' + icon('plus') + 'إضافة محفظ</button>' +
     form +
-    '<div class="list">' + cards + '</div>';
+    searchBox('teachers', 'ابحث باسم المحفظ أو رقمه أو كوده') +
+    '<div class="list">' + (cards || empty('search', 'لا يوجد محفظ بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
 }
 
 /* ---------- admin: admins ---------- */
 function viewAdminAdmins() {
-  const rows = DB.admins.map(a => {
+  const qa = norm(qOf('admins'));
+  const rows = DB.admins.filter(a => hits(qa, a.name, a.phone, a.code)).map(a => {
     const me = a.id === session.id;
     return '<div class="row col">' +
       '<div class="row-top">' +
@@ -1373,12 +1472,14 @@ function viewAdminAdmins() {
   return '<div class="page-head"><h2>الإداريون</h2><p>' + DB.admins.length + ' إداري، لكل واحد كود دخول خاص</p></div>' +
     '<button class="add-toggle" data-act="toggle-add-admin">' + icon('plus') + 'إضافة إداري</button>' +
     form +
-    '<div class="list">' + rows + '</div>';
+    searchBox('admins', 'ابحث باسم الإداري أو رقمه') +
+    '<div class="list">' + (rows || empty('search', 'لا يوجد إداري بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
 }
 
 /* ---------- admin: requests ---------- */
 function viewAdminRequests() {
-  const rows = DB.requests.map(r =>
+  const qr = norm(qOf('requests'));
+  const rows = DB.requests.filter(r => hits(qr, r.name, r.guardian, r.phone)).map(r =>
     '<div class="card">' +
       '<div class="row flat" style="padding:0;border:none;background:none">' +
         av(r) +
@@ -1399,7 +1500,8 @@ function viewAdminRequests() {
   ).join('');
 
   return '<div class="page-head"><h2>طلبات التسجيل</h2><p>الطلبات الواردة من صفحة التسجيل العامة</p></div>' +
-    (rows || empty('inbox', 'لا توجد طلبات', 'كل الطلبات تمت مراجعتها.'));
+    searchBox('requests', 'ابحث باسم الطالب أو ولي الأمر') +
+    (rows || empty('inbox', qOf('requests') ? 'لا يوجد طلب بهذا الاسم' : 'لا توجد طلبات', qOf('requests') ? 'جرّب اسمًا آخر أو امسح البحث.' : 'كل الطلبات تمت مراجعتها.'));
 }
 
 /* ---------- teacher ---------- */
@@ -1453,7 +1555,8 @@ function viewTeacherAttendance() {
     ui.att = {};
     st.forEach(s => { const a = attendanceOf(s.id, today()); ui.att[s.id] = a ? a.status : null; });
   }
-  const rows = st.map(s => {
+  const qat = norm(qOf('attendance'));
+  const rows = st.filter(x => hits(qat, x.name)).map(s => {
     const cur = ui.att[s.id];
     const seg = ['present', 'absent'].map(k =>
       '<button data-act="att" data-id="' + s.id + '" data-status="' + k + '" aria-pressed="' + (cur === k) + '">' + STATUS_LABEL[k] + '</button>'
@@ -1465,7 +1568,8 @@ function viewTeacherAttendance() {
   }).join('');
 
   return '<div class="page-head"><h2>الحضور</h2><p>' + fmtLong(today()) + ' · ' + st.length + ' طالب</p></div>' +
-    '<div class="list">' + rows + '</div>' +
+    searchBox('attendance', 'ابحث باسم الطالب') +
+    '<div class="list">' + (rows || empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>' +
     '<div class="savebar"><div class="tally">' + attTally(st) + '</div>' +
     '<button class="btn primary sm" data-act="save-att">حفظ الحضور</button></div>';
 }
@@ -1497,6 +1601,7 @@ function viewTeacherFollowup() {
   const curAtt = ui.fuAtt || (att ? att.status : 'present');
   if (!ui.recs) ui.recs = cur ? cur.recitations.map(r => Object.assign({}, r)) : [{ text: '', mode: 'rating', grade: 'ممتاز', mistakes: 0 }];
   if (ui.notes == null) ui.notes = cur ? (cur.notes || '') : '';
+  const hwList = homeworkOf(s.id);
 
   const seg = ['present', 'absent'].map(k =>
     '<button data-act="fu-att" data-status="' + k + '" aria-pressed="' + (curAtt === k) + '">' + STATUS_LABEL[k] + '</button>'
@@ -1515,6 +1620,22 @@ function viewTeacherFollowup() {
       '<div class="seg3 wide">' + seg + '</div>' +
       '<div style="margin-top:16px">' + body + '</div>' +
       '<button class="btn primary wide" style="margin-top:16px" data-act="save-fu">حفظ الحصة</button>' +
+    '</div>' +
+    '<div class="sec-head" style="margin-top:22px"><h3>واجب ' + esc(s.name) + '</h3><span class="hint">' + hwList.length + '</span></div>' +
+    '<div class="card">' +
+      '<label class="field"><span>واجب جديد</span><textarea id="hwText" placeholder="مثال: الكهف من 21 إلى 30">' + esc(ui.hwText || '') + '</textarea></label>' +
+      '<button class="btn primary wide" data-act="hw-assign">إسناد الواجب</button>' +
+    '</div>' +
+    '<div class="list" style="margin-top:12px">' +
+      (hwList.map(h =>
+        '<div class="card tight hw-card">' +
+          '<div class="hw-text">' + esc(h.text) + '</div>' +
+          '<div class="hw-meta">أُسند في ' + fmtShort(h.date) + '</div>' +
+          (h.status === 'done' && h.submission
+            ? '<div class="hw-sub">سلّمه في ' + fmtShort(h.submission.date) + ' — ' + esc(gradeText(h.submission)) + '</div>'
+            : '<span class="badge">بانتظار تسليم الطالب</span>') +
+        '</div>').join('') ||
+        empty('check', 'لا يوجد واجب', 'أسنِد واجبًا من الأعلى.')) +
     '</div>';
 }
 
@@ -1645,35 +1766,6 @@ function viewStudentCard() {
 }
 
 /* ---------- teacher: homework ---------- */
-function viewTeacherHomework() {
-  const st = myStudents();
-  const sid = ui.hwStudentId || (st[0] && st[0].id);
-  const s = studentOf(sid) || st[0];
-  const opts = st.map(x => '<option value="' + x.id + '"' + (x.id === s.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('');
-  const list = homeworkOf(s.id);
-
-  const rows = list.map(h =>
-    '<div class="card tight hw-card">' +
-      '<div class="hw-text">' + esc(h.text) + '</div>' +
-      '<div class="hw-meta">أُسند في ' + fmtShort(h.date) + '</div>' +
-      (h.status === 'done' && h.submission
-        ? '<div class="hw-sub">سلّمه في ' + fmtShort(h.submission.date) + ' — ' + esc(gradeText(h.submission)) + '</div>'
-        : '<span class="badge">بانتظار تسليم الطالب</span>') +
-    '</div>'
-  ).join('');
-
-  return '<div class="page-head"><h2>الواجب</h2><p>إسناد واجب ومتابعة تسليمه</p></div>' +
-    '<div class="card">' +
-      '<label class="field"><span>الطالب</span><select id="hwStudent">' + opts + '</select></label>' +
-      '<label class="field"><span>واجب جديد</span><textarea id="hwText" placeholder="مثال: الكهف من 21 إلى 30">' + esc(ui.hwText || '') + '</textarea></label>' +
-      '<button class="btn primary wide" data-act="hw-assign">إسناد الواجب</button>' +
-    '</div>' +
-    '<div class="sec" style="margin-top:18px">' +
-      '<div class="sec-head"><h3>واجبات ' + esc(s.name) + '</h3><span class="hint">' + list.length + '</span></div>' +
-      '<div class="list">' + (rows || empty('check', 'لا يوجد واجب', 'أسنِد واجبًا من الأعلى.')) + '</div>' +
-    '</div>';
-}
-
 /* ---------- admin: reports (secondary) ---------- */
 function viewAdminReports() {
   const tabs = [['daily', 'التقرير اليومي'], ['payments', 'المدفوعات']];
@@ -1691,8 +1783,10 @@ function viewAdminDaily() {
   const absent = marked.filter(a => a.status === 'absent').length;
   const notMarked = DB.students.length - marked.length;
 
+  const qd = norm(qOf('daily'));
   const teacherCards = DB.teachers.map(t => {
-    const st = studentsOf(t.id);
+    const all = studentsOf(t.id);
+    const st = all.filter(x => hits(qd, x.name) || hits(qd, t.name));
     const p = st.filter(s => { const a = attendanceOf(s.id, day); return a && a.status === 'present'; });
     const ab = st.filter(s => { const a = attendanceOf(s.id, day); return a && a.status === 'absent'; });
     const rows = st.map(s => {
@@ -1705,6 +1799,7 @@ function viewAdminDaily() {
         '<div class="main"><div class="title">' + esc(s.name) + '</div></div>' +
         '<div class="trail">' + attBadge(a ? a.status : null) + '</div></div>' + detail + '</div>';
     }).join('');
+    if (qd && !st.length) return '';
     return '<div class="card">' +
       '<div class="row flat" style="padding:0;border:none;background:none">' +
         av(t) +
@@ -1725,13 +1820,15 @@ function viewAdminDaily() {
       kpi('غياب اليوم', 'alert', absent, 'مسجّل غيابهم', absent ? 'warn' : '') +
       kpi('بدون تسجيل', 'clock', notMarked, 'لم يُسجَّل لهم حضور') +
     '</div>' +
-    '<div class="list">' + teacherCards + '</div>';
+    searchBox('daily', 'ابحث باسم الطالب أو المحفظ') +
+    '<div class="list">' + (teacherCards || empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
 }
 
 function viewAdminPayments() {
   const month = ui.month || monthKey(today());
   const paid = DB.students.filter(s => paymentFor(s.id, month));
-  const rows = DB.students.map(s => {
+  const qp = norm(qOf('payments'));
+  const rows = DB.students.filter(s => hits(qp, s.name, teacherOf(s.teacherId).name, s.code)).map(s => {
     const p = paymentFor(s.id, month);
     const editing = ui.payFor === s.id;
     return '<div class="row col"><div class="row-top">' +
@@ -1760,7 +1857,8 @@ function viewAdminPayments() {
       kpi('مدفوع', 'check', paid.length, 'من ' + DB.students.length + ' طالب') +
       kpi('لم يُدفع', 'clock', DB.students.length - paid.length, 'بدون تسجيل دفع', (DB.students.length - paid.length) ? 'warn' : '') +
     '</div>' +
-    '<div class="list">' + rows + '</div>';
+    searchBox('payments', 'ابحث باسم الطالب أو المحفظ') +
+    '<div class="list">' + (rows || empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
 }
 
 /* ---------- settings ---------- */
@@ -1891,18 +1989,22 @@ function render(scroll = true) {
   } else if (e.role === 'teacher') {
     html = ui.view === 'attendance' ? viewTeacherAttendance()
       : ui.view === 'followup' ? viewTeacherFollowup()
-      : ui.view === 'homework' ? viewTeacherHomework()
       : ui.view === 'report' ? viewTeacherReport()
       : ui.view === 'settings' ? viewSettings()
       : viewTeacherHome();
   } else {
     html = ui.view === 'settings' ? viewSettings() : viewStudentCard();
   }
-  $('#view').innerHTML = html;
+  const vEl = $('#view');
+  vEl.innerHTML = html;
+  vEl.classList.toggle('no-anim', skipAnim);
+  vEl.classList.remove('swap');
+  if (!skipAnim) { void vEl.offsetWidth; vEl.classList.add('swap'); }
   if (scroll) window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
 let toastTimer = null;
+let skipAnim = false;
 function toast(msg) {
   const el = $('#toast');
   el.textContent = msg;
@@ -2187,7 +2289,8 @@ document.addEventListener('click', ev => {
     return;
   }
   if (act === 'hw-assign') {
-    const sid = $('#hwStudent').value;
+    const sel = $('#hwStudent');
+    const sid = sel ? sel.value : (ui.fuStudentId || (myStudents()[0] && myStudents()[0].id));
     const text = ($('#hwText').value || '').trim();
     const s2 = studentOf(sid);
     if (!s2) return;
@@ -2277,6 +2380,7 @@ document.addEventListener('click', ev => {
     toast('تم حفظ حصة ' + s2.name);
     return;
   }
+  if (act === 'q-clear') { setQ(b.dataset.q, ''); render(false); return; }
   if (act === 'menu-toggle') { ui.menuOpen = !ui.menuOpen; renderMenu(); return; }
   if (act === 'menu-close') { ui.menuOpen = false; renderMenu(); return; }
   if (act === 'menu-go') {
@@ -2340,9 +2444,9 @@ document.addEventListener('change', ev => {
 document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id === 'q') {
-    ui.search = t.value;
+    setQ(t.dataset.q || 'students', t.value);
     const pos = t.selectionStart;
-    render(false);
+    skipAnim = true; render(false); skipAnim = false;
     const q = $('#q');
     if (q) { q.focus(); q.setSelectionRange(pos, pos); }
   }
