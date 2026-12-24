@@ -69,6 +69,9 @@ body:not(.logged-out) #loginScreen{display:none}
 .mark svg{width:23px;height:23px}
 .mark.lg{width:60px;height:60px;border-radius:20px}
 .mark.lg svg{width:32px;height:32px}
+.mark.photo{padding:0;overflow:hidden;background:#EDEFE9}
+.mark.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.mark.lg.photo{border-radius:20px}
 
 /* ---------- login ---------- */
 .login-wrap{
@@ -252,6 +255,7 @@ body:not(.logged-out) #loginScreen{display:none}
   width:36px;height:36px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;
   background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;
 }
+img.avatar{object-fit:cover;display:block;padding:0}
 .row .main{flex:1;min-width:0}
 .row .title{font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .meta{font-size:11.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -555,6 +559,17 @@ body.joining .demo-box{display:none}
   .nav svg{display:none}
 }
 
+/* ---------- settings ---------- */
+.set-photo{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.avatar.lg{width:64px;height:64px;border-radius:22px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:var(--accent-soft);color:var(--accent);font-size:22px;font-weight:600}
+.avatar.lg.sq{border-radius:20px}
+.avatar.lg svg{width:28px;height:28px}
+img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
+.set-photo-act{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.file-btn{position:relative;overflow:hidden;cursor:pointer}
+.file-btn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+
 </style>
 </head>
 <body class="logged-out">
@@ -562,13 +577,13 @@ body.joining .demo-box{display:none}
 <div id="loginScreen" class="login-wrap">
   <div class="login-card">
     <div class="login-brand">
-      <span class="mark lg" aria-hidden="true">
+      <span class="mark lg" id="centerMarkLogin" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 6.5C10.2 5.2 7.9 4.6 5 4.6v13.2c2.9 0 5.2.6 7 1.9 1.8-1.3 4.1-1.9 7-1.9V4.6c-2.9 0-5.2.6-7 1.9Z"/>
           <path d="M12 6.5v13.2"/>
         </svg>
       </span>
-      <h1>مركز تحفيظ القرآن الكريم</h1>
+      <h1 id="centerNameLogin">مركز تحفيظ القرآن الكريم</h1>
       <p class="login-sub">الدخول للإدارة والمحفظين والطلاب</p>
     </div>
 
@@ -622,14 +637,14 @@ body.joining .demo-box{display:none}
 <div class="app">
   <header class="top">
     <div class="brand">
-      <span class="mark" aria-hidden="true">
+      <span class="mark" id="centerMarkApp" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 6.5C10.2 5.2 7.9 4.6 5 4.6v13.2c2.9 0 5.2.6 7 1.9 1.8-1.3 4.1-1.9 7-1.9V4.6c-2.9 0-5.2.6-7 1.9Z"/>
           <path d="M12 6.5v13.2"/>
         </svg>
       </span>
       <div class="brand-text">
-        <h1>مركز تحفيظ القرآن الكريم</h1>
+        <h1 id="centerNameApp">مركز تحفيظ القرآن الكريم</h1>
         <p id="todayLine"></p>
       </div>
     </div>
@@ -721,6 +736,12 @@ const HIJRI_SHORT = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura-nu-latn
 const fmtHijri = s => HIJRI_LONG.format(utcDate(s));
 const fmtHijriShort = s => HIJRI_SHORT.format(utcDate(s));
 const initial = n => (String(n).trim()[0] || '؟');
+const stripTitle = n => String(n || '').replace(/^(الشيخ|الأستاذة|الأستاذ)\s+/, '');
+const av = (p, cls) => {
+  const c = 'avatar' + (cls ? ' ' + cls : '');
+  if (p && p.photo) return '<img class="' + c + '" src="' + p.photo + '" alt="">';
+  return '<div class="' + c + '">' + initial(stripTitle(p ? p.name : '')) + '</div>';
+};
 
 /* ---------- icons ---------- */
 const I = {
@@ -744,7 +765,9 @@ const I = {
   chart: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
   chevR: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
   chevL: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
-  alert: '<path d="M12 4.6 21 19.4H3z"/><path d="M12 10v4"/><path d="M12 16.6v.4"/>'
+  alert: '<path d="M12 4.6 21 19.4H3z"/><path d="M12 10v4"/><path d="M12 16.6v.4"/>',
+  gear: '<circle cx="12" cy="12" r="3.1"/><path d="M19.2 14.4a1.6 1.6 0 0 0 .3 1.8l.1.1a1.9 1.9 0 1 1-2.7 2.7l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a1.9 1.9 0 1 1-3.8 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a1.9 1.9 0 1 1-2.7-2.7l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a1.9 1.9 0 1 1 0-3.8h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a1.9 1.9 0 1 1 2.7-2.7l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a1.9 1.9 0 1 1 3.8 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a1.9 1.9 0 1 1 2.7 2.7l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a1.9 1.9 0 1 1 0 3.8h-.1a1.6 1.6 0 0 0-1.5 1Z"/>',
+  camera: '<path d="M4 8.4h2.8l1.4-2h7.6l1.4 2H20a1.6 1.6 0 0 1 1.6 1.6v8a1.6 1.6 0 0 1-1.6 1.6H4a1.6 1.6 0 0 1-1.6-1.6v-8A1.6 1.6 0 0 1 4 8.4Z"/><circle cx="12" cy="13.8" r="3.2"/>'
 };
 const icon = (k, cls = '') => '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[k] || '') + '</svg>';
 
@@ -900,6 +923,7 @@ function seed() {
   const admins = [{ id: 'a1', name: 'مدير المركز', phone: '01000000000', code: '1000' }];
 
   return {
+    center: { name: 'مركز تحفيظ القرآن الكريم', photo: null },
     admins, teachers, students, attendance, sessions, homework, payments, requests,
     seq: { admin: 1000, teacher: 2103, student: 3130 }
   };
@@ -912,6 +936,7 @@ let ui = { view: 'home', search: '', att: null, reportId: null, fuStudentId: nul
 function load() {
   try { DB = JSON.parse(localStorage.getItem(LS_DATA)); } catch (e) { DB = null; }
   if (!DB || !DB.students || !DB.attendance || !DB.admins || !DB.seq || !DB.sessions || !DB.homework || !DB.payments) { DB = seed(); save(); }
+  else if (!DB.center) { DB.center = { name: 'مركز تحفيظ القرآن الكريم', photo: null }; save(); }
 }
 function save() { try { localStorage.setItem(LS_DATA, JSON.stringify(DB)); } catch (e) {} }
 function saveSession() { try { localStorage.setItem(LS_SESS, JSON.stringify(session)); } catch (e) {} }
@@ -1003,16 +1028,21 @@ const NAV = {
     { key: 'teachers', label: 'المحفظون', ic: 'teacher' },
     { key: 'admins', label: 'الإداريون', ic: 'shield' },
     { key: 'requests', label: 'الطلبات', ic: 'inbox' },
-    { key: 'reports', label: 'التقارير', ic: 'chart' }
+    { key: 'reports', label: 'التقارير', ic: 'chart' },
+    { key: 'settings', label: 'الإعدادات', ic: 'gear' }
   ],
   teacher: [
     { key: 'home', label: 'الرئيسية', ic: 'home' },
     { key: 'attendance', label: 'الحضور', ic: 'clipboard' },
     { key: 'followup', label: 'المتابعة', ic: 'book' },
     { key: 'homework', label: 'الواجب', ic: 'check' },
-    { key: 'report', label: 'التقرير', ic: 'chat' }
+    { key: 'report', label: 'التقرير', ic: 'chat' },
+    { key: 'settings', label: 'الإعدادات', ic: 'gear' }
   ],
-  student: [{ key: 'card', label: 'بطاقتي', ic: 'card' }]
+  student: [
+    { key: 'card', label: 'بطاقتي', ic: 'card' },
+    { key: 'settings', label: 'الإعدادات', ic: 'gear' }
+  ]
 };
 
 function renderNav() {
@@ -1040,7 +1070,7 @@ const codeBadge = code => '<span class="code">' + esc(code) + '</span>';
 /* ---------- admin: home ---------- */
 function viewAdminHome() {
   const reqRows = DB.requests.slice(0, 3).map(r =>
-    '<div class="row"><div class="avatar">' + initial(r.name) + '</div>' +
+    '<div class="row">' + av(r) +
     '<div class="main"><div class="title">' + esc(r.name) + '</div>' +
     '<div class="meta">ولي الأمر: ' + esc(r.guardian) + ' · ' + esc(r.phone) + '</div></div>' +
     '<div class="trail"><span class="badge info">جديد</span></div></div>'
@@ -1048,7 +1078,7 @@ function viewAdminHome() {
 
   const teacherRows = DB.teachers.map(t => {
     const n = studentsOf(t.id).length;
-    return '<div class="row"><div class="avatar">' + initial(t.name.replace(/^(الشيخ|الأستاذة)\s+/, '')) + '</div>' +
+    return '<div class="row">' + av(t) +
       '<div class="main"><div class="title">' + esc(t.name) + '</div>' +
       '<div class="meta">' + n + ' طالب · ' + esc(t.phone) + '</div></div>' +
       '<div class="trail">' + codeBadge(t.code) + '</div></div>';
@@ -1080,7 +1110,7 @@ function viewAdminStudents() {
     const moving = ui.moveId === s.id;
     return '<div class="row col">' +
       '<div class="row-top">' +
-        '<div class="avatar">' + initial(s.name) + '</div>' +
+        av(s) +
         '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
         '<div class="meta">' + esc(teacherOf(s.teacherId).name) + ' · كود ' + esc(s.code) + '</div></div>' +
         '<div class="trail">' +
@@ -1130,7 +1160,7 @@ function viewAdminTeachers() {
       (st.length > 6 ? ' <span class="badge">+' + (st.length - 6) + '</span>' : '');
     return '<div class="card">' +
       '<div class="row flat" style="padding:0;border:none;background:none">' +
-        '<div class="avatar">' + initial(t.name.replace(/^(الشيخ|الأستاذة)\s+/, '')) + '</div>' +
+        av(t) +
         '<div class="main"><div class="title">' + esc(t.name) + '</div>' +
         '<div class="meta">' + esc(t.phone) + ' · ' + st.length + ' طالب · كود الدخول ' + esc(t.code) + '</div></div>' +
         '<div class="trail">' + codeBadge(t.code) +
@@ -1168,7 +1198,7 @@ function viewAdminAdmins() {
     const me = a.id === session.id;
     return '<div class="row col">' +
       '<div class="row-top">' +
-        '<div class="avatar">' + initial(a.name) + '</div>' +
+        av(a) +
         '<div class="main"><div class="title">' + esc(a.name) + (me ? ' <span class="badge info">أنت</span>' : '') + '</div>' +
         '<div class="meta">' + esc(a.phone || 'إداري') + '</div></div>' +
         '<div class="trail">' + codeBadge(a.code) +
@@ -1203,7 +1233,7 @@ function viewAdminRequests() {
   const rows = DB.requests.map(r =>
     '<div class="card">' +
       '<div class="row flat" style="padding:0;border:none;background:none">' +
-        '<div class="avatar">' + initial(r.name) + '</div>' +
+        av(r) +
         '<div class="main"><div class="title">' + esc(r.name) + '</div>' +
         '<div class="meta">ولي الأمر: ' + esc(r.guardian) + ' · ' + esc(r.phone) + '</div></div>' +
         '<div class="trail"><span class="badge info">' + fmtShort(r.date) + '</span></div>' +
@@ -1236,7 +1266,7 @@ function viewTeacherHome() {
   const rows = st.map(s => {
     const last = lastSession(s.id);
     const lastGrade = last && last.recitations.length ? gradeText(last.recitations[0]) : '';
-    return '<div class="row"><div class="avatar">' + initial(s.name) + '</div>' +
+    return '<div class="row">' + av(s) +
       '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
       '<div class="meta">' + (last ? 'آخر حصة ' + fmtShort(last.date) + ' · ' + esc(lastGrade) : 'لم تُسجَّل حصة بعد') + '</div></div>' +
       '<div class="trail">' + attBadge(attendanceOf(s.id, today()) ? attendanceOf(s.id, today()).status : null) +
@@ -1280,7 +1310,7 @@ function viewTeacherAttendance() {
     const seg = ['present', 'absent'].map(k =>
       '<button data-act="att" data-id="' + s.id + '" data-status="' + k + '" aria-pressed="' + (cur === k) + '">' + STATUS_LABEL[k] + '</button>'
     ).join('');
-    return '<div class="row"><div class="avatar">' + initial(s.name) + '</div>' +
+    return '<div class="row">' + av(s) +
       '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
       '<div class="meta">الجزء ' + s.juz + ' · ' + SURAH_NAME(s.surahId) + ' ' + s.ayah + '</div></div>' +
       '<div class="trail"><div class="seg3">' + seg + '</div></div></div>';
@@ -1447,7 +1477,7 @@ function viewStudentCard() {
   '</div>';
 
   return '<div class="card">' +
-      '<div class="me-head"><div class="avatar">' + initial(s.name) + '</div>' +
+      '<div class="me-head">' + av(s) +
         '<div class="main" style="flex:1"><div class="name">' + esc(s.name) + '</div><div class="sub">' + esc(t.name) + '</div></div>' +
       '</div>' +
     '</div>' +
@@ -1525,13 +1555,13 @@ function viewAdminDaily() {
       const detail = a && a.status === 'present' && ses && ses.recitations.length
         ? ses.recitations.map(r => '<div class="daily-rec"><span>' + esc(r.text) + '</span><b>' + esc(gradeText(r)) + '</b></div>').join('')
         : '';
-      return '<div class="row col"><div class="row-top"><div class="avatar">' + initial(s.name) + '</div>' +
+      return '<div class="row col"><div class="row-top">' + av(s) +
         '<div class="main"><div class="title">' + esc(s.name) + '</div></div>' +
         '<div class="trail">' + attBadge(a ? a.status : null) + '</div></div>' + detail + '</div>';
     }).join('');
     return '<div class="card">' +
       '<div class="row flat" style="padding:0;border:none;background:none">' +
-        '<div class="avatar">' + initial(t.name.replace(/^(الشيخ|الأستاذة)\s+/, '')) + '</div>' +
+        av(t) +
         '<div class="main"><div class="title">' + esc(t.name) + '</div>' +
         '<div class="meta">' + p.length + ' حاضر · ' + ab.length + ' غائب · ' + (st.length - p.length - ab.length) + ' بدون تسجيل</div></div>' +
       '</div>' +
@@ -1561,7 +1591,7 @@ function viewAdminPayments() {
     const p = paymentFor(s.id, month);
     const editing = ui.payFor === s.id;
     return '<div class="row col"><div class="row-top">' +
-      '<div class="avatar">' + initial(s.name) + '</div>' +
+      av(s) +
       '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
       '<div class="meta">' + esc(teacherOf(s.teacherId).name) + ' · ' + (p ? p.amount + ' ج.م · ' + fmtShort(p.date) : s.fee + ' ج.م') + '</div></div>' +
       '<div class="trail">' + (p ? '<span class="badge ok">مدفوع</span>'
@@ -1607,6 +1637,90 @@ function viewAdminHomeworkList() {
     '<div class="list">' + (rows || empty('check', 'لا يوجد واجبات', 'المحفظون لم يُسندوا واجبًا بعد.')) + '</div>';
 }
 
+
+/* ---------- settings ---------- */
+function meRecord() {
+  const e = eff();
+  return e.role === 'admin' ? DB.admins.find(a => a.id === e.id)
+    : e.role === 'teacher' ? teacherOf(e.id) : studentOf(e.id);
+}
+const draftOf = (cur, draft) => (draft === undefined ? cur : draft);
+
+function bigAvatar(name, photo, sq) {
+  return photo
+    ? '<img class="avatar lg' + (sq ? ' sq' : '') + '" src="' + photo + '" alt="">'
+    : '<div class="avatar lg' + (sq ? ' sq' : '') + '">' + (sq ? icon('book') : initial(stripTitle(name))) + '</div>';
+}
+
+function viewSettings() {
+  const e = eff();
+  const me = meRecord();
+  const myPhoto = draftOf(me.photo, ui.photoDraft);
+  const isAdmin = e.role === 'admin';
+  const cPhoto = isAdmin ? draftOf(DB.center.photo, ui.centerDraft) : null;
+
+  return '<div class="page-head"><h2>الإعدادات</h2><p>بياناتك الشخصية والصورة</p></div>' +
+    '<div class="card">' +
+      '<div class="set-photo">' + bigAvatar(me.name, myPhoto, false) +
+        '<div class="set-photo-act">' +
+          '<label class="btn ghost sm file-btn">' + icon('camera') + 'تغيير الصورة<input type="file" id="phMe" accept="image/*"></label>' +
+          (myPhoto ? '<button class="btn ghost sm" data-act="rm-photo">إزالة</button>' : '') +
+        '</div>' +
+      '</div>' +
+      '<label class="field"><span>الاسم الظاهر</span><input id="setName" value="' + esc(me.name) + '"></label>' +
+      '<div class="hint">الاسم ده اللي بيظهر في القوائم والتقارير.</div>' +
+    '</div>' +
+    (isAdmin
+      ? '<div class="sec-head"><h3>بيانات المركز</h3></div>' +
+        '<div class="card">' +
+          '<div class="set-photo">' + bigAvatar(DB.center.name, cPhoto, true) +
+            '<div class="set-photo-act">' +
+              '<label class="btn ghost sm file-btn">' + icon('camera') + 'صورة المركز<input type="file" id="phCenter" accept="image/*"></label>' +
+              (cPhoto ? '<button class="btn ghost sm" data-act="rm-center-photo">إزالة</button>' : '') +
+            '</div>' +
+          '</div>' +
+          '<label class="field"><span>اسم المركز</span><input id="setCenter" value="' + esc(DB.center.name) + '"></label>' +
+          '<div class="hint">الاسم والصورة بيظهروا في الترويسة وشاشة الدخول.</div>' +
+        '</div>'
+      : '') +
+    '<button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button>' +
+    '<div class="hint" style="text-align:center;margin-top:10px">الصور بتتحفظ مع بيانات التجربة على نفس الجهاز.</div>';
+}
+
+function readPhoto(file, cb) {
+  if (!file) return cb(undefined);
+  const fr = new FileReader();
+  fr.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 256;
+      const sc = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round((img.width || 1) * sc));
+      cv.height = Math.max(1, Math.round((img.height || 1) * sc));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      let out = null;
+      try { out = cv.toDataURL('image/jpeg', 0.82); } catch (err) { out = null; }
+      cb(out);
+    };
+    img.onerror = () => cb(null);
+    img.src = fr.result;
+  };
+  fr.onerror = () => cb(null);
+  fr.readAsDataURL(file);
+}
+
+function applyBrand() {
+  const c = DB.center || { name: 'مركز تحفيظ القرآن الكريم', photo: null };
+  document.title = c.name;
+  ['#centerNameApp', '#centerNameLogin'].forEach(sel => { const el = $(sel); if (el) el.textContent = c.name; });
+  ['#centerMarkApp', '#centerMarkLogin'].forEach(sel => {
+    const el = $(sel); if (!el) return;
+    el.classList.toggle('photo', !!c.photo);
+    el.innerHTML = c.photo ? '<img src="' + c.photo + '" alt="">' : icon('book');
+  });
+}
+
 /* ---------- render ---------- */
 function render(scroll = true) {
   const e = eff();
@@ -1631,15 +1745,17 @@ function render(scroll = true) {
       : ui.view === 'admins' ? viewAdminAdmins()
       : ui.view === 'requests' ? viewAdminRequests()
       : ui.view === 'reports' ? viewAdminReports()
+      : ui.view === 'settings' ? viewSettings()
       : viewAdminHome();
   } else if (e.role === 'teacher') {
     html = ui.view === 'attendance' ? viewTeacherAttendance()
       : ui.view === 'followup' ? viewTeacherFollowup()
       : ui.view === 'homework' ? viewTeacherHomework()
       : ui.view === 'report' ? viewTeacherReport()
+      : ui.view === 'settings' ? viewSettings()
       : viewTeacherHome();
   } else {
-    html = viewStudentCard();
+    html = ui.view === 'settings' ? viewSettings() : viewStudentCard();
   }
   $('#view').innerHTML = html;
   if (scroll) window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1657,7 +1773,8 @@ function toast(msg) {
 function enter() {
   document.body.classList.remove('logged-out');
   ui.view = NAV[eff().role][0].key;
-  ui.att = null; ui.search = ''; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.delId = null; ui.moveId = null; ui.addAdminOpen = false; ui.recs = null; ui.notes = null; ui.payFor = null; ui.hwText = '';
+  ui.att = null; ui.search = ''; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.delId = null; ui.moveId = null; ui.addAdminOpen = false; ui.recs = null; ui.notes = null; ui.payFor = null; ui.hwText = ''; ui.photoDraft = undefined; ui.centerDraft = undefined;
+  applyBrand();
   renderNav();
   $('#view').innerHTML =
     '<div class="sk" style="height:110px"></div>' +
@@ -2016,6 +2133,26 @@ document.addEventListener('click', ev => {
     toast('تم حفظ حصة ' + s2.name);
     return;
   }
+  if (act === 'rm-photo') { ui.photoDraft = ''; render(false); return; }
+  if (act === 'rm-center-photo') { ui.centerDraft = ''; render(false); return; }
+  if (act === 'save-settings') {
+    const me = meRecord();
+    const nameEl = $('#setName');
+    const nm = nameEl ? nameEl.value.trim() : '';
+    if (nm.length < 3) { toast('اكتب اسمًا من ٣ حروف على الأقل'); return; }
+    me.name = nm;
+    if (ui.photoDraft !== undefined) me.photo = ui.photoDraft || null;
+    if (eff().role === 'admin') {
+      const cnEl = $('#setCenter');
+      const cn = cnEl ? cnEl.value.trim() : '';
+      if (cn.length >= 3) DB.center.name = cn;
+      if (ui.centerDraft !== undefined) DB.center.photo = ui.centerDraft || null;
+    }
+    ui.photoDraft = undefined; ui.centerDraft = undefined;
+    save(); applyBrand(); render(false);
+    toast('تم حفظ الإعدادات');
+    return;
+  }
   if (act === 'reset-report') {
     ui.editReport = null;
     render(false);
@@ -2031,6 +2168,8 @@ document.addEventListener('click', ev => {
 
 document.addEventListener('change', ev => {
   const t = ev.target;
+  if (t.id === 'phMe') { readPhoto(t.files && t.files[0], url => { ui.photoDraft = url || undefined; render(false); }); return; }
+  if (t.id === 'phCenter') { readPhoto(t.files && t.files[0], url => { ui.centerDraft = url || undefined; render(false); }); return; }
   if (t.id === 'fuStudent') { ui.fuStudentId = t.value; ui.fuAtt = null; ui.recs = null; ui.notes = null; render(false); }
   if (t.id === 'hwStudent') { ui.hwStudentId = t.value; ui.hwText = ''; render(false); }
   if (t.id === 'repStudent') { ui.reportId = t.value; ui.editReport = null; render(false); }
@@ -2120,6 +2259,7 @@ if (joinForm) joinForm.addEventListener('submit', ev => {
 /* boot */
 (function boot() {
   load();
+  applyBrand();
   try { session = JSON.parse(localStorage.getItem(LS_SESS)); } catch (e) { session = null; }
   if (session && session.role) {
     const ok = session.role === 'admin'
