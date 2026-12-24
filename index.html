@@ -664,6 +664,33 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
 .qclear{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border:0;background:#EDEFE8;color:var(--muted);border-radius:50%;flex:none;cursor:pointer}
 .qclear svg{width:14px;height:14px}
 
+/* ---------- admin student day feed ---------- */
+.daystrip{display:flex;align-items:center;gap:8px;margin:4px 0 12px}
+.daystrip-scroll{display:flex;gap:8px;overflow-x:auto;padding:2px;flex:1;scrollbar-width:none}
+.daystrip-scroll::-webkit-scrollbar{display:none}
+.day-chip{
+  flex:none;min-width:64px;display:flex;flex-direction:column;align-items:center;gap:1px;
+  padding:8px 10px;border:1px solid var(--line);background:var(--card);border-radius:14px;
+  font:inherit;color:var(--ink-2);cursor:pointer;
+}
+.day-chip span{font-size:10.5px;color:var(--muted)}
+.day-chip b{font-size:16px;font-weight:600;line-height:1.2}
+.day-chip i{font-size:10px;font-style:normal;color:var(--muted)}
+.day-chip:active{transform:scale(.96)}
+.day-feed{display:flex;flex-direction:column;gap:10px}
+.feed-card{padding:14px}
+.feed-card.absent{border-color:#F0D6CF;background:linear-gradient(180deg,#FDF7F5,#FFFFFF)}
+.feed-card.present{border-color:#D9E7DE}
+.feed-card.unknown{border-style:dashed}
+.feed-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.feed-date{display:flex;flex-direction:column;line-height:1.35}
+.feed-date b{font-size:13.5px;font-weight:600;color:var(--ink)}
+.feed-date span{font-size:11.5px;color:var(--muted)}
+.feed-hw{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:9px 11px;background:#F7F8F3;border-radius:12px;font-size:12.5px;color:var(--ink-2)}
+.feed-hw b{font-size:11.5px;font-weight:600;color:var(--accent)}
+.feed-hw b.wait{color:var(--muted)}
+.feed-notes{margin-top:8px;font-size:12px;color:var(--ink-2);background:var(--accent-soft);border-radius:12px;padding:9px 11px}
+
 </style>
 </head>
 <body class="logged-out">
@@ -1031,7 +1058,7 @@ function seed() {
 
 let DB = null;
 let session = null;
-let ui = { view: 'home', search: '', q: {}, att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwMode: {}, hwValue: {}, hwGrade: {}, spId: null, confirmLogout: false, menuOpen: false };
+let ui = { view: 'home', search: '', q: {}, att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwMode: {}, hwValue: {}, hwGrade: {}, spId: null, confirmLogout: false, menuOpen: false, spPage: 0 };
 
 function load() {
   try { DB = JSON.parse(localStorage.getItem(LS_DATA)); } catch (e) { DB = null; }
@@ -1298,66 +1325,69 @@ function recentMonths(n) {
   return out;
 }
 
+function studentDayList(sid) {
+  const set = {};
+  DB.attendance.filter(a => a.studentId === sid).forEach(a => { set[a.date] = 1; });
+  DB.sessions.filter(f => f.studentId === sid).forEach(f => { set[f.date] = 1; });
+  DB.homework.filter(h => h.studentId === sid).forEach(h => { set[h.date] = 1; });
+  set[today()] = 1;
+  return Object.keys(set).sort((a, b) => b.localeCompare(a));
+}
+
+function dayCard(sid, d) {
+  const a = attendanceOf(sid, d);
+  const ses = sessionOf(sid, d);
+  const hws = DB.homework.filter(h => h.studentId === sid && h.date === d);
+  const status = a ? a.status : null;
+  const head = '<div class="feed-head">' +
+    '<div class="feed-date"><b>' + fmtHijriShort(d) + '</b><span>' + fmtLong(d) + '</span></div>' +
+    attBadge(status) +
+  '</div>';
+  if (status === 'absent') {
+    return '<div class="card feed-card absent" id="d-' + d + '">' + head + '</div>';
+  }
+  const recs = ses && ses.recitations.length
+    ? ses.recitations.map(r => '<div class="daily-rec"><span>' + esc(r.text) + '</span><b>' + esc(gradeText(r)) + '</b></div>').join('')
+    : '';
+  const hwBlock = hws.map(h =>
+    '<div class="feed-hw"><span>الواجب: ' + esc(h.text) + '</span>' +
+      (h.status === 'done' && h.submission
+        ? '<b>سلّمه في ' + fmtShort(h.submission.date) + ' — ' + esc(gradeText(h.submission)) + '</b>'
+        : '<b class="wait">بانتظار التسليم</b>') +
+    '</div>').join('');
+  const notes = ses && ses.notes ? '<div class="feed-notes">ملاحظات: ' + esc(ses.notes) + '</div>' : '';
+  const empty = !recs && !hwBlock && !notes
+    ? '<div class="hint">' + (status === 'present' ? 'حاضر، ولا يوجد تسميع مسجّل في هذا اليوم.' : 'لم يُسجَّل محتوى لهذا اليوم.') + '</div>'
+    : '';
+  return '<div class="card feed-card ' + (status === 'present' ? 'present' : 'unknown') + '" id="d-' + d + '">' +
+    head + recs + hwBlock + notes + empty + '</div>';
+}
+
 function viewAdminStudentPage() {
   const s = studentOf(ui.spId);
   if (!s) return viewAdminStudents();
   const t = teacherOf(s.teacherId);
-  const atts = DB.attendance.filter(a => a.studentId === s.id).sort((a, b) => b.date.localeCompare(a.date));
+  const atts = DB.attendance.filter(a => a.studentId === s.id);
   const present = atts.filter(a => a.status === 'present').length;
   const absent = atts.filter(a => a.status === 'absent').length;
   const sess = sessionsOf(s.id);
   const recCount = sess.reduce((n, x) => n + x.recitations.length, 0);
-  const hw = DB.homework.filter(h => h.studentId === s.id).sort((a, b) => b.date.localeCompare(a.date));
+  const allDays = studentDayList(s.id);
+  const per = 7;
+  const page = ui.spPage || 0;
+  const maxPage = Math.max(0, Math.ceil(allDays.length / per) - 1);
+  const p2 = Math.min(page, maxPage);
+  const shown = allDays.slice(p2 * per, p2 * per + per);
   const months = recentMonths(3);
 
-  const tAtt = attendanceOf(s.id, today());
-  const tSes = sessionOf(s.id, today());
-  const tHw = hw.filter(h => h.date === today() || h.status === 'open')[0];
-  const todayBlock =
-    '<div class="sec-head"><h3>اليوم</h3><span class="hint">' + fmtLong(today()) + '</span></div>' +
-    '<div class="card today-card ' + (!tAtt ? 'unknown' : (tAtt.status === 'present' ? 'present' : 'absent')) + '">' +
-      '<div class="today-top">' + av(s) +
-        '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
-        '<div class="meta">' + fmtHijri(today()) + '</div></div>' +
-        attBadge(tAtt ? tAtt.status : null) +
-      '</div>' +
-      (tAtt && tAtt.status === 'present'
-        ? ((tSes && tSes.recitations.length)
-            ? tSes.recitations.map(r => '<div class="daily-rec"><span>' + esc(r.text) + '</span><b>' + esc(gradeText(r)) + '</b></div>').join('')
-            : '<div class="hint">حاضر، ولا يوجد تسميع مسجّل اليوم.</div>') +
-          (tSes && tSes.notes ? '<div class="hw-sub" style="margin-top:8px">ملاحظات: ' + esc(tSes.notes) + '</div>' : '') +
-          (tHw ? '<div class="hw-sub" style="margin-top:6px">الواجب: ' + esc(tHw.text) + '</div>' : '')
-        : (tAtt && tAtt.status === 'absent'
-            ? '<div class="today-note">غائب اليوم — لا تسميع ولا واجب لهذا اليوم.</div>'
-            : '<div class="today-note">لم يُسجَّل حضور اليوم بعد.</div>')) +
-    '</div>';
-
-  const attRows = atts.slice(0, 14).map(a =>
-    '<div class="row flat" style="padding:9px 11px">' +
-      '<div class="main"><div class="title" style="font-weight:500">' + fmtHijriShort(a.date) + ' · ' + fmtShort(a.date) + '</div></div>' +
-      '<div class="trail">' + attBadge(a.status) + '</div>' +
-    '</div>'
-  ).join('') || empty('clipboard', 'لا يوجد سجل حضور', 'لم يُسجَّل حضور لهذا الطالب بعد.');
-
-  const recCards = sess.map(x =>
-    '<div class="card tight">' +
-      '<div class="sec-head" style="margin:0 0 8px"><h3 style="font-size:13px">' + fmtHijriShort(x.date) + ' · ' + fmtShort(x.date) + '</h3></div>' +
-      (x.recitations.length
-        ? x.recitations.map(r => '<div class="daily-rec"><span>' + esc(r.text) + '</span><b>' + esc(gradeText(r)) + '</b></div>').join('')
-        : '<div class="hint">لا يوجد تسميع مسجّل في هذا اليوم.</div>') +
-      (x.notes ? '<div class="hw-sub" style="margin-top:6px">ملاحظات: ' + esc(x.notes) + '</div>' : '') +
-    '</div>'
-  ).join('') || empty('book', 'لا يوجد تسميع', 'لم تُسجَّل حصص لهذا الطالب بعد.');
-
-  const hwCards = hw.map(h =>
-    '<div class="card tight hw-card">' +
-      '<div class="hw-text">' + esc(h.text) + '</div>' +
-      '<div class="hw-meta">أُسند في ' + fmtShort(h.date) + '</div>' +
-      (h.status === 'done' && h.submission
-        ? '<div class="hw-sub">سلّمه في ' + fmtShort(h.submission.date) + ' — ' + esc(gradeText(h.submission)) + (h.submission.note ? ' · ' + esc(h.submission.note) : '') + '</div>'
-        : '<span class="badge">بانتظار تسليم الطالب</span>') +
-    '</div>'
-  ).join('') || empty('check', 'لا يوجد واجب', 'المحفظ لم يُسند واجبًا لهذا الطالب.');
+  const strip = '<div class="daystrip">' +
+    '<button class="daynav" data-act="sp-page" data-step="1" aria-label="أيام أقدم" title="أيام أقدم"' + (p2 >= maxPage ? ' disabled' : '') + '>' + icon('chevL') + '</button>' +
+    '<div class="daystrip-scroll">' + shown.map(d =>
+      '<button class="day-chip" data-act="sp-jump" data-date="' + d + '">' +
+        '<span>' + DAYS[utcDate(d).getUTCDay()] + '</span><b>' + utcDate(d).getUTCDate() + '</b><i>' + fmtHijriShort(d).replace(/ \d{4}.*/, '') + '</i>' +
+      '</button>').join('') + '</div>' +
+    '<button class="daynav" data-act="sp-page" data-step="-1" aria-label="أيام أحدث" title="أيام أحدث"' + (p2 <= 0 ? ' disabled' : '') + '>' + icon('chevR') + '</button>' +
+  '</div>';
 
   const payRows = months.map(m => {
     const p = DB.payments.find(x => x.studentId === s.id && x.month === m);
@@ -1380,18 +1410,13 @@ function viewAdminStudentPage() {
         '</div>' +
       '</div>' +
     '</div>' +
-    todayBlock +
     '<div class="kpis three" style="margin:14px 0">' +
       kpi('حاضر', 'check', present, 'يوم مسجّل') +
       kpi('غائب', 'alert', absent, 'يوم مسجّل', absent ? 'warn' : '') +
       kpi('تسميعات', 'book', recCount, 'في ' + sess.length + ' حصة') +
     '</div>' +
-    '<div class="sec-head"><h3>سجل الحضور</h3><span class="hint">' + atts.length + ' يوم</span></div>' +
-    '<div class="list">' + attRows + '</div>' +
-    '<div class="sec-head"><h3>التسميع</h3><span class="hint">' + sess.length + ' حصة</span></div>' +
-    '<div class="list">' + recCards + '</div>' +
-    '<div class="sec-head"><h3>الواجب</h3><span class="hint">' + hw.length + '</span></div>' +
-    '<div class="list">' + hwCards + '</div>' +
+    strip +
+    '<div class="day-feed">' + shown.map(d => dayCard(s.id, d)).join('') + '</div>' +
     '<div class="sec-head"><h3>المدفوعات</h3><span class="hint">آخر ٣ شهور</span></div>' +
     '<div class="list">' + payRows + '</div>';
 }
@@ -2389,8 +2414,17 @@ document.addEventListener('click', ev => {
     render(); return;
   }
   if (act === 'open-spage') {
-    ui.spId = b.dataset.id; ui.view = 'spage'; ui.delId = null; ui.moveId = null;
+    ui.spId = b.dataset.id; ui.view = 'spage'; ui.delId = null; ui.moveId = null; ui.spPage = 0;
     render(); return;
+  }
+  if (act === 'sp-page') {
+    ui.spPage = Math.max(0, (ui.spPage || 0) + Number(b.dataset.step));
+    render(false); return;
+  }
+  if (act === 'sp-jump') {
+    const el = document.getElementById('d-' + b.dataset.date);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
   }
   if (act === 'ask-logout') { ui.confirmLogout = true; render(false); return; }
   if (act === 'cancel-logout') { ui.confirmLogout = false; render(false); return; }
