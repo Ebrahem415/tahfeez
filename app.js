@@ -38,11 +38,41 @@ const av = (p, cls) => {
 /* ---------- أيام الحضور ---------- */
 const DAY_SETS = [[0, 2, 4], [1, 3, 6], [0, 3], [2, 6]];
 const daysLabel = a => (a && a.length ? a.slice().sort((x, y) => x - y).map(d => DAYS[d]).join('، ') : 'لم تُحدَّد');
-const dayChips = (name, sel) =>
-  '<div class="daychips" data-days="' + name + '">' + DAYS.map((d, i) =>
-    '<button type="button" class="dchip" data-act="day-toggle" data-day="' + i + '" aria-pressed="' + String(((sel || []).indexOf(i)) > -1) + '">' + d + '</button>').join('') + '</div>';
+const daysSummary = a => (a && a.length ? daysLabel(a) + ' · ' + a.length + (a.length === 1 ? ' يوم' : ' أيام') : 'لم تُحدَّد أيام');
+const dayPicker = (name, sel) =>
+  '<div class="daypick" data-days="' + name + '">' +
+    '<div class="daypick-grid">' + DAYS.map((d, i) =>
+      '<button type="button" class="dpick" data-act="day-toggle" data-day="' + i + '" aria-pressed="' + String(((sel || []).indexOf(i)) > -1) + '">' +
+        '<span class="dp-check">' + icon('check') + '</span><b>' + d + '</b>' +
+      '</button>').join('') + '</div>' +
+    '<div class="daypick-foot">' +
+      '<span class="dp-sum" data-sum="' + name + '">' + esc(daysSummary(sel)) + '</span>' +
+      '<span class="dp-acts">' +
+        '<button type="button" class="linkbtn" data-act="day-preset" data-name="' + name + '" data-preset="0,2,4">متبادلة</button>' +
+        '<button type="button" class="linkbtn" data-act="day-preset" data-name="' + name + '" data-preset="all">كل الأيام</button>' +
+        '<button type="button" class="linkbtn" data-act="day-preset" data-name="' + name + '" data-preset="none">مسح</button>' +
+      '</span>' +
+    '</div>' +
+  '</div>';
 const readDays = name =>
   $$('[data-days="' + name + '"] [data-day][aria-pressed="true"]').map(b => Number(b.dataset.day)).sort((a, b) => a - b);
+const syncDaySum = name => {
+  const el = $('[data-sum="' + name + '"]');
+  if (el) el.textContent = daysSummary(readDays(name));
+};
+
+/* ---------- أرقام ولي الأمر ---------- */
+const phoneRow = v =>
+  '<div class="phone-row">' +
+    '<input class="phInput" type="tel" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="' + esc(v || '') + '">' +
+    '<button type="button" class="icon-btn danger" data-act="phone-del" title="حذف الرقم" aria-label="حذف الرقم">' + icon('x') + '</button>' +
+  '</div>';
+const phoneList = (name, list) =>
+  '<div class="phone-list" data-phones="' + name + '">' + (list && list.length ? list : ['']).map(phoneRow).join('') + '</div>' +
+  '<button type="button" class="btn ghost sm phone-add" data-act="phone-add" data-name="' + name + '">' + icon('plus') + 'إضافة رقم آخر</button>';
+const readPhones = name =>
+  $$('[data-phones="' + name + '"] .phInput').map(i => i.value.trim()).filter(Boolean);
+const phonesLabel = list => (list && list.length ? list.join(' · ') : '—');
 
 /* ---------- icons ---------- */
 const I = {
@@ -122,6 +152,7 @@ function seed() {
     code: String(3101 + i),
     guardian: 'والد ' + r[0].split(' ')[0],
     phone: '010' + String(20000000 + i * 137).slice(0, 8),
+    guardianPhones: ['010' + String(20000000 + i * 137).slice(0, 8), '011' + String(30000000 + i * 313).slice(0, 8)],
     studentPhone: '011' + String(10000000 + i * 731).slice(0, 8),
     days: DAY_SETS[i % DAY_SETS.length],
     fee: i % 4 === 0 ? 400 : i % 4 === 2 ? 300 : 350
@@ -228,8 +259,8 @@ function seed() {
   });
 
   const requests = [
-    { id: 'r1', name: 'عبد الرحمن محمود', guardian: 'محمود عبد الرحمن', phone: '01098765432', date: daysAgo(1), note: 'مستوى متوسط، يحفظ جزئين.' },
-    { id: 'r2', name: 'مروان أشرف', guardian: 'أشرف كمال', phone: '01122334466', date: today(), note: 'مبتدئ، يفضّل حصة بعد العصر.' }
+    { id: 'r1', name: 'عبد الرحمن محمود', guardian: 'محمود عبد الرحمن', phone: '01098765432', phones: ['01098765432', '01276543210'], date: daysAgo(1), note: 'مستوى متوسط، يحفظ جزئين.' },
+    { id: 'r2', name: 'مروان أشرف', guardian: 'أشرف كمال', phone: '01122334466', phones: ['01122334466'], date: today(), note: 'مبتدئ، يفضّل حصة بعد العصر.' }
   ];
 
   const admins = [{ id: 'a1', name: 'مدير المركز', phone: '01000000000', code: '1000' }];
@@ -256,6 +287,10 @@ function load() {
     if (s.studentPhone == null) s.studentPhone = '';
     if (s.guardian == null) s.guardian = 'ولي الأمر';
     if (s.fee == null) s.fee = 350;
+    if (!Array.isArray(s.guardianPhones)) s.guardianPhones = s.phone ? [s.phone] : [];
+  });
+  (DB.requests || []).forEach(r => {
+    if (!Array.isArray(r.phones)) r.phones = r.phone ? [r.phone] : [];
   });
   DB.homework.forEach(h => { if (!h.status) h.status = 'open'; });
   save();
@@ -424,6 +459,8 @@ const kpi = (label, ic, value, hint, cls = '') =>
 const empty = (ic, title, sub) =>
   '<div class="empty"><div class="ic">' + icon(ic) + '</div><b>' + title + '</b><span>' + sub + '</span></div>';
 
+const dlRow = (k, v) => '<div class="dl-row"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>';
+
 const attBadge = st => st === 'present' ? '<span class="badge ok">حاضر</span>'
   : st === 'absent' ? '<span class="badge miss">غائب</span>'
   : '<span class="badge">لم يُسجَّل</span>';
@@ -501,11 +538,9 @@ function viewAdminStudents() {
       '<h3>إضافة طالب جديد</h3>' +
       '<label class="field"><span>اسم الطالب</span><input id="nsName" type="text" placeholder="الاسم الكامل"></label>' +
       '<label class="field"><span>المحفظ</span><select id="nsTeacher">' + teacherOptions(null) + '</select></label>' +
-      '<div class="field-row">' +
-        '<label class="field"><span>هاتف الطالب</span><input id="nsStudentPhone" type="text" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr"></label>' +
-        '<label class="field"><span>هاتف ولي الأمر</span><input id="nsPhone" type="text" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr"></label>' +
-      '</div>' +
-      '<div class="field"><span>أيام الحضور</span>' + dayChips('new', [0, 2, 4]) + '</div>' +
+      '<label class="field"><span>هاتف الطالب</span><input id="nsStudentPhone" type="text" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr"></label>' +
+      '<div class="field"><span>أرقام ولي الأمر</span>' + phoneList('new', ['']) + '</div>' +
+      '<div class="field"><span>أيام الحضور</span>' + dayPicker('new', [0, 2, 4]) + '</div>' +
       '<div class="form-actions">' +
         '<button class="btn primary" data-act="add-student">إضافة الطالب</button>' +
         '<button class="btn ghost" data-act="toggle-add">إلغاء</button>' +
@@ -622,6 +657,7 @@ function viewAdminStudentPage() {
         '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
         '<div class="meta">' + esc(t ? t.name : '—') + '</div>' +
         '<div class="meta" style="margin-top:3px">أيام الحضور: ' + esc(daysLabel(s.days)) + '</div>' +
+        '<div class="meta" style="margin-top:3px">ولي الأمر: ' + esc(s.guardian || '—') + ' · ' + esc(phonesLabel(s.guardianPhones)) + '</div>' +
         '<div class="meta" style="margin-top:3px">كود الدخول ' + esc(s.code) + (s.studentPhone ? ' · ' + esc(s.studentPhone) : '') + '</div></div>' +
         '<div class="trail">' +
           (canEdit ? '<button class="icon-btn" data-act="edit-person" data-role="student" data-id="' + s.id + '" title="تعديل بيانات الطالب" aria-label="تعديل بيانات الطالب">' + icon('gear') + '</button>' : '') +
@@ -731,20 +767,27 @@ function viewAdminAdmins() {
 /* ---------- admin: requests ---------- */
 function viewAdminRequests() {
   const qr = norm(qOf('requests'));
-  const rows = DB.requests.filter(r => hits(qr, r.name, r.guardian, r.phone)).map(r =>
+  const rows = DB.requests.filter(r => hits(qr, r.name, r.guardian, r.phone, (r.phones || []).join(' '))).map(r =>
     '<div class="card">' +
       '<div class="row flat" style="padding:0;border:none;background:none">' +
         av(r) +
         '<div class="main"><div class="title">' + esc(r.name) + '</div>' +
-        '<div class="meta">ولي الأمر: ' + esc(r.guardian) + ' · ' + esc(r.phone) + '</div></div>' +
+        '<div class="meta">طلب انضمام جديد</div></div>' +
         '<div class="trail"><span class="badge info">' + fmtShort(r.date) + '</span></div>' +
       '</div>' +
-      (r.note ? '<p style="font-size:12.5px;color:var(--muted);margin-top:10px">' + esc(r.note) + '</p>' : '') +
+      '<div class="dl">' +
+        dlRow('اسم الطالب', r.name) +
+        dlRow('ولي الأمر', r.guardian) +
+        dlRow('أرقام ولي الأمر', phonesLabel(r.phones)) +
+        dlRow('تاريخ الطلب', fmtHijri(r.date) + ' · ' + fmtLong(r.date)) +
+        dlRow('ملاحظة ولي الأمر', r.note || 'لا يوجد') +
+        dlRow('الحالة', 'بانتظار المراجعة') +
+      '</div>' +
       '<div class="row-panel" style="margin-top:12px">' +
         '<span class="lbl">يُسجَّل عند</span>' +
         '<select id="rq' + r.id + '">' + teacherOptions(null) + '</select>' +
-        '<span class="lbl">أيام الحضور</span>' +
-        dayChips('rq-' + r.id, [0, 2, 4]) +
+        '<span class="lbl">أيام الحضور (تحددها الإدارة)</span>' +
+        dayPicker('rq-' + r.id, [0, 2, 4]) +
       '</div>' +
       '<div style="display:flex;gap:8px;margin-top:12px">' +
         '<button class="btn primary sm" data-act="accept-req" data-id="' + r.id + '">قبول الطالب</button>' +
@@ -1059,7 +1102,19 @@ function viewAdminReports() {
   const sub = '<div class="chips" style="margin-bottom:14px">' + tabs.map(t =>
     '<button class="chip" data-act="rep-tab" data-tab="' + t[0] + '" aria-pressed="' + (ui.repTab === t[0]) + '">' + t[1] + '</button>'
   ).join('') + '</div>';
-  return '<div class="page-head"><h2>التقارير</h2><p>قسم ثانوي للإدارة: الحضور والتسميع، والمدفوعات</p></div>' + sub +
+  const m = ui.month || monthKey(today());
+  const pdfBar = '<div class="pdf-bar">' +
+    [['pay', 'تقرير المدفوعات', 'شهر ' + monthLabel(m), 'card'],
+     ['att', 'تقرير الحضور', 'شهر ' + monthLabel(m), 'clipboard'],
+     ['all', 'التقرير الشامل', 'كل بيانات الشهر', 'chart']].map(x =>
+      '<div class="pdf-card">' +
+        '<span class="pdf-ic">' + icon(x[3]) + '</span>' +
+        '<div class="pdf-t"><b>' + x[1] + '</b><span>' + x[2] + '</span></div>' +
+        '<button class="btn primary sm" data-act="pdf" data-kind="' + x[0] + '">تحميل PDF</button>' +
+      '</div>').join('') +
+  '</div>' +
+  '<p class="hint" style="margin:-8px 2px 14px">كل تقرير يفتح نافذة الطباعة، اختر منها «حفظ كـ PDF».</p>';
+  return '<div class="page-head"><h2>التقارير</h2><p>تقارير جاهزة للطباعة وللإدارة، وتفاصيل اليوم والشهر</p></div>' + pdfBar + sub +
     (ui.repTab === 'payments' ? viewAdminPayments() : viewAdminDaily());
 }
 
@@ -1300,15 +1355,13 @@ function renderSheet() {
       '</div>' +
       (role === 'student'
         ? '<label class="field"><span>المحفظ</span><select id="shTeacher">' + teacherOptions(rec.teacherId) + '</select></label>' +
-          '<div class="field-row">' +
-            '<label class="field"><span>ولي الأمر</span><input id="shGuardian" value="' + esc(rec.guardian || '') + '"></label>' +
-            '<label class="field"><span>هاتف ولي الأمر</span><input id="shGPhone" value="' + esc(rec.phone || '') + '" dir="ltr" inputmode="tel"></label>' +
-          '</div>' +
+          '<label class="field"><span>ولي الأمر</span><input id="shGuardian" value="' + esc(rec.guardian || '') + '"></label>' +
+          '<div class="field"><span>أرقام ولي الأمر</span>' + phoneList('editg', rec.guardianPhones || []) + '</div>' +
           '<div class="field-row">' +
             '<label class="field"><span>الجزء</span><input id="shJuz" type="number" min="1" max="30" value="' + (rec.juz || 1) + '" dir="ltr"></label>' +
             '<label class="field"><span>الاشتراك الشهري (ج.م)</span><input id="shFee" type="number" min="0" value="' + (rec.fee || 0) + '" dir="ltr"></label>' +
           '</div>' +
-          '<div class="field"><span>أيام الحضور</span>' + dayChips('edit', rec.days) + '<div class="hint">أيام الحضور يحددها المركز.</div></div>'
+          '<div class="field"><span>أيام الحضور</span>' + dayPicker('edit', rec.days) + '<div class="hint">أيام الحضور يحددها المركز.</div></div>'
         : '');
     foot = '<button class="btn primary wide" data-act="sheet-save">حفظ التعديلات</button>';
   }
@@ -1378,10 +1431,8 @@ function renderSheet() {
     title = 'تعديل الطلب';
     body =
       '<label class="field"><span>اسم الطالب</span><input id="shName" value="' + esc(r.name) + '"></label>' +
-      '<div class="field-row">' +
-        '<label class="field"><span>ولي الأمر</span><input id="shGuardian" value="' + esc(r.guardian) + '"></label>' +
-        '<label class="field"><span>الهاتف</span><input id="shPhone" value="' + esc(r.phone) + '" dir="ltr" inputmode="tel"></label>' +
-      '</div>' +
+      '<label class="field"><span>ولي الأمر</span><input id="shGuardian" value="' + esc(r.guardian) + '"></label>' +
+      '<div class="field"><span>أرقام ولي الأمر</span>' + phoneList('req', r.phones || []) + '</div>' +
       '<label class="field"><span>ملاحظة</span><textarea id="shNote">' + esc(r.note || '') + '</textarea></label>' +
       '<div class="hint">أيام الحضور تُحدَّد عند القبول من صفحة الطلبات.</div>';
     foot = '<button class="btn primary wide" data-act="sheet-save">حفظ الطلب</button>' +
@@ -1406,6 +1457,145 @@ function renderSheet() {
       '<div class="sheet-foot">' + foot + '</div>' +
     '</div>';
 }
+
+
+/* ---------- تقارير PDF ---------- */
+const docStats = items => '<div class="doc-stats">' + items.map(i =>
+  '<div class="dstat"><span>' + esc(i[0]) + '</span><b>' + esc(i[1]) + '</b></div>').join('') + '</div>';
+
+const docTable = (head, rows, cls) =>
+  '<table class="doc-table ' + (cls || '') + '"><thead><tr>' +
+  head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+  rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') +
+  '</tbody></table>';
+
+const docSection = (title, body, hint) =>
+  '<section class="doc-sec"><div class="doc-sec-head"><h2>' + esc(title) + '</h2>' +
+  (hint ? '<span>' + esc(hint) + '</span>' : '') + '</div>' + body + '</section>';
+
+function docShell(title, period, body) {
+  const c = DB.center || {};
+  return '<div class="doc">' +
+    '<header class="doc-head">' +
+      '<div class="doc-brand">' +
+        (c.photo ? '<img class="doc-logo" src="' + c.photo + '" alt="">' : '<span class="doc-logo">' + icon('book') + '</span>') +
+        '<div class="doc-brand-t"><b>' + esc(c.name) + '</b><span>' + esc(c.phone || '') + '</span></div>' +
+      '</div>' +
+      '<div class="doc-meta">' +
+        '<h1>' + esc(title) + '</h1>' +
+        '<span class="doc-period">' + esc(period) + '</span>' +
+        '<span>صدر في ' + fmtHijri(today()) + ' · ' + fmtLong(today()) + '</span>' +
+      '</div>' +
+    '</header>' +
+    body +
+    '<footer class="doc-foot"><span>' + esc(c.name) + '</span><span>تقرير صادر من نظام المركز — ' + fmtLong(today()) + '</span></footer>' +
+  '</div>';
+}
+
+function pdfStudentRows(month, mode) {
+  const list = DB.students.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  return list.map((s, i) => {
+    const t = teacherOf(s.teacherId);
+    if (mode === 'pay') {
+      const p = paymentFor(s.id, month);
+      return [String(i + 1), esc(s.name), esc(t ? t.name : '—'), (s.fee || 0) + ' ج.م',
+        p ? p.amount + ' ج.م' : '—', p ? fmtShort(p.date) : '—',
+        p ? '<span class="dok">مدفوع</span>' : '<span class="dno">لم يُدفع</span>'];
+    }
+    const mine = DB.attendance.filter(a => a.studentId === s.id && a.date.slice(0, 7) === month);
+    const pr = mine.filter(a => a.status === 'present').length;
+    const ab = mine.filter(a => a.status === 'absent').length;
+    const pct = (pr + ab) ? Math.round(pr * 100 / (pr + ab)) : 0;
+    return [String(i + 1), esc(s.name), esc(t ? t.name : '—'), String(pr), String(ab), String(pr + ab), pct + '%'];
+  });
+}
+
+function pdfPayBody(month) {
+  const list = DB.students;
+  const paid = list.filter(s => paymentFor(s.id, month));
+  const total = paid.reduce((n, s) => n + (paymentFor(s.id, month).amount || 0), 0);
+  const expected = list.reduce((n, s) => n + (s.fee || 0), 0);
+  return docSection('ملخص الشهر', docStats([
+    ['عدد الطلاب', String(list.length)],
+    ['دفعوا', String(paid.length)],
+    ['لم يدفعوا', String(list.length - paid.length)],
+    ['إجمالي المحصّل', total + ' ج.م'],
+    ['المتوقع للشهر', expected + ' ج.م']
+  ]), 'شهر ' + monthLabel(month)) +
+  docSection('تفصيل المدفوعات', docTable(
+    ['#', 'الطالب', 'المحفظ', 'الاشتراك', 'المدفوع', 'تاريخ الدفع', 'الحالة'],
+    pdfStudentRows(month, 'pay')));
+}
+
+function pdfAttBody(month) {
+  const days = DB.attendance.filter(a => a.date.slice(0, 7) === month);
+  const pr = days.filter(a => a.status === 'present').length;
+  const ab = days.filter(a => a.status === 'absent').length;
+  const teacherRows = DB.teachers.map(t => {
+    const st = studentsOf(t.id);
+    const mine = days.filter(a => st.some(s => s.id === a.studentId));
+    const p = mine.filter(a => a.status === 'present').length;
+    const b = mine.filter(a => a.status === 'absent').length;
+    return [esc(t.name), String(st.length), String(p), String(b), (p + b) ? Math.round(p * 100 / (p + b)) + '%' : '—'];
+  });
+  return docSection('ملخص الحضور', docStats([
+    ['أيام مسجّلة', String(new Set(days.map(a => a.date)).size)],
+    ['حضور', String(pr)],
+    ['غياب', String(ab)],
+    ['عدد الطلاب', String(DB.students.length)],
+    ['عدد المحفظين', String(DB.teachers.length)]
+  ]), 'شهر ' + monthLabel(month)) +
+  docSection('ملخص المحفظين', docTable(['المحفظ', 'الطلاب', 'حضور', 'غياب', 'نسبة الحضور'], teacherRows)) +
+  docSection('تفصيل الطلاب', docTable(['#', 'الطالب', 'المحفظ', 'حضور', 'غياب', 'أيام مسجّلة', 'نسبة الحضور'], pdfStudentRows(month, 'att')));
+}
+
+function pdfAllBody(month) {
+  const list = DB.students;
+  const paid = list.filter(s => paymentFor(s.id, month));
+  const total = paid.reduce((n, s) => n + (paymentFor(s.id, month).amount || 0), 0);
+  const days = DB.attendance.filter(a => a.date.slice(0, 7) === month);
+  const pr = days.filter(a => a.status === 'present').length;
+  const ab = days.filter(a => a.status === 'absent').length;
+  const prog = list.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar')).map((s, i) => {
+    const last = lastSession(s.id);
+    return [String(i + 1), esc(s.name), esc(teacherOf(s.teacherId).name),
+      esc(SURAH_NAME(s.surahId) + ' ' + s.ayah), String(s.juz),
+      String(sessionsOf(s.id).reduce((n, x) => n + x.recitations.length, 0)),
+      last ? fmtShort(last.date) : '—'];
+  });
+  return docSection('بيانات المركز', docStats([
+    ['الطلاب', String(list.length)],
+    ['المحفظون', String(DB.teachers.length)],
+    ['الإداريون', String(DB.admins.length)],
+    ['الطلبات الجديدة', String(DB.requests.length)],
+    ['حضور الشهر', String(pr)],
+    ['غياب الشهر', String(ab)],
+    ['المحصّل', total + ' ج.م'],
+    ['المتوقع', list.reduce((n, s) => n + (s.fee || 0), 0) + ' ج.م']
+  ]), 'شهر ' + monthLabel(month)) +
+  docSection('المدفوعات', docTable(['#', 'الطالب', 'المحفظ', 'الاشتراك', 'المدفوع', 'تاريخ الدفع', 'الحالة'], pdfStudentRows(month, 'pay'))) +
+  docSection('الحضور', docTable(['#', 'الطالب', 'المحفظ', 'حضور', 'غياب', 'أيام مسجّلة', 'نسبة الحضور'], pdfStudentRows(month, 'att'))) +
+  docSection('تقدّم الطلاب', docTable(['#', 'الطالب', 'المحفظ', 'الموضع الحالي', 'الجزء', 'تسميعات', 'آخر حصة'], prog)) +
+  docSection('المحفظون', docTable(['المحفظ', 'الهاتف', 'كود الدخول', 'عدد الطلاب'],
+    DB.teachers.map(t => [esc(t.name), esc(t.phone || '—'), esc(t.code), String(studentsOf(t.id).length)])));
+}
+
+function printReport(kind) {
+  const month = ui.month || monthKey(today());
+  const box = $('#printDoc');
+  if (!box) return;
+  if (kind === 'pay') box.innerHTML = docShell('تقرير المدفوعات', 'شهر ' + monthLabel(month), pdfPayBody(month));
+  else if (kind === 'att') box.innerHTML = docShell('تقرير الحضور', 'شهر ' + monthLabel(month), pdfAttBody(month));
+  else box.innerHTML = docShell('التقرير الشامل', 'شهر ' + monthLabel(month), pdfAllBody(month));
+  document.body.classList.add('printing');
+  toast('اختر «حفظ كـ PDF» من نافذة الطباعة');
+  setTimeout(() => { try { window.print(); } catch (e) {} }, 150);
+}
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('printing');
+  const box = $('#printDoc');
+  if (box) box.innerHTML = '';
+});
 
 /* ---------- render ---------- */
 function render(scroll = true) {
@@ -1636,7 +1826,7 @@ document.addEventListener('click', ev => {
   if (act === 'add-student') {
     const name = $('#nsName').value.trim();
     const tid = $('#nsTeacher').value;
-    const phone = $('#nsPhone').value.trim();
+    const gphones = readPhones('new');
     const studentPhone = $('#nsStudentPhone') ? $('#nsStudentPhone').value.trim() : '';
     const days = readDays('new');
     if (name.length < 3) { toast('اكتب اسم الطالب'); return; }
@@ -1645,7 +1835,7 @@ document.addEventListener('click', ev => {
     const code = nextCode('student');
     DB.students.push({
       id, name, teacherId: tid, juz: 1, surahId: 1, ayah: 1, code,
-      guardian: 'ولي الأمر', phone, studentPhone, days
+      guardian: 'ولي الأمر', phone: gphones[0] || '', guardianPhones: gphones, studentPhone, days
     });
     save(); ui.addOpen = false; render(false);
     toast('تمت إضافة ' + name + ' — كود الدخول ' + code);
@@ -1664,7 +1854,7 @@ document.addEventListener('click', ev => {
     const code = nextCode('student');
     DB.students.push({
       id, name: r.name, teacherId: t.id, juz: 1, surahId: 1, ayah: 1, code,
-      guardian: r.guardian, phone: r.phone, studentPhone: '', days
+      guardian: r.guardian, phone: r.phone, guardianPhones: (r.phones || []).slice(), studentPhone: '', days
     });
     DB.requests = DB.requests.filter(x => x.id !== r.id);
     save(); render(false);
@@ -1856,6 +2046,33 @@ document.addEventListener('click', ev => {
   if (act === 'day-toggle') {
     const on = b.getAttribute('aria-pressed') === 'true';
     b.setAttribute('aria-pressed', String(!on));
+    const box = b.closest('[data-days]');
+    if (box) syncDaySum(box.dataset.days);
+    return;
+  }
+  if (act === 'day-preset') {
+    const box = $('[data-days="' + b.dataset.name + '"]');
+    if (!box) return;
+    const preset = b.dataset.preset;
+    const set = preset === 'all' ? [0, 1, 2, 3, 4, 5, 6] : preset === 'none' ? [] : preset.split(',').map(Number);
+    $$('[data-day]', box).forEach(x => x.setAttribute('aria-pressed', String(set.indexOf(Number(x.dataset.day)) > -1)));
+    syncDaySum(b.dataset.name);
+    return;
+  }
+  if (act === 'phone-add') {
+    const list = $('[data-phones="' + b.dataset.name + '"]');
+    if (!list) return;
+    list.insertAdjacentHTML('beforeend', phoneRow(''));
+    const inputs = $$('.phInput', list);
+    if (inputs.length) inputs[inputs.length - 1].focus();
+    return;
+  }
+  if (act === 'phone-del') {
+    const row = b.closest('.phone-row');
+    const list = row ? row.parentElement : null;
+    if (!row || !list) return;
+    if ($$('.phone-row', list).length > 1) row.remove();
+    else { const i = row.querySelector('.phInput'); if (i) i.value = ''; }
     return;
   }
   if (act === 'edit-person') { openSheet({ kind: 'person', role: b.dataset.role, id: b.dataset.id }); return; }
@@ -1920,7 +2137,8 @@ document.addEventListener('click', ev => {
         rec.days = days;
         rec.studentPhone = ($('#shPhone').value || '').trim();
         rec.guardian = ($('#shGuardian').value || '').trim() || 'ولي الأمر';
-        rec.phone = ($('#shGPhone').value || '').trim();
+        rec.guardianPhones = readPhones('editg');
+        rec.phone = rec.guardianPhones[0] || '';
         rec.teacherId = $('#shTeacher').value || rec.teacherId;
         rec.juz = Math.min(30, Math.max(1, Number($('#shJuz').value) || 1));
         rec.fee = Math.max(0, Number($('#shFee').value) || 0);
@@ -1994,7 +2212,8 @@ document.addEventListener('click', ev => {
       if (nm.length < 3) { toast('اكتب اسم الطالب'); return; }
       r.name = nm;
       r.guardian = ($('#shGuardian').value || '').trim() || 'ولي الأمر';
-      r.phone = ($('#shPhone').value || '').trim();
+      r.phones = readPhones('req');
+      r.phone = r.phones[0] || '';
       r.note = ($('#shNote').value || '').trim();
       save(); closeSheet(); render(false);
       toast('تم حفظ الطلب');
@@ -2002,6 +2221,7 @@ document.addEventListener('click', ev => {
     }
     return;
   }
+  if (act === 'pdf') { printReport(b.dataset.kind); return; }
   if (act === 'q-clear') { setQ(b.dataset.q, ''); render(false); return; }
   if (act === 'menu-toggle') { ui.menuOpen = !ui.menuOpen; renderMenu(); return; }
   if (act === 'menu-close') { ui.menuOpen = false; renderMenu(); return; }
@@ -2149,7 +2369,7 @@ if (joinForm) joinForm.addEventListener('submit', ev => {
   if (name.length < 3) { err.textContent = 'اكتب اسم الطالب كاملًا.'; err.hidden = false; return; }
   if (!/^0\d{9,11}$/.test(phone)) { err.textContent = 'اكتب رقم هاتف صحيح لولي الأمر.'; err.hidden = false; return; }
   err.hidden = true;
-  DB.requests.push({ id: 'r' + Date.now().toString(36), name, guardian: guardian || 'ولي الأمر', phone, date: today(), note });
+  DB.requests.push({ id: 'r' + Date.now().toString(36), name, guardian: guardian || 'ولي الأمر', phone, phones: [phone], date: today(), note });
   save();
   joinForm.reset();
   joinForm.hidden = true;
