@@ -2578,6 +2578,25 @@ function viewAccountSimple() {
       : '<div class="card"><button class="btn ghost wide" data-act="ask-logout">' + icon('logout') + 'خروج من الحساب</button></div>');
 }
 
+function showConfirmReset(id, name) {
+  let box = $('#secretModal');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'secretModal';
+    box.className = 'modal-wrap';
+    document.body.appendChild(box);
+  }
+  box.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true" aria-label="إعادة تعيين كلمة السر">' +
+    '<h3>إعادة تعيين كلمة السر</h3>' +
+    '<p class="hint">' + esc(name) + ' — هيتعمل كلمة سر مؤقتة، والقديمة هتبقى مش شغالة. هتظهر لك مرة واحدة بس، فخدها وسلّمها له على طول.</p>' +
+    '<div class="form-actions">' +
+      '<button class="btn primary" data-act="confirm-reset-pw" data-id="' + esc(id) + '" data-name="' + esc(name) + '">نعم، اعمل كلمة سر مؤقتة</button>' +
+      '<button class="btn ghost" data-act="cancel-reset-pw">إلغاء</button>' +
+    '</div>' +
+  '</div>';
+  box.hidden = false;
+}
+
 function showSecret(title, name, secret) {
   let box = $('#secretModal');
   if (!box) {
@@ -2747,13 +2766,21 @@ document.addEventListener('click', ev => {
   }
   if (act === 'reset-pw') {
     if (!(USE_CLOUD && window.TFCloud)) { toast('إعادة التعيين متاحة على النسخة السحابية'); return; }
-    const who = b.dataset.name || 'الحساب';
-    if (!confirm('تعمل كلمة سر مؤقتة لـ ' + who + '؟ كلمة السر القديمة هتبقى مش شغالة.')) return;
-    b.disabled = true;
-    TFCloud.adminResetPassword(b.dataset.id).then(tmp => {
-      b.disabled = false;
+    showConfirmReset(b.dataset.id, b.dataset.name || 'الحساب');
+    return;
+  }
+  if (act === 'confirm-reset-pw') {
+    const rid = b.dataset.id, who = b.dataset.name || 'الحساب';
+    const box = $('#secretModal');
+    if (box) box.innerHTML = '<div class="modal-card"><p class="hint" style="text-align:center">جاري التنفيذ…</p></div>';
+    TFCloud.adminResetPassword(rid).then(tmp => {
       showSecret('كلمة سر مؤقتة', who, tmp);
-    }).catch(e => { b.disabled = false; toast((e && e.message) || 'تعذّر إعادة التعيين'); });
+    }).catch(e => { if (box) { box.hidden = true; box.innerHTML = ''; } toast((e && e.message) || 'تعذّر إعادة التعيين'); });
+    return;
+  }
+  if (act === 'cancel-reset-pw') {
+    const box = $('#secretModal');
+    if (box) { box.hidden = true; box.innerHTML = ''; }
     return;
   }
   if (act === 'secret-copy') {
