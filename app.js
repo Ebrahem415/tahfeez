@@ -485,7 +485,7 @@ function renderMenu() {
   if (btn) {
     btn.hidden = !hasMenu;
     btn.setAttribute('aria-expanded', String(open));
-    btn.classList.toggle('on', open || (hasMenu && items.some(it => it.key === ui.view) ) || (hasMenu && ui.view === 'spage'));
+    btn.classList.toggle('on', open || (hasMenu && items.some(it => it.key === ui.view) ) || (hasMenu && (ui.view === 'spage' || ui.view === 'ppage')));
   }
   if (!box) return;
   if (!open) { box.hidden = true; box.innerHTML = ''; return; }
@@ -1148,7 +1148,7 @@ function viewAdminParents() {
     const chips = kids.slice(0, 8).map(s => '<button type="button" class="badge" data-act="open-student" data-id="' + s.id + '" title="فتح صفحة الطالب">' + esc(s.name) + '</button>').join(' ') +
       (kids.length > 8 ? ' <span class="badge">+' + (kids.length - 8) + ' كمان</span>' : '');
     return '<div class="card">' +
-      '<div class="row flat" style="padding:0;border:none;background:none">' +
+      '<div class="row-top tappable" data-act="open-ppage" data-id="' + p.id + '">' +
         av(p) +
         '<div class="main"><div class="title">' + esc(p.name) + '</div>' +
         '<div class="meta">' + esc(phonesLabel(personPhones(p, 'parent'))) + ' · ' +
@@ -1171,6 +1171,57 @@ function viewAdminParents() {
     '<div class="list">' + (cards || (q
       ? empty('search', 'لا يوجد ولي أمر بهذا البحث', 'جرّب اسمًا آخر أو امسح البحث.')
       : empty('users', 'لا يوجد أولياء أمور بعد', 'حساب ولي الأمر بيتعمل من صفحة الطالب أو من قبول طلب تسجيل.'))) + '</div>';
+}
+
+/* ---------- admin: parent record page ---------- */
+function viewParentPage() {
+  const p = (DB.parents || []).find(x => x.id === ui.ppId);
+  const canEdit = eff().role === 'admin';
+  if (!p) return viewAdminParents();
+  const kids = kidsOfParent(p);
+  const kidIds = kids.map(k => k.id);
+  const att = DB.attendance.filter(a => kidIds.indexOf(a.studentId) >= 0);
+  const present = att.filter(a => a.status === 'present').length;
+  const recCount = DB.sessions.filter(x => kidIds.indexOf(x.studentId) >= 0)
+    .reduce((n, x) => n + (x.recitations || []).length, 0);
+
+  const kidRows = kids.map(k => {
+    const t = teacherOf(k.teacherId);
+    const ses = sessionsOf(k.id);
+    const last = ses.length ? ses[0] : null;
+    const lg = last && last.recitations.length
+      ? last.recitations.map(r => r.text + ' — ' + gradeText(r)).join('، ') : '';
+    return '<div class="row"><div class="row-top tappable" data-act="open-spage" data-id="' + k.id + '">' +
+      av(k) +
+      '<div class="main"><div class="title">' + esc(k.name) + '</div>' +
+      '<div class="meta">' + esc(t ? t.name : '—') + ' · كود ' + esc(k.code || '—') + ' · ' + esc(daysLabel(k.days)) + '</div>' +
+      (lg ? '<div class="meta" style="margin-top:3px">آخر تسميع: ' + esc(lg) + '</div>' : '') +
+      '</div>' +
+      '<div class="trail"><button class="act" data-act="open-spage" data-id="' + k.id + '" title="فتح صفحة الطالب">' + icon('chevL') + '<span>فتح</span></button></div>' +
+    '</div></div>';
+  }).join('');
+
+  return '<button class="btn ghost sm" data-act="tab" data-view="parents" style="margin-bottom:12px">' + icon('chevR') + 'رجوع لأولياء الأمور</button>' +
+    '<div class="card">' +
+      '<div class="row flat" style="padding:0;border:none;background:none">' +
+        av(p) +
+        '<div class="main"><div class="title">' + esc(p.name) + '</div>' +
+        '<div class="meta">' + esc(phonesLabel(personPhones(p, 'parent'))) + '</div>' +
+        '<div class="meta" style="margin-top:3px">' + (p.hasLogin ? 'كود الدخول ' + esc(p.code) : 'مفيش حساب دخول') +
+          ' · ' + (kids.length === 1 ? 'طالب واحد' : kids.length + ' طلاب') + '</div></div>' +
+        '<div class="trail acts">' +
+          (canEdit ? '<button class="act" data-act="edit-person" data-role="parent" data-id="' + p.id + '" title="تعديل بيانات ولي الأمر">' + icon('gear') + '<span>تعديل</span></button>' : '') +
+          (canEdit && p.hasLogin ? '<button class="act" data-act="reset-pw" data-id="' + p.profileId + '" data-name="' + esc(p.name) + '" title="إعادة تعيين كلمة السر">' + icon('key') + '<span>كلمة السر</span></button>' : '') +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="kpis three" style="margin:14px 0">' +
+      kpi('الطلاب', 'users', kids.length, 'مربوطين بولي الأمر') +
+      kpi('حضور', 'check', present, 'يوم مسجّل') +
+      kpi('تسميعات', 'book', recCount, 'لكل الطلاب') +
+    '</div>' +
+    '<div class="sec-head"><h3>الطلاب</h3><span class="hint">اضغط على الطالب لفتح صفحته</span></div>' +
+    '<div class="list">' + (kidRows || empty('users', 'مش مربوط بأي طالب', 'اربط ولي الأمر بطالب من صفحة الطالب.')) + '</div>';
 }
 
 /* ---------- admin: admins ---------- */
@@ -2489,7 +2540,15 @@ function pdfStudentBody(sid, from, to) {
       a && a.status === 'absent' ? '<span class="dno">غائب</span>' : a ? '<span class="dok">حاضر</span>' : '—',
       esc(recText), esc(x.notes || '—')];
   });
-  const grades = ['ممتاز', 'جيد جدًا', 'جيد', 'ضعيف'].map(g => [g, String(st.recs.filter(r => gradeText(r) === g).length)]);
+  const GRADE_ORDER = ['ممتاز', 'جيد جدًا', 'جيد', 'ضعيف'];
+  const recLines = st.ses.slice().sort((a, b) => b.date.localeCompare(a.date)).reduce((arr, x) => {
+    (x.recitations || []).forEach(r => arr.push({ date: x.date, text: r.text || '—', grade: gradeText(r), mistakes: r.mistakes || 0 }));
+    return arr;
+  }, []);
+  const gradeRank = g => { const i = GRADE_ORDER.indexOf(g); return i < 0 ? GRADE_ORDER.length : i; };
+  const recSorted = recLines.slice().sort((a, b) => (gradeRank(a.grade) - gradeRank(b.grade)) || b.date.localeCompare(a.date));
+  const gradeSummary = GRADE_ORDER.map(g => [g, recLines.filter(r => r.grade === g).length])
+    .filter(x => x[1] > 0).map(x => x[0] + ': ' + x[1]).join(' · ');
   const months = recentMonths(3);
   const payRows = months.map(m => [monthLabel(m), (s.fee || 0) + ' ج.م', paidFor(s.id, m) + ' ج.م', dueFor(s.id, m) + ' ج.م',
     dueFor(s.id, m) <= 0 ? '<span class="dok">مكتمل</span>' : '<span class="dno">متبقي</span>']);
@@ -2504,7 +2563,10 @@ function pdfStudentBody(sid, from, to) {
       ['تسميعات', String(st.recs.length)],
       ['واجبات مفتوحة', String(st.openHw)]
     ]), 'من ' + fmtShort(from) + ' إلى ' + fmtShort(to)) +
-    docSection('توزيع التقديرات', docTable(['التقدير', 'العدد'], grades)) +
+    docSection('التسميع والتقديرات', recSorted.length
+      ? docTable(['التقدير', 'ما سمعه الطالب', 'الغلطات', 'التاريخ'],
+          recSorted.map(r => [esc(r.grade), esc(r.text), String(r.mistakes), fmtShort(r.date)]))
+      : '<p class="log-empty">لا يوجد تسميع مسجّل في هذه الفترة.</p>', gradeSummary) +
     docSection('المدفوعات', docTable(['الشهر', 'الاشتراك', 'المدفوع', 'المتبقي', 'الحالة'], payRows)) +
     docSection('يوم بيوم', dayRows.length ? docTable(['التاريخ الهجري', 'اليوم', 'التاريخ الميلادي', 'الحضور', 'التسميع', 'ملاحظات'], dayRows)
       : '<p class="log-empty">لا توجد حصص مسجّلة في هذه الفترة.</p>');
@@ -3047,7 +3109,7 @@ function render(scroll = true) {
   if (!session) return;
   const e = eff();
   const nav = NAV[e.role];
-  const subViews = e.role === 'admin' ? ['spage', 'students', 'teachers', 'parents', 'admins', 'settings', 'audit', 'money']
+  const subViews = e.role === 'admin' ? ['spage', 'ppage', 'students', 'teachers', 'parents', 'admins', 'settings', 'audit', 'money']
     : e.role === 'teacher' ? ['spage', 'students', 'settings'] : [];
   if (!nav.some(n => n.key === ui.view) && subViews.indexOf(ui.view) < 0) ui.view = nav[0].key;
   if (e.role === 'admin' && ui.view === 'audit') ensureAudit();
@@ -3077,6 +3139,7 @@ function render(scroll = true) {
       : ui.view === 'students' ? viewAdminStudents()
       : ui.view === 'teachers' ? viewAdminTeachers()
       : ui.view === 'parents' ? viewAdminParents()
+      : ui.view === 'ppage' ? viewParentPage()
       : ui.view === 'admins' ? viewAdminAdmins()
       : ui.view === 'requests' ? viewAdminRequests()
       : ui.view === 'reports' ? viewAdminReports()
@@ -3941,12 +4004,16 @@ document.addEventListener('click', ev => {
   if (act === 'menu-toggle') { ui.menuOpen = !ui.menuOpen; renderMenu(); return; }
   if (act === 'menu-close') { ui.menuOpen = false; renderMenu(); return; }
   if (act === 'menu-go') {
-    ui.view = b.dataset.view; ui.menuOpen = false; ui.spId = null; ui.search = '';
+    ui.view = b.dataset.view; ui.menuOpen = false; ui.spId = null; ui.ppId = null; ui.search = '';
     ui.delId = null; ui.moveId = null; ui.addOpen = false; ui.confirmLogout = false;
     render(); return;
   }
   if (act === 'open-spage') {
     ui.spId = b.dataset.id; ui.view = 'spage'; ui.delId = null; ui.moveId = null; ui.spPage = 0;
+    render(); return;
+  }
+  if (act === 'open-ppage') {
+    ui.ppId = b.dataset.id; ui.view = 'ppage'; ui.delId = null; ui.moveId = null;
     render(); return;
   }
   if (act === 'sp-page') {
