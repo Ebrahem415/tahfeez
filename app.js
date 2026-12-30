@@ -1147,10 +1147,12 @@ function viewAdminParents() {
       '<div class="row flat" style="padding:0;border:none;background:none">' +
         av(p) +
         '<div class="main"><div class="title">' + esc(p.name) + '</div>' +
-        '<div class="meta">' + esc(phonesLabel(personPhones(p, 'parent'))) + ' · كود الدخول ' + esc(p.code) + ' · ' + (kids.length === 1 ? 'طالب واحد' : kids.length + ' طلاب') + '</div></div>' +
+        '<div class="meta">' + esc(phonesLabel(personPhones(p, 'parent'))) + ' · ' +
+          (p.hasLogin ? 'كود الدخول ' + esc(p.code) : 'مفيش حساب دخول') + ' · ' +
+          (kids.length === 1 ? 'طالب واحد' : kids.length + ' طلاب') + '</div></div>' +
         '<div class="trail acts">' +
           '<button class="act" data-act="edit-person" data-role="parent" data-id="' + p.id + '" title="تعديل بيانات ولي الأمر">' + icon('gear') + '<span>تعديل</span></button>' +
-          '<button class="act" data-act="reset-pw" data-id="' + (p.profileId || p.id) + '" data-name="' + esc(p.name) + '" title="إعادة تعيين كلمة السر">' + icon('key') + '<span>كلمة السر</span></button>' +
+          (p.hasLogin ? '<button class="act" data-act="reset-pw" data-id="' + p.profileId + '" data-name="' + esc(p.name) + '" title="إعادة تعيين كلمة السر">' + icon('key') + '<span>كلمة السر</span></button>' : '') +
           (kids.length === 1 ? '<button class="act" data-act="open-student" data-id="' + kids[0].id + '" title="فتح واجهة الطالب">' + icon('external') + '<span>فتح الطالب</span></button>' : '') +
         '</div>' +
       '</div>' +
@@ -1158,7 +1160,8 @@ function viewAdminParents() {
     '</div>';
   }).join('');
 
-  return '<div class="page-head"><h2>أولياء الأمور</h2><p>' + all.length + ' حساب ولي أمر، وكل واحد مربوط بالطلاب بتوعه</p></div>' +
+  const withLogin = all.filter(p => p.hasLogin).length;
+  return '<div class="page-head"><h2>أولياء الأمور</h2><p>' + all.length + ' ولي أمر مربوط بالطلاب، منهم ' + withLogin + ' ليهم حساب دخول</p></div>' +
     searchBox('parents', 'ابحث باسم ولي الأمر أو رقمه أو كوده أو اسم الطالب') +
     '<div class="list">' + (cards || (q
       ? empty('search', 'لا يوجد ولي أمر بهذا البحث', 'جرّب اسمًا آخر أو امسح البحث.')
@@ -2146,9 +2149,11 @@ function renderSheet() {
     title = role === 'student' ? 'تعديل بيانات الطالب' : role === 'teacher' ? 'تعديل بيانات المحفظ' : role === 'parent' ? 'تعديل بيانات ولي الأمر' : 'تعديل بيانات الإداري';
     body =
       '<label class="field"><span>الاسم</span><input id="shName" value="' + esc(rec.name) + '"></label>' +
-      '<div class="field-row">' +
-        '<label class="field"><span>كود الدخول</span><input id="shCode" value="' + esc(rec.code) + '" dir="ltr" inputmode="numeric"></label>' +
-      '</div>' +
+      (role === 'parent' && rec.hasLogin === false
+        ? '<div class="hint">ولي الأمر ده متسجّل في بيانات الطالب بس، ومفيش ليه حساب دخول.</div>'
+        : '<div class="field-row">' +
+            '<label class="field"><span>كود الدخول</span><input id="shCode" value="' + esc(rec.code) + '" dir="ltr" inputmode="numeric"></label>' +
+          '</div>') +
       (role === 'student' ? '' : '<div class="field"><span>أرقام الهاتف</span>' + phoneList('editp', personPhones(rec, role)) + '</div>') +
       (role === 'student'
         ? '<label class="field"><span>المحفظ</span><select id="shTeacher">' + teacherOptions(rec.teacherId) + '</select></label>' +
@@ -3808,10 +3813,11 @@ document.addEventListener('click', ev => {
       const rec = role === 'student' ? studentOf(sh.id) : role === 'teacher' ? teacherOf(sh.id) : role === 'parent' ? parentOf(sh.id) : adminOf(sh.id);
       if (!rec) { closeSheet(); return; }
       const nm = ($('#shName').value || '').trim();
-      const code = ($('#shCode').value || '').trim();
+      const noLogin = role === 'parent' && rec.hasLogin === false;
+      const code = noLogin ? (rec.code || '') : ($('#shCode').value || '').trim();
       if (nm.length < 3) { toast('اكتب اسمًا من ٣ حروف على الأقل'); return; }
-      if (!/^\d{3,6}$/.test(code)) { toast('الكود لازم يكون من ٣ إلى ٦ أرقام'); return; }
-      const clash = accounts().some(a => String(a.code) === code && !(a.role === role && a.id === rec.id));
+      if (!noLogin && !/^\d{3,6}$/.test(code)) { toast('الكود لازم يكون من ٣ إلى ٦ أرقام'); return; }
+      const clash = !noLogin && accounts().some(a => String(a.code) === code && !(a.role === role && a.id === rec.id));
       if (clash) { toast('الكود ده مستخدم لحساب تاني — اختر كود آخر'); return; }
       if (role === 'student') {
         const days = readDays('edit');

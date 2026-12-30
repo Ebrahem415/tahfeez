@@ -285,16 +285,26 @@ window.TFCloud = (function () {
     (out.guardians || []).forEach(g => { if (g.profile_id) guardByProfile[g.profile_id] = g; });
     const kidsOfGuard = {};
     (out.sg || []).forEach(r => { (kidsOfGuard[r.guardian_id] = kidsOfGuard[r.guardian_id] || []).push(r.student_id); });
-    const parents = (out.profiles || []).filter(p => p.role === 'parent').map(p => {
-      const g = guardByProfile[p.id] || null;
-      const phones = (g && Array.isArray(g.phones) && g.phones.length) ? g.phones : (p.phone ? [p.phone] : []);
+    /* كل ولي أمر: صف guardians، ولو ليه حساب دخول بنجيب الكود من البروفايل */
+    const profOfGuardian = {};
+    (out.guardians || []).forEach(g => { if (g.profile_id && profById[g.profile_id]) profOfGuardian[g.id] = profById[g.profile_id]; });
+    const parents = (out.guardians || []).map(g => {
+      const p = profOfGuardian[g.id] || null;
+      const phones = (Array.isArray(g.phones) && g.phones.length) ? g.phones : (p && p.phone ? [p.phone] : []);
       return {
-        id: p.id, profileId: p.id, name: p.full_name, code: p.code,
+        id: g.id, guardianId: g.id, profileId: p ? p.id : null,
+        name: g.full_name, code: p ? p.code : '',
         phone: phones[0] || '', phones,
-        guardianId: g ? g.id : null,
-        studentIds: g ? (kidsOfGuard[g.id] || []) : []
+        hasLogin: !!p,
+        studentIds: kidsOfGuard[g.id] || []
       };
     });
+    /* بروفايل ولي أمر من غير صف guardians (حالة نادرة) */
+    (out.profiles || []).filter(p => p.role === 'parent' && !(out.guardians || []).some(g => g.profile_id === p.id))
+      .forEach(p => parents.push({
+        id: p.id, guardianId: null, profileId: p.id, name: p.full_name, code: p.code,
+        phone: p.phone || '', phones: p.phone ? [p.phone] : [], hasLogin: true, studentIds: []
+      }));
 
     const maxCode = arr => arr.reduce((m, x) => Math.max(m, parseInt(x.code, 10) || 0), 0);
     return {
