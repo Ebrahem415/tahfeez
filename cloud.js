@@ -134,6 +134,13 @@ window.TFCloud = (function () {
   async function reopenMonth(month, reason) {
     return await call('/rest/v1/rpc/tf_reopen_month', { method: 'POST', body: JSON.stringify({ p_month: month, p_reason: reason }) });
   }
+  /* التشغيل: نسخة احتياطية وفحص */
+  async function opsStatus() {
+    return await call('/rest/v1/rpc/tf_ops_status', { method: 'POST', body: '{}' });
+  }
+  async function runBackup() {
+    return await call('/rest/v1/rpc/tf_backup_snapshot', { method: 'POST', body: JSON.stringify({ p_source: 'manual' }) });
+  }
   async function loadReceipt(paymentId) {
     return await call('/rest/v1/rpc/tf_receipt', { method: 'POST', body: JSON.stringify({ p_payment: paymentId }) });
   }
@@ -520,7 +527,7 @@ window.TFCloud = (function () {
     url: URL, key: KEY,
     signIn, signOut, restore, loadAll, sync, loadAudit, changePassword, adminResetPassword,
     publicJoin, approveRegistration, rejectRegistration, loadRegistrations,
-    loadArrears, loadMonthStatus, closeMonth, reopenMonth, loadReceipt,
+    loadArrears, loadMonthStatus, closeMonth, reopenMonth, loadReceipt, opsStatus, runBackup,
     get profile() { return profile; },
     get centerId() { return centerId; },
     isOn: () => !!auth

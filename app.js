@@ -1818,8 +1818,10 @@ function viewSettings() {
     '<div class="hint" style="text-align:center;margin-top:10px">الصور بتتحفظ مع بيانات التجربة على نفس الجهاز.</div>' +
     '<div class="sec-head"><h3>التطبيق</h3></div>' + installBlock() +
     passwordCard() +
+    (isAdmin ? opsCard() : '') +
     '<div class="sec-head"><h3>الحساب</h3></div>' +
     '<div class="card">' +
+      '<a class="btn ghost wide" href="privacy.html" target="_blank" rel="noopener" style="margin-bottom:8px;text-decoration:none">' + icon('shield') + 'الخصوصية وحماية بيانات الأطفال</a>' +
       (ui.confirmLogout
         ? '<div class="row-panel danger-panel" style="margin:0"><span class="lbl">تأكيد الخروج من الحساب؟</span>' +
           '<div class="panel-actions">' +
@@ -2569,6 +2571,42 @@ function viewAdminAudit() {
     filters + body;
 }
 
+function ensureOps() {
+  const o = ui.ops || (ui.ops = {});
+  if (o.loading || o.data) return;
+  if (!(USE_CLOUD && window.TFCloud)) return;
+  o.loading = true;
+  TFCloud.opsStatus().then(d => { o.data = d; o.loading = false; render(false); })
+    .catch(() => { o.loading = false; });
+}
+
+function opsCard() {
+  const o = (ui.ops && ui.ops.data) || {};
+  const b = o.last_backup || null;
+  const h = o.last_health || null;
+  const fmt = ts => ts ? fmtShort(String(ts).slice(0, 10)) + ' · ' + String(ts).slice(11, 16) : '—';
+  const bkOk = !!(b && b.status === 'ok');
+  const hOk = !!(h && h.ok);
+  return '<div class="sec-head"><h3>التشغيل والنسخ الاحتياطي</h3></div>' +
+    '<div class="card">' +
+      '<div class="row flat" style="padding:0;border:none;background:none">' +
+        '<div class="main"><div class="title">آخر نسخة احتياطية</div>' +
+          '<div class="meta">' + (b ? (bkOk ? 'تمت ' + fmt(b.finished_at) + ' · ' + (b.rows_count || 0) + ' صف في ' + (b.tables_count || 0) + ' جدول' : 'فشلت — راجع السجل') : 'لسه مفيش نسخة') + '</div></div>' +
+        '<div class="trail">' + (b ? (bkOk ? '<span class="badge ok">سليمة</span>' : '<span class="badge miss">فشلت</span>') : '<span class="badge">—</span>') + '</div>' +
+      '</div>' +
+      (b && b.restore_ok
+        ? '<div class="hint">اتجرب استرجاعها فعليًا ' + esc(fmt(b.restore_tested_at)) + ' وطلعت مطابقة: ' + esc(b.restore_note || '') + '</div>'
+        : (b ? '<div class="hint">النسخة دي لسه ما اتجربش استرجاعها.</div>' : '')) +
+      '<div class="row flat" style="padding:0;border:none;background:none;margin-top:12px">' +
+        '<div class="main"><div class="title">فحص التشغيل</div>' +
+          '<div class="meta">' + (h ? fmt(h.at) + ' · ' + (h.students || 0) + ' طالب · ' + (h.payments || 0) + ' دفعة · آخر نسخة قبل ' + (h.backup_age_hours != null ? h.backup_age_hours + ' ساعة' : '—') : 'لسه مفيش فحص') + '</div></div>' +
+        '<div class="trail">' + (h ? (hOk ? '<span class="badge ok">سليم</span>' : '<span class="badge miss">محتاج مراجعة</span>') : '<span class="badge">—</span>') + '</div>' +
+      '</div>' +
+      '<button class="btn ghost wide" style="margin-top:12px" data-act="run-backup">' + icon('download') + 'خُد نسخة احتياطية الآن</button>' +
+      '<div class="hint">النسخ بتتاخد تلقائي كل يوم من GitHub Actions، والفحص بيتسجل هنا. لو آخر نسخة قديمة عن ٨ أيام، الفحص بيرجّع «محتاج مراجعة».</div>' +
+    '</div>';
+}
+
 function ensureDecided() {
   const d = ui.decided || (ui.decided = {});
   if (d.loading || d.rows) return;
@@ -2851,6 +2889,7 @@ function render(scroll = true) {
   if (!nav.some(n => n.key === ui.view) && subViews.indexOf(ui.view) < 0) ui.view = nav[0].key;
   if (e.role === 'admin' && ui.view === 'audit') ensureAudit();
   if (e.role === 'admin' && ui.view === 'money') ensureMoney();
+  if (e.role === 'admin' && ui.view === 'settings') ensureOps();
   if (e.role === 'admin' && ui.view === 'requests' && ui.reqTab === 'decided') ensureDecided();
   syncOnlineUI();
 
@@ -2988,6 +3027,17 @@ document.addEventListener('click', ev => {
       render(false);
       toast('تم تغيير كلمة السر');
     }).catch(e => { b.disabled = false; bad((e && e.message) || 'تعذّر تغيير كلمة السر'); });
+    return;
+  }
+  if (act === 'run-backup') {
+    if (!(USE_CLOUD && window.TFCloud)) { toast('النسخ متاح على النسخة السحابية'); return; }
+    b.disabled = true;
+    TFCloud.runBackup().then(id => {
+      b.disabled = false;
+      ui.ops = null;
+      toast('تم أخذ نسخة احتياطية — رقم ' + id);
+      render(false);
+    }).catch(e => { b.disabled = false; toast((e && e.message) || 'تعذّر أخذ النسخة'); });
     return;
   }
   if (act === 'money-pick-month') {
