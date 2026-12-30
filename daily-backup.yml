@@ -1,0 +1,38 @@
+name: daily-backup
+
+# نسخة احتياطية يومية + فحص تشغيل. لو فشلت أي خطوة، الـworkflow بيفشل ويبان في تاب Actions.
+on:
+  schedule:
+    - cron: '40 1 * * *'      # كل يوم 01:40 UTC
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Take a backup through the app's own function
+        env:
+          ADMIN_EMAIL: ${{ secrets.TAHFEEZ_ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.TAHFEEZ_ADMIN_PASSWORD }}
+        run: |
+          set -e
+          KEY="sb_publishable_7c3LBjJCRvW5TIWNFzrpMw_oYEUELQ1"
+          URL="https://xnzqvekrdrkmzpwrhgnl.supabase.co"
+          if [ -z "$ADMIN_EMAIL" ] || [ -z "$ADMIN_PASSWORD" ]; then
+            echo "::warning::TAHFEEZ_ADMIN_EMAIL / TAHFEEZ_ADMIN_PASSWORD غير مضبوطين، فمش هينفع نعمل نسخة احتياطية من هنا."
+            exit 0
+          fi
+          TOKEN=$(curl -sS -X POST "$URL/auth/v1/token?grant_type=password" \
+            -H "apikey: $KEY" -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" | jq -r .access_token)
+          if [ -z "$TOKEN" ] || [ "$TOKEN" = "null" ]; then echo "sign-in failed"; exit 1; fi
+          RUN=$(curl -sS -X POST "$URL/rest/v1/rpc/tf_backup_snapshot" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+            -d '{"p_source":"github-actions"}')
+          echo "backup run: $RUN"
+          HEALTH=$(curl -sS -X POST "$URL/rest/v1/rpc/tf_health_check" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+            -d '{"p_note":"github-actions"}')
+          echo "health: $HEALTH"
+          OK=$(echo "$HEALTH" | jq -r .ok)
+          if [ "$OK" != "true" ]; then echo "::error::فحص التشغيل رجع فشل — راجع آخر نسخة احتياطية"; exit 1; fi
