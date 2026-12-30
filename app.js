@@ -289,7 +289,7 @@ function seed() {
 
 let DB = null;
 let session = null;
-let ui = { view: 'home', search: '', q: {}, att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwFor: null, hwMode: {}, hwValue: {}, hwGrade: {}, spId: null, confirmLogout: false, menuOpen: false, spPage: 0, sheet: null, resetAsk: null };
+let ui = { view: 'home', setPage: null, search: '', q: {}, att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwFor: null, hwMode: {}, hwValue: {}, hwGrade: {}, spId: null, confirmLogout: false, menuOpen: false, spPage: 0, sheet: null, resetAsk: null };
 
 function load() {
   try { DB = JSON.parse(localStorage.getItem(LS_DATA)); } catch (e) { DB = null; }
@@ -438,6 +438,8 @@ const NAV = {
 function renderNav() {
   const items = NAV[eff().role];
   const nav = $('#nav');
+  /* الإعدادات: مفيش أيقونات فوق — الرجوع بس */
+  if (nav && ui.view === 'settings') { nav.hidden = true; nav.innerHTML = ''; return; }
   if (nav) nav.hidden = items.length < 2;
   if (items.length < 2) { if (nav) nav.innerHTML = ''; return; }
   nav.innerHTML = items.map(it =>
@@ -1778,58 +1780,114 @@ function bigAvatar(name, photo, sq) {
     : '<div class="avatar lg' + (sq ? ' sq' : '') + '">' + (sq ? icon('book') : initial(stripTitle(name))) + '</div>';
 }
 
+/* ---------- الإعدادات: ليستة، كل بند لوحده وله صفحته ---------- */
+function settingsRow(page, ic, title, sub, act) {
+  const attrs = act === 'privacy'
+    ? ' href="privacy.html" target="_blank" rel="noopener"'
+    : ' type="button" data-act="set-open" data-page="' + page + '"';
+  const tag = act === 'privacy' ? 'a' : 'button';
+  return '<' + tag + ' class="set-row"' + attrs + '>' +
+    '<span class="set-ic">' + icon(ic) + '</span>' +
+    '<span class="set-txt"><b>' + esc(title) + '</b>' + (sub ? '<em>' + esc(sub) + '</em>' : '') + '</span>' +
+    '<span class="set-chev">' + icon('chevL') + '</span>' +
+  '</' + tag + '>';
+}
+
 function viewSettings() {
+  if (ui.setPage) return settingsPage(ui.setPage);
   const e = eff();
   const me = meRecord();
-  const myPhoto = draftOf(me.photo, ui.photoDraft);
-  const isAdmin = e.role === 'admin';
-  const cPhoto = isAdmin ? draftOf(DB.center.photo, ui.centerDraft) : null;
-
-  return '<div class="page-settings"><div class="page-head"><h2>الإعدادات</h2><p>بياناتك وبيانات المركز والتطبيق</p></div>' +
-    '<div class="card">' +
-      '<div class="set-photo">' + bigAvatar(me.name, myPhoto, false) +
-        '<div class="set-photo-act">' +
-          '<label class="btn ghost sm file-btn">' + icon('camera') + 'تغيير الصورة<input type="file" id="phMe" accept="image/*"></label>' +
-          (myPhoto ? '<button class="btn ghost sm" data-act="rm-photo">إزالة</button>' : '') +
-        '</div>' +
-      '</div>' +
-      '<label class="field"><span>الاسم الظاهر</span><input id="setName" value="' + esc(me.name) + '"></label>' +
-      '<div class="hint">الاسم ده اللي بيظهر في القوائم والتقارير.</div>' +
-      '<div class="field"><span>أرقام الهاتف</span>' + phoneList('setph', personPhones(me, e.role)) +
-        '<div class="hint">تقدر تضيف أكتر من رقم، وأول رقم هو الرقم الأساسي.</div></div>' +
+  const ph = (personPhones(me, e.role) || []).filter(Boolean);
+  return '<div class="page-settings">' +
+    '<div class="page-head"><h2>الإعدادات</h2><p>كل بند لوحده — دوس على اللي تحبه</p></div>' +
+    '<div class="set-group"><div class="set-group-h">الحساب</div>' +
+      settingsRow('me', 'users', 'بياناتي', me.name + (ph[0] ? ' · ' + ph[0] : '')) +
+      settingsRow('password', 'key', 'كلمة السر', 'غيّر كلمة السر بتاعتك') +
+      settingsRow('account', 'logout', 'الحساب والخروج', 'الخصوصية والخروج من الحساب') +
     '</div>' +
-    (isAdmin
-      ? '<div class="sec-head"><h3>بيانات المركز</h3></div>' +
-        '<div class="card">' +
-          '<div class="set-photo">' + bigAvatar(DB.center.name, cPhoto, true) +
-            '<div class="set-photo-act">' +
-              '<label class="btn ghost sm file-btn">' + icon('camera') + 'صورة المركز<input type="file" id="phCenter" accept="image/*"></label>' +
-              (cPhoto ? '<button class="btn ghost sm" data-act="rm-center-photo">إزالة</button>' : '') +
-            '</div>' +
-          '</div>' +
-          '<label class="field"><span>اسم المركز</span><input id="setCenter" value="' + esc(DB.center.name) + '"></label>' +
-          '<label class="field"><span>هاتف المركز</span><input id="setCenterPhone" value="' + esc(DB.center.phone || '') + '" dir="ltr" inputmode="tel"></label>' +
-          '<label class="field"><span>رابط صورة المركز للأيقونة (اختياري)</span><input id="setIconUrl" value="' + esc(DB.center.iconUrl || '') + '" dir="ltr" placeholder="https://.../logo.png"></label>' +
-          '<div class="hint">لأيقونة التطبيق على الشاشة الرئيسية. لازم رابط صورة عام على النت (png أو jpg)، لأن أندرويد بينزّل الأيقونة بنفسه وقت التثبيت. الصورة اللي بترفعها هنا بتظهر جوّه البرنامج على الجهاز ده بس.</div>' +
-          '<div class="hint">الاسم والصورة بيظهروا في الترويسة وشاشة الدخول، والهاتف تحت اسم المركز.</div>' +
+    (e.role === 'admin'
+      ? '<div class="set-group"><div class="set-group-h">المركز</div>' +
+          settingsRow('center', 'book', 'بيانات المركز', DB.center.name) +
+          settingsRow('ops', 'shield', 'التشغيل والنسخ الاحتياطي', 'آخر نسخة وفحص التشغيل') +
+          settingsRow('sample', 'trash', 'البيانات التجريبية', 'مسح بيانات العرض قبل التسليم') +
         '</div>'
       : '') +
-    '<div class="settings-save"><button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button></div>' +
-    '<div class="hint" style="text-align:center;margin-top:10px">اسم المركز وهاتفه وصورته بيظهروا في الترويسة والإيصالات والتقارير.</div>' +
-    '<div class="sec-head"><h3>التطبيق</h3></div>' + installBlock() +
-    passwordCard() +
-    (isAdmin ? opsCard() + sampleCard() : '') +
-    '<div class="sec-head"><h3>الحساب</h3></div>' +
-    '<div class="card">' +
-      '<a class="btn ghost wide" href="privacy.html" target="_blank" rel="noopener" style="margin-bottom:8px;text-decoration:none">' + icon('shield') + 'الخصوصية وحماية بيانات الأطفال</a>' +
-      (ui.confirmLogout
-        ? '<div class="row-panel danger-panel" style="margin:0"><span class="lbl">تأكيد الخروج من الحساب؟</span>' +
-          '<div class="panel-actions">' +
-            '<button class="btn danger sm" data-act="do-logout">نعم، خروج</button>' +
-            '<button class="btn ghost sm" data-act="cancel-logout">إلغاء</button>' +
-          '</div></div>'
-        : '<button class="btn ghost wide" data-act="ask-logout">' + icon('logout') + 'خروج من الحساب</button>') +
-    '</div></div>';
+    '<div class="set-group"><div class="set-group-h">التطبيق</div>' +
+      settingsRow('install', 'download', 'تنزيل التطبيق', 'ثبّته على الشاشة الرئيسية') +
+      settingsRow('', 'shield', 'الخصوصية وحماية بيانات الأطفال', 'صفحة الخصوصية', 'privacy') +
+    '</div>' +
+  '</div>';
+}
+
+function settingsPage(page) {
+  const e = eff();
+  const me = meRecord();
+  const isAdmin = e.role === 'admin';
+  const myPhoto = draftOf(me.photo, ui.photoDraft);
+  const cPhoto = isAdmin ? draftOf(DB.center.photo, ui.centerDraft) : null;
+  const titles = {
+    me: 'بياناتي', center: 'بيانات المركز', password: 'كلمة السر',
+    install: 'تنزيل التطبيق', ops: 'التشغيل والنسخ الاحتياطي',
+    sample: 'البيانات التجريبية', account: 'الحساب'
+  };
+  const saveBar = '<div class="settings-save"><button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button></div>';
+  let body = '';
+  if (page === 'me') {
+    body = '<div class="card">' +
+        '<div class="set-photo">' + bigAvatar(me.name, myPhoto, false) +
+          '<div class="set-photo-act">' +
+            '<label class="btn ghost sm file-btn">' + icon('camera') + 'تغيير الصورة<input type="file" id="phMe" accept="image/*"></label>' +
+            (myPhoto ? '<button class="btn ghost sm" data-act="rm-photo">إزالة</button>' : '') +
+          '</div>' +
+        '</div>' +
+        '<label class="field"><span>الاسم الظاهر</span><input id="setName" value="' + esc(me.name) + '"></label>' +
+        '<div class="hint">الاسم ده اللي بيظهر في القوائم والتقارير.</div>' +
+        '<div class="field"><span>أرقام الهاتف</span>' + phoneList('setph', personPhones(me, e.role)) +
+          '<div class="hint">تقدر تضيف أكتر من رقم، وأول رقم هو الرقم الأساسي.</div></div>' +
+      '</div>' + saveBar;
+  } else if (page === 'center' && isAdmin) {
+    body = '<div class="card">' +
+        '<div class="set-photo">' + bigAvatar(DB.center.name, cPhoto, true) +
+          '<div class="set-photo-act">' +
+            '<label class="btn ghost sm file-btn">' + icon('camera') + 'صورة المركز<input type="file" id="phCenter" accept="image/*"></label>' +
+            (cPhoto ? '<button class="btn ghost sm" data-act="rm-center-photo">إزالة</button>' : '') +
+          '</div>' +
+        '</div>' +
+        '<label class="field"><span>اسم المركز</span><input id="setCenter" value="' + esc(DB.center.name) + '"></label>' +
+        '<label class="field"><span>هاتف المركز</span><input id="setCenterPhone" value="' + esc(DB.center.phone || '') + '" dir="ltr" inputmode="tel"></label>' +
+        '<label class="field"><span>رابط صورة المركز للأيقونة (اختياري)</span><input id="setIconUrl" value="' + esc(DB.center.iconUrl || '') + '" dir="ltr" placeholder="https://.../logo.png"></label>' +
+        '<div class="hint">لأيقونة التطبيق على الشاشة الرئيسية. لازم رابط صورة عام على النت (png أو jpg)، لأن أندرويد بينزّل الأيقونة بنفسه وقت التثبيت. الصورة اللي بترفعها هنا بتظهر جوّه البرنامج على الجهاز ده بس.</div>' +
+        '<div class="hint">الاسم والصورة بيظهروا في الترويسة وشاشة الدخول، والهاتف تحت اسم المركز.</div>' +
+      '</div>' + saveBar +
+      '<div class="hint" style="text-align:center;margin-top:10px">اسم المركز وهاتفه وصورته بيظهروا في الترويسة والإيصالات والتقارير.</div>';
+  } else if (page === 'password') {
+    body = passwordCard();
+  } else if (page === 'install') {
+    body = installBlock();
+  } else if (page === 'ops' && isAdmin) {
+    body = opsCard();
+  } else if (page === 'sample' && isAdmin) {
+    body = sampleCard();
+  } else if (page === 'account') {
+    body = '<div class="card">' +
+        '<a class="btn ghost wide" href="privacy.html" target="_blank" rel="noopener" style="margin-bottom:8px;text-decoration:none">' + icon('shield') + 'الخصوصية وحماية بيانات الأطفال</a>' +
+        (ui.confirmLogout
+          ? '<div class="row-panel danger-panel" style="margin:0"><span class="lbl">تأكيد الخروج من الحساب؟</span>' +
+            '<div class="panel-actions">' +
+              '<button class="btn danger sm" data-act="do-logout">نعم، خروج</button>' +
+              '<button class="btn ghost sm" data-act="cancel-logout">إلغاء</button>' +
+            '</div></div>'
+          : '<button class="btn ghost wide" data-act="ask-logout">' + icon('logout') + 'خروج من الحساب</button>') +
+      '</div>';
+  } else {
+    ui.setPage = null;
+    return viewSettings();
+  }
+  return '<div class="page-settings">' +
+    '<div class="set-top"><button class="set-back" type="button" data-act="set-back" aria-label="رجوع">' + icon('chevR') + '</button>' +
+      '<h2>' + (titles[page] || 'الإعدادات') + '</h2></div>' +
+    body +
+  '</div>';
 }
 
 function readPhoto(file, cb) {
@@ -2622,7 +2680,7 @@ function sampleCard() {
           '<button class="btn ghost sm" data-act="cancel-clear-sample">إلغاء</button></div></div>'
         : '<button class="btn ghost wide" style="margin-top:12px" data-act="ask-clear-sample">امسح البيانات التجريبية</button>')
     : '<div class="hint">مفيش بيانات نموذجية في المركز. الشاشات كلها على بيانات المركز الحقيقية.</div>';
-  return '<div class="sec-head"><h3>البيانات النموذجية</h3></div><div class="card">' + body + '</div>';
+  return '<div class="card">' + body + '</div>';
 }
 
 function ensureOps() {
@@ -2641,8 +2699,7 @@ function opsCard() {
   const fmt = ts => ts ? fmtShort(String(ts).slice(0, 10)) + ' · ' + String(ts).slice(11, 16) : '—';
   const bkOk = !!(b && b.status === 'ok');
   const hOk = !!(h && h.ok);
-  return '<div class="sec-head"><h3>التشغيل والنسخ الاحتياطي</h3></div>' +
-    '<div class="card">' +
+  return '<div class="card">' +
       '<div class="row flat" style="padding:0;border:none;background:none">' +
         '<div class="main"><div class="title">آخر نسخة احتياطية</div>' +
           '<div class="meta">' + (b ? (bkOk ? 'تمت ' + fmt(b.finished_at) + ' · ' + (b.rows_count || 0) + ' صف في ' + (b.tables_count || 0) + ' جدول' : 'فشلت — راجع السجل') : 'لسه مفيش نسخة') + '</div></div>' +
@@ -2836,8 +2893,7 @@ function syncPwBanner() {
 function passwordCard() {
   const p = (USE_CLOUD && window.TFCloud && TFCloud.profile) ? TFCloud.profile : null;
   const legacy = !!(p && p.must_change_password);
-  return '<div class="sec-head"><h3>كلمة السر</h3></div>' +
-    '<div class="card" id="pwCard">' +
+  return '<div class="card" id="pwCard">' +
       (legacy
         ? '<div class="note-warn">كلمة السر بتاعتك لسه هي الكود اللي دخلت بيه. غيّرها لحاجة تعرفها انت بس.</div>'
         : '<div class="hint">آخر تغيير: ' + (p && p.password_changed_at ? esc(fmtShort(String(p.password_changed_at).slice(0, 10))) : '—') + '</div>') +
@@ -3059,6 +3115,9 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
+
+  if (act === 'set-open') { ui.setPage = b.dataset.page || null; render(); return; }
+  if (act === 'set-back') { ui.setPage = null; render(); return; }
 
   if (act === 'do-pw') {
     const oldP = ($('#pwOld') || {}).value || '';
@@ -3888,9 +3947,22 @@ document.addEventListener('click', ev => {
     return;
   }
   if (act === 'save-settings') {
-    const me = meRecord();
     const nameEl = $('#setName');
-    const nm = nameEl ? nameEl.value.trim() : '';
+    if (!nameEl) {
+      /* صفحة بيانات المركز لوحدها */
+      const cn = (($('#setCenter') || {}).value || '').trim();
+      const cp = (($('#setCenterPhone') || {}).value || '').trim();
+      const iu = (($('#setIconUrl') || {}).value || '').trim();
+      if (cn.length < 3) { toast('اكتب اسم المركز'); return; }
+      DB.center.name = cn; DB.center.phone = cp; DB.center.iconUrl = iu;
+      if (ui.centerDraft !== undefined) DB.center.photo = ui.centerDraft || null;
+      ui.centerDraft = undefined;
+      save(); applyBrand(); render(false);
+      toast('تم حفظ بيانات المركز');
+      return;
+    }
+    const me = meRecord();
+    const nm = nameEl.value.trim();
     if (nm.length < 3) { toast('اكتب اسمًا من ٣ حروف على الأقل'); return; }
     me.name = nm;
     setPersonPhones(me, eff().role, readPhones('setph'));
