@@ -289,7 +289,7 @@ function seed() {
 
 let DB = null;
 let session = null;
-let ui = { view: 'home', setPage: null, search: '', q: {}, att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwFor: null, hwMode: {}, hwValue: {}, hwGrade: {}, spId: null, confirmLogout: false, menuOpen: false, spPage: 0, sheet: null, resetAsk: null };
+let ui = { view: 'home', setPage: null, setFrom: null, ppId: null, search: '', q: {}, att: null, reportId: null, fuStudentId: null, addOpen: false, addAdminOpen: false, editReport: null, day: null, fuAtt: null, delId: null, moveId: null, recs: null, notes: null, repTab: 'daily', repDay: null, month: null, payFor: null, hwStudentId: null, hwText: '', hwFor: null, hwMode: {}, hwValue: {}, hwGrade: {}, spId: null, confirmLogout: false, menuOpen: false, spPage: 0, sheet: null, resetAsk: null };
 
 function load() {
   try { DB = JSON.parse(localStorage.getItem(LS_DATA)); } catch (e) { DB = null; }
@@ -1901,7 +1901,9 @@ function viewSettings() {
   const me = meRecord();
   const ph = (personPhones(me, e.role) || []).filter(Boolean);
   return '<div class="page-settings">' +
-    '<div class="page-head"><h2>الإعدادات</h2><p>كل بند لوحده — دوس على اللي تحبه</p></div>' +
+    '<div class="set-top"><button class="set-back" type="button" data-act="set-exit" aria-label="رجوع">' + icon('chevR') + '</button>' +
+      '<h2>الإعدادات</h2></div>' +
+    '<div class="page-head"><p>كل بند لوحده — دوس على اللي تحبه</p></div>' +
     '<div class="set-group"><div class="set-group-h">الحساب</div>' +
       settingsRow('me', 'users', 'بياناتي', me.name + (ph[0] ? ' · ' + ph[0] : '')) +
       settingsRow('password', 'key', 'كلمة السر', 'غيّر كلمة السر بتاعتك') +
@@ -3235,6 +3237,13 @@ document.addEventListener('click', ev => {
 
   if (act === 'set-open') { ui.setPage = b.dataset.page || null; render(); return; }
   if (act === 'set-back') { ui.setPage = null; render(); return; }
+  if (act === 'set-exit') {
+    const role = eff().role;
+    const nav0 = ((NAV[role] || [])[0] || {}).key || 'home';
+    const back = (ui.setFrom && ui.setFrom !== 'settings') ? ui.setFrom : nav0;
+    ui.setPage = null; ui.setFrom = null; ui.view = back;
+    render(); return;
+  }
 
   if (act === 'do-pw') {
     const oldP = ($('#pwOld') || {}).value || '';
@@ -3448,6 +3457,7 @@ document.addEventListener('click', ev => {
   }
 
   if (act === 'tab' || act === 'go') {
+    if (b.dataset.view === 'settings' && ui.view !== 'settings') ui.setFrom = ui.view;
     ui.view = b.dataset.view;
     ui.att = null; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.recs = null; ui.notes = null; ui.payFor = null; ui.spId = null; ui.confirmLogout = false; ui.menuOpen = false;
     render();
@@ -4004,6 +4014,7 @@ document.addEventListener('click', ev => {
   if (act === 'menu-toggle') { ui.menuOpen = !ui.menuOpen; renderMenu(); return; }
   if (act === 'menu-close') { ui.menuOpen = false; renderMenu(); return; }
   if (act === 'menu-go') {
+    if (b.dataset.view === 'settings' && ui.view !== 'settings') ui.setFrom = ui.view;
     ui.view = b.dataset.view; ui.menuOpen = false; ui.spId = null; ui.ppId = null; ui.search = '';
     ui.delId = null; ui.moveId = null; ui.addOpen = false; ui.confirmLogout = false;
     render(); return;
