@@ -3026,7 +3026,9 @@ function passwordCard() {
 function viewAccountSimple() {
   const p = (USE_CLOUD && window.TFCloud && TFCloud.profile) || {};
   const roleName = { admin: 'إدارة', teacher: 'محفظ', student: 'طالب', parent: 'ولي أمر' }[p.role] || '';
-  return '<div class="page-head"><h2>الإعدادات</h2><p>حسابك وكلمة السر</p></div>' +
+  return '<div class="set-top"><button class="set-back" type="button" data-act="set-exit" aria-label="رجوع">' + icon('chevR') + '</button>' +
+      '<h2>الإعدادات</h2></div>' +
+    '<div class="page-head"><p>حسابك وكلمة السر</p></div>' +
     '<div class="card">' +
       '<div class="row flat" style="padding:0;border:none;background:none">' +
         '<div class="avatar lg">' + initial(stripTitle(p.full_name || 'حسابي')) + '</div>' +
