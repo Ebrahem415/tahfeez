@@ -1814,7 +1814,7 @@ function viewSettings() {
           '<div class="hint">الاسم والصورة بيظهروا في الترويسة وشاشة الدخول، والهاتف تحت اسم المركز.</div>' +
         '</div>'
       : '') +
-    '<div class="savebar"><button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button></div>' +
+    '<div class="settings-save"><button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button></div>' +
     '<div class="hint" style="text-align:center;margin-top:10px">اسم المركز وهاتفه وصورته بيظهروا في الترويسة والإيصالات والتقارير.</div>' +
     '<div class="sec-head"><h3>التطبيق</h3></div>' + installBlock() +
     passwordCard() +

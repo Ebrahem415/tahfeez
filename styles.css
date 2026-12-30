@@ -1141,13 +1141,13 @@ main{padding:0 20px 44px}
 }
 .page-settings .sec-head:first-of-type{border-top:0;padding-top:0;margin-top:20px}
 .page-settings .set-photo{padding:2px 0 8px}
-.page-settings .savebar{margin:16px 0 2px}
-.page-settings .savebar .btn{box-shadow:0 1px 2px rgba(11,84,69,.18),0 14px 28px -20px rgba(11,84,69,.7)}
+.page-settings .settings-save{margin:16px 0 2px}
+.page-settings .settings-save .btn{box-shadow:0 1px 2px rgba(11,84,69,.18),0 14px 28px -20px rgba(11,84,69,.7)}
 .page-settings .card{padding:20px 20px 18px}
 
 /* 15) زر الحفظ: فوكس ناعم بدل الإطار الأسود الافتراضي */
-.page-settings .savebar .btn:focus,
-.page-settings .savebar .btn:focus-visible{
+.page-settings .settings-save .btn:focus,
+.page-settings .settings-save .btn:focus-visible{
   outline:none;box-shadow:0 0 0 3px rgba(11,84,69,.16),0 1px 2px rgba(11,84,69,.2);
 }
 .btn:focus:not(:focus-visible){outline:none}
