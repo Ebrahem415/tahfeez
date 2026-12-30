@@ -2679,8 +2679,8 @@ function viewAdminMoney() {
         '<button class="btn ghost sm" data-act="print-arrears">' + icon('download') + 'طباعة قائمة المتأخرات</button>' +
       '</div></div>' +
     '<div class="kpis" style="margin-bottom:12px">' +
-      '<div class="kpi"><span class="ic">' + icon('alert') + '</span><div><b>' + grand + ' ج.م</b><span>إجمالي المتأخرات لحد ' + esc(monthLabel(month)) + '</span></div></div>' +
-      '<div class="kpi"><span class="ic">' + icon('users') + '</span><div><b>' + list.length + '</b><span>طالب عليهم متأخرات</span></div></div>' +
+      kpi('إجمالي المتأخرات', 'alert', grand + ' ج.م', 'لحد ' + monthLabel(month), grand ? 'warn' : '') +
+      kpi('طالب عليهم متأخرات', 'users', list.length, 'من ' + (DB.students || []).length + ' طالب', list.length ? 'warn' : '') +
     '</div>' +
     (m.loading ? '<div class="list"><div class="skeleton-row"></div></div>' : '') +
     (m.err ? empty('alert', m.err, 'اضغط تحديث.') : '') +
@@ -2718,17 +2718,18 @@ function receiptDoc(r) {
   '</div>';
 }
 
-function printReceipt(paymentId) {
+async function printReceipt(paymentId) {
   if (!(USE_CLOUD && window.TFCloud)) { toast('الإيصال متاح على النسخة السحابية'); return; }
   const box = $('#printDoc');
   if (!box) return;
   toast('جاري تجهيز الإيصال…');
-  TFCloud.loadReceipt(paymentId).then(r => {
+  try {
+    const r = await TFCloud.loadReceipt(paymentId);
     if (!r) { toast('مش لاقي الدفعة'); return; }
     box.innerHTML = receiptDoc(r);
     document.body.classList.add('printing');
     setTimeout(() => { try { window.print(); } catch (e) {} }, 200);
-  }).catch(() => toast('تعذّر تجهيز الإيصال'));
+  } catch (e) { toast('تعذّر تجهيز الإيصال'); }
 }
 
 /* ---------- كلمة السر ---------- */
@@ -3056,6 +3057,7 @@ document.addEventListener('click', ev => {
     TFCloud.closeMonth(m, note).then(res => {
       b.disabled = false;
       ui.money = { tab: 'close', month: (ui.money && ui.money.month) || monthKey(today()) };
+      render(false);
       toast('تم تقفيل شهر ' + monthLabel(m) + ' — ' + ((res && res.payments_count) || 0) + ' دفعة بإجمالي ' + ((res && res.total_amount) || 0) + ' ج.م');
     }).catch(e => { b.disabled = false; toast((e && e.message) || 'تعذّر تقفيل الشهر'); });
     return;
@@ -3081,6 +3083,7 @@ document.addEventListener('click', ev => {
       b.disabled = false;
       ui.reopenMonth = null;
       ui.money = { tab: 'close', month: (ui.money && ui.money.month) || monthKey(today()) };
+      render(false);
       toast('تم فتح شهر ' + monthLabel(m) + ' — السبب اتسجل');
     }).catch(e => { b.disabled = false; toast((e && e.message) || 'تعذّر فتح الشهر'); });
     return;
