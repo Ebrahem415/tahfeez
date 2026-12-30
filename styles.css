@@ -1134,3 +1134,13 @@ main{padding:0 20px 44px}
   .kpi{padding:14px}
   .kpi .k-value{font-size:24px}
 }
+
+/* 14) شاشة الإعدادات: فصل واضح بين الأقسام وشريط حفظ مرتب */
+.page-settings .sec-head{
+  border-top:1px solid var(--line);padding-top:20px;margin-top:30px;margin-bottom:12px;
+}
+.page-settings .sec-head:first-of-type{border-top:0;padding-top:0;margin-top:20px}
+.page-settings .set-photo{padding:2px 0 8px}
+.page-settings .savebar{margin:16px 0 2px}
+.page-settings .savebar .btn{box-shadow:0 1px 2px rgba(11,84,69,.18),0 14px 28px -20px rgba(11,84,69,.7)}
+.page-settings .card{padding:20px 20px 18px}

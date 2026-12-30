@@ -1785,7 +1785,7 @@ function viewSettings() {
   const isAdmin = e.role === 'admin';
   const cPhoto = isAdmin ? draftOf(DB.center.photo, ui.centerDraft) : null;
 
-  return '<div class="page-head"><h2>الإعدادات</h2><p>بياناتك وبيانات المركز والتطبيق</p></div>' +
+  return '<div class="page-settings"><div class="page-head"><h2>الإعدادات</h2><p>بياناتك وبيانات المركز والتطبيق</p></div>' +
     '<div class="card">' +
       '<div class="set-photo">' + bigAvatar(me.name, myPhoto, false) +
         '<div class="set-photo-act">' +
@@ -1814,7 +1814,7 @@ function viewSettings() {
           '<div class="hint">الاسم والصورة بيظهروا في الترويسة وشاشة الدخول، والهاتف تحت اسم المركز.</div>' +
         '</div>'
       : '') +
-    '<button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button>' +
+    '<div class="savebar"><button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button></div>' +
     '<div class="hint" style="text-align:center;margin-top:10px">اسم المركز وهاتفه وصورته بيظهروا في الترويسة والإيصالات والتقارير.</div>' +
     '<div class="sec-head"><h3>التطبيق</h3></div>' + installBlock() +
     passwordCard() +
@@ -1829,7 +1829,7 @@ function viewSettings() {
             '<button class="btn ghost sm" data-act="cancel-logout">إلغاء</button>' +
           '</div></div>'
         : '<button class="btn ghost wide" data-act="ask-logout">' + icon('logout') + 'خروج من الحساب</button>') +
-    '</div>';
+    '</div></div>';
 }
 
 function readPhoto(file, cb) {
