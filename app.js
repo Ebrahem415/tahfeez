@@ -2615,7 +2615,7 @@ function sampleCard() {
   const n = s ? (+s.students || 0) : 0;
   const busy = !!(ui.sample && ui.sample.loading);
   const body = n
-    ? '<div class="hint">في المركز دلوقتي <b>' + n + '</b> طالب و<b>' + (+s.payments || 0) + '</b> دفعة و<b>' + (+s.attendance || 0) + '</b> سجل حضور بيانات نموذجية للعرض. لما تسلّم المركز لصاحبه، الزرار ده بيمسحهم كلهم مرة واحدة — الطلاب ودفعاتهم وحضورهم وأولياء أمورهم وطلبات التسجيل — ويسيب الحسابات والمحفظين زي ما هي.</div>' +
+    ? '<div class="hint">في المركز دلوقتي <b>' + n + '</b> طالب و<b>' + (+s.teachers || 0) + '</b> محفظ و<b>' + (+s.payments || 0) + '</b> دفعة و<b>' + (+s.attendance || 0) + '</b> سجل حضور بيانات نموذجية للعرض. لما تسلّم المركز لصاحبه، الزرار ده بيمسحهم كلهم مرة واحدة — الطلاب ودفعاتهم وحضورهم وأولياء أمورهم وطلبات التسجيل، والمحفظين النموذجيين وحساباتهم.</div>' +
       (ui.confirmSample
         ? '<div class="row-panel danger-panel" style="margin:12px 0 0"><span class="lbl">المسح نهائي ومش بيرجع. متأكد؟</span>' +
           '<div class="panel-actions"><button class="btn danger sm" data-act="do-clear-sample" ' + (busy ? 'disabled' : '') + '>' + (busy ? 'جاري المسح…' : 'نعم، امسح') + '</button>' +
