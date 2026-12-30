@@ -280,12 +280,28 @@ window.TFCloud = (function () {
       date: String(r.created_at || '').slice(0, 10), note: r.note || '', code: r.student_code || ''
     }));
 
+    /* أولياء الأمور: بروفايل بدور parent + صف guardians + ربطه بالطلاب */
+    const guardByProfile = {};
+    (out.guardians || []).forEach(g => { if (g.profile_id) guardByProfile[g.profile_id] = g; });
+    const kidsOfGuard = {};
+    (out.sg || []).forEach(r => { (kidsOfGuard[r.guardian_id] = kidsOfGuard[r.guardian_id] || []).push(r.student_id); });
+    const parents = (out.profiles || []).filter(p => p.role === 'parent').map(p => {
+      const g = guardByProfile[p.id] || null;
+      const phones = (g && Array.isArray(g.phones) && g.phones.length) ? g.phones : (p.phone ? [p.phone] : []);
+      return {
+        id: p.id, profileId: p.id, name: p.full_name, code: p.code,
+        phone: phones[0] || '', phones,
+        guardianId: g ? g.id : null,
+        studentIds: g ? (kidsOfGuard[g.id] || []) : []
+      };
+    });
+
     const maxCode = arr => arr.reduce((m, x) => Math.max(m, parseInt(x.code, 10) || 0), 0);
     return {
       center: { name: c.name, photo: c.logo_url || null, phone: c.phone || '' },
-      admins, teachers, students, attendance: (out.attendance || []).map(a => ({ studentId: a.student_id, date: a.date, status: a.status })),
+      admins, teachers, students, parents, attendance: (out.attendance || []).map(a => ({ studentId: a.student_id, date: a.date, status: a.status })),
       sessions, homework, payments, requests,
-      seq: { admin: Math.max(1000, maxCode(admins)), teacher: Math.max(2100, maxCode(teachers)), student: Math.max(3100, maxCode(students)) },
+      seq: { admin: Math.max(1000, maxCode(admins)), teacher: Math.max(2100, maxCode(teachers)), student: Math.max(3100, maxCode(students)), parent: Math.max(4000, maxCode(parents)) },
       _ids: {
         attendance: {}, sessions: {}, homework: {}, payments: {},
         students: {}, teachers: {}, admins: {}, requests: {}
@@ -351,6 +367,19 @@ window.TFCloud = (function () {
         if (JSON.stringify(old.guardianPhones) !== JSON.stringify(cur.guardianPhones) || old.guardian !== cur.guardian) await saveGuardian(cur.id, cur);
       }
       for (const s of d.removed) if (isUuid(s.id)) await call('/rest/v1/rpc/tf_delete_account', { method: 'POST', body: JSON.stringify({ p_profile: s.profileId || null }) }).catch(() => {});
+    }
+
+    /* أولياء الأمور: الاسم والأرقام بس — الربط بالطلاب بيتظبط من صفحة الطالب */
+    {
+      const d = diff(prev.parents || [], next.parents || [], p => p.id);
+      for (const { cur } of d.changed) {
+        const pid = cur.profileId || cur.id;
+        if (!isUuid(pid)) continue;
+        await patch('profiles', 'id=eq.' + pid, { full_name: cur.name, phone: (cur.phones || [])[0] || null });
+        if (cur.guardianId && isUuid(cur.guardianId)) {
+          await patch('guardians', 'id=eq.' + cur.guardianId, { full_name: cur.name, phones: cur.phones || [] });
+        }
+      }
     }
 
     /* المدرسون */

@@ -282,8 +282,8 @@ function seed() {
 
   return {
     center: { name: '', photo: null, phone: '' },
-    admins, teachers, students, attendance, sessions, homework, payments, requests,
-    seq: { admin: 1000, teacher: 2103, student: 3130 }
+    admins, teachers, students, attendance, sessions, homework, payments, requests, parents: [],
+    seq: { admin: 1000, teacher: 2103, student: 3130, parent: 4000 }
   };
 }
 
@@ -310,6 +310,9 @@ function load() {
   DB.homework.forEach(h => { if (!h.status) h.status = 'open'; });
   (DB.teachers || []).forEach(t => { if (!Array.isArray(t.phones)) t.phones = t.phone ? [t.phone] : []; });
   (DB.admins || []).forEach(a => { if (!Array.isArray(a.phones)) a.phones = a.phone ? [a.phone] : []; });
+  if (!Array.isArray(DB.parents)) DB.parents = [];
+  if (!DB.seq) DB.seq = {};
+  if (!DB.seq.parent) DB.seq.parent = 4000;
   save();
 }
 function save() {
@@ -334,6 +337,8 @@ function clearSession() { session = null; try { localStorage.removeItem(LS_SESS)
 const teacherOf = id => DB.teachers.find(t => t.id === id);
 const studentOf = id => DB.students.find(s => s.id === id);
 const studentsOf = tid => DB.students.filter(s => s.teacherId === tid);
+const parentOf = id => (DB.parents || []).find(p => p.id === id);
+const kidsOfParent = p => (p && p.studentIds ? p.studentIds.map(id => studentOf(id)).filter(Boolean) : []);
 const attendanceOf = (sid, date) => DB.attendance.find(a => a.studentId === sid && a.date === date);
 const sessionsOf = sid => DB.sessions.filter(x => x.studentId === sid).sort((a, b) => b.date.localeCompare(a.date));
 const sessionOf = (sid, date) => DB.sessions.find(x => x.studentId === sid && x.date === date);
@@ -393,7 +398,8 @@ function accounts() {
   return [
     ...DB.admins.map(a => ({ role: 'admin', id: a.id, name: a.name, code: a.code })),
     ...DB.teachers.map(t => ({ role: 'teacher', id: t.id, name: t.name, code: t.code })),
-    ...DB.students.map(s => ({ role: 'student', id: s.id, name: s.name, code: s.code }))
+    ...DB.students.map(s => ({ role: 'student', id: s.id, name: s.name, code: s.code })),
+    ...(DB.parents || []).map(p => ({ role: 'parent', id: p.id, name: p.name, code: p.code }))
   ];
 }
 function findAccount(name, code) {
@@ -456,6 +462,7 @@ const MENU_BY_ROLE = {
     { key: 'reports', label: 'التقارير', ic: 'chart' },
     { key: 'students', label: 'الطلاب', ic: 'users', count: () => DB.students.length },
     { key: 'teachers', label: 'المحفظون', ic: 'teacher', count: () => DB.teachers.length },
+    { key: 'parents', label: 'أولياء الأمور', ic: 'users', count: () => (DB.parents || []).length },
     { key: 'admins', label: 'الإداريون', ic: 'shield', count: () => DB.admins.length },
     { key: 'money', label: 'الفلوس والمتأخرات', ic: 'card' },
     { key: 'audit', label: 'سجل التغييرات', ic: 'clock' },
@@ -1126,6 +1133,36 @@ function viewAdminTeachers() {
     searchBox('teachers', 'ابحث باسم المحفظ أو رقمه أو كوده') +
     '<div class="list">' + (cards || (q ? empty('search', 'لا يوجد محفظ بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')
       : empty('teacher', 'لا يوجد محفظون بعد', 'اضغط «إضافة محفظ» فوق لتبدأ.'))) + '</div>';
+}
+
+/* ---------- admin: parents ---------- */
+function viewAdminParents() {
+  const q = norm(qOf('parents'));
+  const all = DB.parents || [];
+  const list = all.filter(p => hits(q, p.name, (p.phones || []).join(' '), p.phone || '', p.code, kidsOfParent(p).map(s => s.name).join(' ')));
+  const cards = list.map(p => {
+    const kids = kidsOfParent(p);
+    const chips = kids.map(s => '<button type="button" class="badge" data-act="open-student" data-id="' + s.id + '" title="فتح صفحة الطالب">' + esc(s.name) + '</button>').join(' ');
+    return '<div class="card">' +
+      '<div class="row flat" style="padding:0;border:none;background:none">' +
+        av(p) +
+        '<div class="main"><div class="title">' + esc(p.name) + '</div>' +
+        '<div class="meta">' + esc(phonesLabel(personPhones(p, 'parent'))) + ' · كود الدخول ' + esc(p.code) + ' · ' + (kids.length === 1 ? 'طالب واحد' : kids.length + ' طلاب') + '</div></div>' +
+        '<div class="trail acts">' +
+          '<button class="act" data-act="edit-person" data-role="parent" data-id="' + p.id + '" title="تعديل بيانات ولي الأمر">' + icon('gear') + '<span>تعديل</span></button>' +
+          '<button class="act" data-act="reset-pw" data-id="' + (p.profileId || p.id) + '" data-name="' + esc(p.name) + '" title="إعادة تعيين كلمة السر">' + icon('key') + '<span>كلمة السر</span></button>' +
+          (kids.length === 1 ? '<button class="act" data-act="open-student" data-id="' + kids[0].id + '" title="فتح واجهة الطالب">' + icon('external') + '<span>فتح الطالب</span></button>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:12px">' + (chips || '<span class="badge">مش مربوط بأي طالب</span>') + '</div>' +
+    '</div>';
+  }).join('');
+
+  return '<div class="page-head"><h2>أولياء الأمور</h2><p>' + all.length + ' حساب ولي أمر، وكل واحد مربوط بالطلاب بتوعه</p></div>' +
+    searchBox('parents', 'ابحث باسم ولي الأمر أو رقمه أو كوده أو اسم الطالب') +
+    '<div class="list">' + (cards || (q
+      ? empty('search', 'لا يوجد ولي أمر بهذا البحث', 'جرّب اسمًا آخر أو امسح البحث.')
+      : empty('users', 'لا يوجد أولياء أمور بعد', 'حساب ولي الأمر بيتعمل من صفحة الطالب أو من قبول طلب تسجيل.'))) + '</div>';
 }
 
 /* ---------- admin: admins ---------- */
@@ -2104,9 +2141,9 @@ function renderSheet() {
 
   if (sh.kind === 'person') {
     const role = sh.role;
-    const rec = role === 'student' ? studentOf(sh.id) : role === 'teacher' ? teacherOf(sh.id) : adminOf(sh.id);
+    const rec = role === 'student' ? studentOf(sh.id) : role === 'teacher' ? teacherOf(sh.id) : role === 'parent' ? parentOf(sh.id) : adminOf(sh.id);
     if (!rec) { ui.sheet = null; box.hidden = true; box.innerHTML = ''; return; }
-    title = role === 'student' ? 'تعديل بيانات الطالب' : role === 'teacher' ? 'تعديل بيانات المحفظ' : 'تعديل بيانات الإداري';
+    title = role === 'student' ? 'تعديل بيانات الطالب' : role === 'teacher' ? 'تعديل بيانات المحفظ' : role === 'parent' ? 'تعديل بيانات ولي الأمر' : 'تعديل بيانات الإداري';
     body =
       '<label class="field"><span>الاسم</span><input id="shName" value="' + esc(rec.name) + '"></label>' +
       '<div class="field-row">' +
@@ -3000,7 +3037,7 @@ function render(scroll = true) {
   if (!session) return;
   const e = eff();
   const nav = NAV[e.role];
-  const subViews = e.role === 'admin' ? ['spage', 'students', 'teachers', 'admins', 'settings', 'audit', 'money']
+  const subViews = e.role === 'admin' ? ['spage', 'students', 'teachers', 'parents', 'admins', 'settings', 'audit', 'money']
     : e.role === 'teacher' ? ['spage', 'students', 'settings'] : [];
   if (!nav.some(n => n.key === ui.view) && subViews.indexOf(ui.view) < 0) ui.view = nav[0].key;
   if (e.role === 'admin' && ui.view === 'audit') ensureAudit();
@@ -3029,6 +3066,7 @@ function render(scroll = true) {
     html = ui.view === 'spage' ? viewAdminStudentPage()
       : ui.view === 'students' ? viewAdminStudents()
       : ui.view === 'teachers' ? viewAdminTeachers()
+      : ui.view === 'parents' ? viewAdminParents()
       : ui.view === 'admins' ? viewAdminAdmins()
       : ui.view === 'requests' ? viewAdminRequests()
       : ui.view === 'reports' ? viewAdminReports()
@@ -3767,7 +3805,7 @@ document.addEventListener('click', ev => {
     if (!sh) return;
     if (sh.kind === 'person') {
       const role = sh.role;
-      const rec = role === 'student' ? studentOf(sh.id) : role === 'teacher' ? teacherOf(sh.id) : adminOf(sh.id);
+      const rec = role === 'student' ? studentOf(sh.id) : role === 'teacher' ? teacherOf(sh.id) : role === 'parent' ? parentOf(sh.id) : adminOf(sh.id);
       if (!rec) { closeSheet(); return; }
       const nm = ($('#shName').value || '').trim();
       const code = ($('#shCode').value || '').trim();
