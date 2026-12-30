@@ -3376,9 +3376,9 @@ function syncInstallUI() {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const steps = $('#installSteps');
-  if (steps && (isIOS || !installEvt)) steps.hidden = false;
+  if (steps) steps.hidden = !(isIOS || !installEvt);
   const btn = $('#installBtn');
-  if (btn && !installEvt) btn.textContent = 'إزاي تثبّت الموقع كتطبيق';
+  if (btn) btn.textContent = installEvt ? 'تنزيل الموقع كتطبيق' : 'إزاي تثبّت الموقع كتطبيق';
 }
 window.addEventListener('online', () => {
   probeOnline().then(ok => {
