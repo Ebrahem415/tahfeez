@@ -2603,7 +2603,7 @@ function opsCard() {
         '<div class="trail">' + (h ? (hOk ? '<span class="badge ok">سليم</span>' : '<span class="badge miss">محتاج مراجعة</span>') : '<span class="badge">—</span>') + '</div>' +
       '</div>' +
       '<button class="btn ghost wide" style="margin-top:12px" data-act="run-backup">' + icon('download') + 'خُد نسخة احتياطية الآن</button>' +
-      '<div class="hint">خُد نسخة في أي وقت بالزرار ده. ولو آخر نسخة بقالها أكتر من ٨ أيام، الفحص بيرجّع «محتاج مراجعة». فيه كمان تصدير أسبوعي تلقائي من GitHub Actions.</div>' +
+      '<div class="hint">خُد نسخة في أي وقت بالزرار ده. وفيه كمان نسخة تلقائية كل يوم جوه قاعدة البيانات، وبتتشال بعد ١٤ يوم. ولو آخر نسخة بقالها أكتر من ٨ أيام، الفحص بيرجّع «محتاج مراجعة».</div>' +
     '</div>';
 }
 
