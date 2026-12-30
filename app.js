@@ -8,6 +8,12 @@
 const LS_DATA = 'tahfeez_demo_v6';
 const LS_SESS = 'tahfeez_session_v6';
 
+/* مفتاح التحويل إلى قاعدة البيانات السحابية:
+   false = البيانات المحلية (النموذج التجريبي كما هو)
+   true  = القراءة والكتابة على Supabase عبر RLS */
+const USE_CLOUD = true;
+let CLOUD_SNAP = null;
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -305,7 +311,16 @@ function load() {
   (DB.admins || []).forEach(a => { if (!Array.isArray(a.phones)) a.phones = a.phone ? [a.phone] : []; });
   save();
 }
-function save() { try { localStorage.setItem(LS_DATA, JSON.stringify(DB)); } catch (e) {} }
+function save() {
+  if (USE_CLOUD && window.TFCloud && TFCloud.isOn()) {
+    const prev = CLOUD_SNAP;
+    TFCloud.sync(prev, DB)
+      .then(() => { CLOUD_SNAP = JSON.parse(JSON.stringify(DB)); })
+      .catch(err => { toast('تعذّر الحفظ على الخادم'); console.error(err); });
+    return;
+  }
+  try { localStorage.setItem(LS_DATA, JSON.stringify(DB)); } catch (e) {}
+}
 function saveSession() { try { localStorage.setItem(LS_SESS, JSON.stringify(session)); } catch (e) {} }
 function clearSession() { session = null; try { localStorage.removeItem(LS_SESS); } catch (e) {} }
 
@@ -1344,7 +1359,7 @@ function iconFromPhoto(photo, size) {
 
 let lastIconKey = null;
 function applyInstallBrand() {
-  const c = DB.center || {};
+  const c = (DB && DB.center) || {};
   const key = (c.photo || '') + '|' + (c.name || '') + '|' + (c.iconUrl || '');
   if (key === lastIconKey) return;
   lastIconKey = key;
@@ -1429,7 +1444,7 @@ function installBlock() {
 }
 
 function applyBrand() {
-  const c = DB.center || { name: 'مركز تحفيظ القرآن الكريم', photo: null };
+  const c = (DB && DB.center) || { name: 'مركز تحفيظ القرآن الكريم', photo: null, phone: '' };
   document.title = c.name;
   /* الآيفون بياخد اسم التطبيق من الميتا دي وقت الإضافة، مش من المانيفست */
   const words = String(c.name || '').trim().split(/\s+/);
@@ -1672,7 +1687,7 @@ const docSection = (title, body, hint) =>
   (hint ? '<span>' + esc(hint) + '</span>' : '') + '</div>' + body + '</section>';
 
 function docShell(title, period, body, filters) {
-  const c = DB.center || {};
+  const c = (DB && DB.center) || {};
   return '<div class="doc">' +
     '<header class="doc-head">' +
       '<div class="doc-brand">' +
@@ -1907,6 +1922,7 @@ function enter() {
 }
 
 function doLogout() {
+  if (USE_CLOUD && window.TFCloud) { TFCloud.signOut(); CLOUD_SNAP = null; }
   ui.menuOpen = false;
   ui.sheet = null;
   renderSheet();
@@ -2599,11 +2615,38 @@ $('#impBack').addEventListener('click', () => {
 });
 
 /* login */
-$('#loginForm').addEventListener('submit', ev => {
+$('#loginForm').addEventListener('submit', async ev => {
   ev.preventDefault();
   const name = $('#lgName').value, code = $('#lgCode').value;
-  const acc = findAccount(name, code);
   const err = $('#lgErr');
+
+  if (USE_CLOUD && window.TFCloud) {
+    const btn = $('#loginForm').querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    try {
+      const who = await TFCloud.signIn(name, code);
+      if (who.role === 'parent') {
+        await TFCloud.signOut();
+        err.textContent = 'واجهة ولي الأمر لسه مش جاهزة في النسخة دي';
+        err.hidden = false;
+        return;
+      }
+      err.hidden = true;
+      session = { role: who.role, id: who.id, as: null };
+      saveSession();
+      DB = await TFCloud.loadAll();
+      CLOUD_SNAP = JSON.parse(JSON.stringify(DB));
+      enter();
+    } catch (e) {
+      err.textContent = e && e.code === 'name-mismatch' ? 'الاسم لا يطابق الكود' : 'الاسم أو الكود غير صحيح';
+      err.hidden = false;
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+    return;
+  }
+
+  const acc = findAccount(name, code);
   if (acc.err) { err.textContent = acc.err; err.hidden = false; return; }
   err.hidden = true;
   session = { role: acc.role, id: acc.id, as: null };
@@ -2637,7 +2680,9 @@ if (installBtn) installBtn.addEventListener('click', () => {
   if (steps) steps.hidden = !steps.hidden;
 });
 
-$('#resetDemo').addEventListener('click', () => {
+const resetDemoBtn = $('#resetDemo');
+if (resetDemoBtn && USE_CLOUD) resetDemoBtn.hidden = true;
+if (resetDemoBtn) resetDemoBtn.addEventListener('click', () => {
   DB = seed(); save(); doLogout(); applyBrand();
   toast('تم إعادة ضبط البيانات التجريبية');
 });
@@ -2675,7 +2720,24 @@ if (joinForm) joinForm.addEventListener('submit', ev => {
 });
 
 /* boot */
+async function cloudBoot() {
+  try {
+    const sess = await TFCloud.restore();
+    if (!sess) { document.body.classList.add('logged-out'); applyBrand(); return; }
+    session = { role: sess.role, id: sess.id, as: null };
+    DB = await TFCloud.loadAll();
+    CLOUD_SNAP = JSON.parse(JSON.stringify(DB));
+    applyBrand();
+    enter();
+  } catch (e) {
+    document.body.classList.add('logged-out');
+    toast('تعذّر الاتصال بالخادم');
+    console.error(e);
+  }
+}
+
 (function boot() {
+  if (USE_CLOUD && window.TFCloud) { cloudBoot(); return; }
   load();
   applyBrand();
   try { session = JSON.parse(localStorage.getItem(LS_SESS)); } catch (e) { session = null; }
