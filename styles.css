@@ -509,6 +509,16 @@ body.joining .demo-box{display:none}
 }
 .add-toggle:hover{background:#FBFBF7}
 .add-toggle svg{width:17px;height:17px}
+.audit-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:760px){.audit-filters{grid-template-columns:repeat(4,1fr)}}
+.audit-chg{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.audit-chg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.audit-chg-row .k{color:var(--muted);min-width:70px}
+.audit-chg-row .o{color:#8a4b2f;text-decoration:line-through;text-decoration-color:#c9a}
+.audit-chg-row .sep{color:var(--muted)}
+.audit-chg-row .n{color:var(--accent);font-weight:600}
+.skeleton-row{height:64px;border-radius:16px;background:linear-gradient(90deg,#f2f2ec 25%,#f8f8f3 50%,#f2f2ec 75%);background-size:200% 100%;animation:sk 1.3s infinite;margin-bottom:10px}
+@keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .tool-row{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .tool-row .btn{flex:0 0 auto}
 .doc-table-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:2px}
