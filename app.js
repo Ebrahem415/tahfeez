@@ -442,6 +442,7 @@ const MENU_BY_ROLE = {
     { key: 'students', label: 'الطلاب', ic: 'users', count: () => DB.students.length },
     { key: 'teachers', label: 'المحفظون', ic: 'teacher', count: () => DB.teachers.length },
     { key: 'admins', label: 'الإداريون', ic: 'shield', count: () => DB.admins.length },
+    { key: 'audit', label: 'سجل التغييرات', ic: 'clock' },
     { key: 'settings', label: 'الإعدادات', ic: 'gear' }
   ],
   teacher: [
@@ -2372,14 +2373,136 @@ window.addEventListener('afterprint', () => {
   if (box) box.innerHTML = '';
 });
 
+/* ---------- admin: سجل التغييرات ---------- */
+const AUDIT_TABLES = { students: 'طالب', teachers: 'محفظ', profiles: 'حساب', attendance: 'حضور', payments: 'دفعة' };
+const AUDIT_ACTIONS = { insert: 'إضافة', update: 'تعديل', delete: 'حذف' };
+const AUDIT_ROLES = { admin: 'إداري', teacher: 'محفظ', student: 'طالب', parent: 'ولي أمر' };
+const AUDIT_FIELDS = {
+  full_name: 'الاسم', name: 'الاسم', teacher_id: 'المحفظ', days: 'أيام الحضور', fee: 'الاشتراك',
+  juz: 'الجزء', surah_id: 'السورة', ayah: 'الآية', status: 'الحالة', date: 'التاريخ',
+  amount: 'المبلغ', month: 'الشهر', paid_on: 'تاريخ الدفع', phone: 'الرقم', phones: 'الأرقام',
+  student_phones: 'أرقام الطالب', role: 'الدور', code: 'الكود', active: 'نشط', profile_id: 'الحساب',
+  center_id: 'المركز', relation: 'صفة ولي الأمر', body: 'النص', notes: 'ملاحظات', recorded_by: 'سجّلها'
+};
+const auditField = k => AUDIT_FIELDS[k] || k;
+function auditValue(k, v) {
+  if (v === null || v === undefined || v === '') return '—';
+  if (k === 'teacher_id') { const t = teacherOf(v); return t ? t.name : '—'; }
+  if (k === 'days' && Array.isArray(v)) return v.map(d => DAY_NAMES[d] || d).join('، ');
+  if (k === 'surah_id' && window.SURAH_NAME) { try { return SURAH_NAME(Number(v)) || String(v); } catch (e) { return String(v); } }
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
+}
+function auditWhen(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '—';
+  const p = n => String(n).padStart(2, '0');
+  const day = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  return fmtShort(day) + ' · ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function auditPeople() {
+  const seen = {};
+  return [].concat(DB.admins || [], DB.teachers || []).filter(p => {
+    if (!p || !p.name || seen[p.name]) return false;
+    seen[p.name] = 1; return true;
+  }).map(p => p.name);
+}
+let auditBusy = false;
+async function ensureAudit() {
+  const a = ui.audit || (ui.audit = {});
+  if (a.loaded || auditBusy) return;
+  if (!(USE_CLOUD && window.TFCloud && TFCloud.isOn())) {
+    a.loaded = true; a.rows = []; a.offline = true;
+    render(false);
+    return;
+  }
+  auditBusy = true;
+  a.loading = true;
+  a.err = '';
+  try {
+    a.rows = await TFCloud.loadAudit({
+      from: ui.auditFrom || '', to: ui.auditTo || '',
+      actor: ui.auditActor || '', table: ui.auditTable || '', limit: 200
+    }) || [];
+    a.loaded = true;
+  } catch (e) {
+    console.error(e);
+    a.err = 'تعذّر تحميل السجل';
+    a.rows = [];
+    a.loaded = true;
+  }
+  a.loading = false;
+  auditBusy = false;
+  render(false);
+}
+function auditRefresh() {
+  ui.audit = { loaded: false };
+  render(false);
+}
+function viewAdminAudit() {
+  const a = ui.audit || {};
+  const opt = (v, label, cur) => '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(label) + '</option>';
+  const filters = '<div class="form-card" style="margin-bottom:14px">' +
+    '<div class="audit-filters">' +
+      '<label class="field"><span>من تاريخ</span><input type="date" dir="ltr" data-audit="from" value="' + esc(ui.auditFrom || '') + '"></label>' +
+      '<label class="field"><span>إلى تاريخ</span><input type="date" dir="ltr" data-audit="to" value="' + esc(ui.auditTo || '') + '"></label>' +
+      '<label class="field"><span>الشخص</span><select data-audit="actor">' + opt('', 'كل الأشخاص', ui.auditActor || '') +
+        auditPeople().map(n => opt(n, n, ui.auditActor || '')).join('') + '</select></label>' +
+      '<label class="field"><span>النوع</span><select data-audit="table">' + opt('', 'كل الأنواع', ui.auditTable || '') +
+        Object.keys(AUDIT_TABLES).map(k => opt(k, AUDIT_TABLES[k], ui.auditTable || '')).join('') + '</select></label>' +
+    '</div>' +
+    '<div class="tool-row" style="margin:10px 0 0">' +
+      '<button class="btn ghost sm" data-act="audit-today">اليوم</button>' +
+      '<button class="btn ghost sm" data-act="audit-week">آخر 7 أيام</button>' +
+      '<button class="btn ghost sm" data-act="audit-month">آخر 30 يومًا</button>' +
+      '<button class="btn ghost sm" data-act="audit-clear">مسح الفلاتر</button>' +
+      '<button class="btn ghost sm" data-act="audit-reload">تحديث</button>' +
+    '</div>' +
+  '</div>';
+
+  let body;
+  if (a.offline) {
+    body = empty('shield', 'السجل يعمل على النسخة السحابية', 'النسخة التجريبية المحلية ما بتسجّلش تغييرات.');
+  } else if (a.loading || (!a.loaded && !a.rows)) {
+    body = '<div class="list"><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div></div>';
+  } else if (a.err) {
+    body = empty('alert', a.err, 'جرّب «تحديث» تاني.');
+  } else if (!(a.rows || []).length) {
+    body = empty('clock', 'لا توجد تغييرات في هذه الفترة', 'أي إضافة أو تعديل أو حذف على الطلاب أو الحضور أو الدفعات أو الحسابات هيظهر هنا.');
+  } else {
+    body = '<div class="list">' + a.rows.map(r => {
+      const keys = r.changes ? Object.keys(r.changes) : [];
+      const det = keys.length ? '<div class="audit-chg">' + keys.slice(0, 6).map(k =>
+          '<div class="audit-chg-row"><span class="k">' + esc(auditField(k)) + '</span>' +
+          '<span class="o">' + esc(auditValue(k, r.changes[k].old)) + '</span>' +
+          '<span class="sep">←</span>' +
+          '<span class="n">' + esc(auditValue(k, r.changes[k].new)) + '</span></div>').join('') +
+          (keys.length > 6 ? '<div class="hint">و' + (keys.length - 6) + ' حقل آخر</div>' : '') + '</div>' : '';
+      const badge = r.action === 'delete' ? 'miss' : r.action === 'insert' ? 'ok' : 'due';
+      return '<div class="row col"><div class="row-top">' +
+        '<div class="main"><div class="title">' + esc(r.label || '—') + '</div>' +
+        '<div class="meta">' + esc(AUDIT_TABLES[r.table_name] || r.table_name) + ' · ' + esc(r.actor_name || 'غير معروف') +
+          (r.actor_role ? ' (' + esc(AUDIT_ROLES[r.actor_role] || r.actor_role) + ')' : '') +
+          ' · ' + esc(auditWhen(r.at)) + '</div></div>' +
+        '<div class="trail"><span class="badge ' + badge + '">' + esc(AUDIT_ACTIONS[r.action] || r.action) + '</span></div>' +
+      '</div>' + det + '</div>';
+    }).join('') + '</div>' +
+    (a.rows.length >= 200 ? '<p class="hint" style="margin:10px 2px">معروض آخر 200 تغيير — ضيّق الفترة عشان تشوف الأقدم.</p>' : '');
+  }
+
+  return '<div class="page-head"><h2>سجل التغييرات</h2><p>مين عدّل إيه وامتى — للطلاب والحضور والدفعات والحسابات</p></div>' +
+    filters + body;
+}
+
 /* ---------- render ---------- */
 function render(scroll = true) {
   if (!session) return;
   const e = eff();
   const nav = NAV[e.role];
-  const subViews = e.role === 'admin' ? ['spage', 'students', 'teachers', 'admins', 'settings']
+  const subViews = e.role === 'admin' ? ['spage', 'students', 'teachers', 'admins', 'settings', 'audit']
     : e.role === 'teacher' ? ['spage', 'students', 'settings'] : [];
   if (!nav.some(n => n.key === ui.view) && subViews.indexOf(ui.view) < 0) ui.view = nav[0].key;
+  if (e.role === 'admin' && ui.view === 'audit') ensureAudit();
 
   $('#todayLine').innerHTML = '<span class="tl-h">' + fmtHijri(today()) + '</span><span class="tl-g">' + fmtLong(today()) + '</span>';
   $('#whoTag').textContent = e.role === 'admin' ? 'الإدارة' : e.role === 'teacher' ? 'المحفظ' : e.role === 'parent' ? 'ولي الأمر' : 'الطالب';
@@ -2403,6 +2526,7 @@ function render(scroll = true) {
       : ui.view === 'admins' ? viewAdminAdmins()
       : ui.view === 'requests' ? viewAdminRequests()
       : ui.view === 'reports' ? viewAdminReports()
+      : ui.view === 'audit' ? viewAdminAudit()
       : ui.view === 'settings' ? viewSettings()
       : viewAdminHome();
   } else if (e.role === 'teacher') {
@@ -2602,6 +2726,11 @@ document.addEventListener('click', ev => {
     toast('تمت إضافة ' + name + ' — كود الدخول ' + code);
     return;
   }
+  if (act === 'audit-today') { ui.auditFrom = today(); ui.auditTo = today(); auditRefresh(); return; }
+  if (act === 'audit-week') { ui.auditFrom = daysAgo(6); ui.auditTo = today(); auditRefresh(); return; }
+  if (act === 'audit-month') { ui.auditFrom = daysAgo(29); ui.auditTo = today(); auditRefresh(); return; }
+  if (act === 'audit-clear') { ui.auditFrom = ''; ui.auditTo = ''; ui.auditActor = ''; ui.auditTable = ''; auditRefresh(); return; }
+  if (act === 'audit-reload') { auditRefresh(); return; }
   if (act === 'exp-students') { exportStudentsCsv(); return; }
   if (act === 'exp-payments') { exportPaymentsCsv(); return; }
   if (act === 'imp-open') { ui.imp = null; ui.impOpen = true; ui.addOpen = false; render(false); return; }
@@ -3146,7 +3275,16 @@ const logoutBtn = $('#logoutBtn');
 if (logoutBtn) logoutBtn.addEventListener('click', doLogout);
 document.addEventListener('change', ev => {
   const t = ev.target;
-  if (t && t.id === 'impFile' && t.files && t.files[0]) handleImportFile(t.files[0]);
+  if (!t) return;
+  if (t.id === 'impFile' && t.files && t.files[0]) { handleImportFile(t.files[0]); return; }
+  if (t.dataset && t.dataset.audit) {
+    const k = t.dataset.audit;
+    if (k === 'from') ui.auditFrom = t.value;
+    else if (k === 'to') ui.auditTo = t.value;
+    else if (k === 'actor') ui.auditActor = t.value;
+    else if (k === 'table') ui.auditTable = t.value;
+    auditRefresh();
+  }
 });
 
 $('#impBack').addEventListener('click', () => {
