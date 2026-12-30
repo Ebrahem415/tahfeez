@@ -314,6 +314,12 @@ function load() {
 }
 function save() {
   if (USE_CLOUD && window.TFCloud && TFCloud.isOn()) {
+    if (!navigator.onLine && CLOUD_SNAP) {
+      toast('أنت غير متصل — التعديل لم يُحفظ');
+      DB = JSON.parse(JSON.stringify(CLOUD_SNAP));
+      render(false);
+      return;
+    }
     const prev = CLOUD_SNAP;
     TFCloud.sync(prev, DB)
       .then(() => { CLOUD_SNAP = JSON.parse(JSON.stringify(DB)); })
@@ -1870,8 +1876,8 @@ function applyInstallBrand() {
 
 /* تثبيت التطبيق */
 let installEvt = null;
-window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installEvt = ev; render(false); });
-window.addEventListener('appinstalled', () => { installEvt = null; toast('تم تثبيت التطبيق على جهازك'); });
+window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installEvt = ev; syncInstallUI(); render(false); });
+window.addEventListener('appinstalled', () => { installEvt = null; syncInstallUI(); toast('تم تثبيت التطبيق على جهازك'); });
 
 function installBlock() {
   const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
@@ -2503,6 +2509,7 @@ function render(scroll = true) {
     : e.role === 'teacher' ? ['spage', 'students', 'settings'] : [];
   if (!nav.some(n => n.key === ui.view) && subViews.indexOf(ui.view) < 0) ui.view = nav[0].key;
   if (e.role === 'admin' && ui.view === 'audit') ensureAudit();
+  syncOnlineUI();
 
   $('#todayLine').innerHTML = '<span class="tl-h">' + fmtHijri(today()) + '</span><span class="tl-g">' + fmtLong(today()) + '</span>';
   $('#whoTag').textContent = e.role === 'admin' ? 'الإدارة' : e.role === 'teacher' ? 'المحفظ' : e.role === 'parent' ? 'ولي الأمر' : 'الطالب';
@@ -3336,6 +3343,64 @@ $$('.demo-row').forEach(r => r.addEventListener('click', () => {
 }));
 
 /* التثبيت بيقرا المانيفست من الـservice worker، فلازم يكون شغال قبل التثبيت */
+/* ---------- حالة الاتصال ---------- */
+function isStandalone() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+}
+function setOfflineUI(off) {
+  window.__tfOffline = !!off;
+  const bar = $('#offlineBar');
+  if (bar) bar.hidden = !off;
+  document.body.classList.toggle('is-offline', !!off);
+}
+function syncOnlineUI() {
+  setOfflineUI(navigator.onLine === false || window.__tfOffline === true);
+}
+async function probeOnline() {
+  if (navigator.onLine === false) { setOfflineUI(true); return false; }
+  try {
+    await fetch('./manifest.webmanifest?ping=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+    setOfflineUI(false);
+    return true;
+  } catch (e) {
+    setOfflineUI(true);
+    return false;
+  }
+}
+window.addEventListener('tf-offline', () => syncOnlineUI());
+function syncInstallUI() {
+  const cta = $('.install-cta');
+  if (!cta) return;
+  if (isStandalone()) { cta.hidden = true; return; }
+  cta.hidden = false;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const steps = $('#installSteps');
+  if (steps && (isIOS || !installEvt)) steps.hidden = false;
+  const btn = $('#installBtn');
+  if (btn && !installEvt) btn.textContent = 'إزاي تثبّت الموقع كتطبيق';
+}
+window.addEventListener('online', () => {
+  probeOnline().then(ok => {
+    if (!ok) return;
+    toast('رجع الاتصال');
+    if (USE_CLOUD && window.TFCloud && TFCloud.isOn() && session) reloadCloud();
+  });
+});
+function reloadCloud() {
+  if (USE_CLOUD && window.TFCloud && TFCloud.isOn() && session) {
+    TFCloud.loadAll().then(d => {
+      DB = d;
+      CLOUD_SNAP = JSON.parse(JSON.stringify(DB));
+      render(false);
+    }).catch(() => {});
+  }
+}
+window.addEventListener('offline', () => {
+  setOfflineUI(true);
+  toast('انقطع الاتصال — التعديلات مقفولة لحد ما يرجع');
+});
+
 function readyForInstall(reloadIfNeeded) {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return true;
   if (navigator.serviceWorker.controller) return true;
@@ -3353,6 +3418,10 @@ if (installBtn) installBtn.addEventListener('click', () => {
   const steps = $('#installSteps');
   if (steps) steps.hidden = !steps.hidden;
 });
+
+syncInstallUI();
+syncOnlineUI();
+probeOnline();
 
 const resetDemoBtn = $('#resetDemo');
 if (resetDemoBtn && USE_CLOUD) resetDemoBtn.hidden = true;
