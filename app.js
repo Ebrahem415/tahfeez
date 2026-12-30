@@ -1871,6 +1871,11 @@ function viewAdminPayments() {
 /* ---------- settings ---------- */
 function meRecord() {
   const e = eff();
+  if (e.role === 'parent') {
+    const list = DB.parents || [];
+    return list.find(p => p.profileId === e.id) || list.find(p => p.id === e.id) ||
+      { id: e.id, name: e.name || '', phones: e.phone ? [e.phone] : [] };
+  }
   return e.role === 'admin' ? DB.admins.find(a => a.id === e.id)
     : e.role === 'teacher' ? teacherOf(e.id) : studentOf(e.id);
 }
@@ -1938,12 +1943,12 @@ function settingsPage(page) {
   let body = '';
   if (page === 'me') {
     body = '<div class="card">' +
-        '<div class="set-photo">' + bigAvatar(me.name, myPhoto, false) +
+        (e.role === 'parent' ? '' : '<div class="set-photo">' + bigAvatar(me.name, myPhoto, false) +
           '<div class="set-photo-act">' +
             '<label class="btn ghost sm file-btn">' + icon('camera') + 'تغيير الصورة<input type="file" id="phMe" accept="image/*"></label>' +
             (myPhoto ? '<button class="btn ghost sm" data-act="rm-photo">إزالة</button>' : '') +
           '</div>' +
-        '</div>' +
+        '</div>') +
         '<label class="field"><span>الاسم الظاهر</span><input id="setName" value="' + esc(me.name) + '"></label>' +
         '<div class="hint">الاسم ده اللي بيظهر في القوائم والتقارير.</div>' +
         '<div class="field"><span>أرقام الهاتف</span>' + phoneList('setph', personPhones(me, e.role)) +
@@ -3161,7 +3166,7 @@ function render(scroll = true) {
       : ui.view === 'settings' ? viewSettings()
       : viewTeacherHome();
   } else if (e.role === 'parent') {
-    html = ui.view === 'settings' ? viewAccountSimple() : viewParentChild();
+    html = ui.view === 'settings' ? viewSettings() : viewParentChild();
   } else {
     html = ui.view === 'settings' ? viewSettings() : viewStudentCard();
   }
