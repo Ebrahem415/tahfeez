@@ -1175,7 +1175,7 @@ function viewAdminRequests() {
         dlRow('اسم الطالب', r.name) +
         dlRow('ولي الأمر', r.guardian) +
         dlRow('تاريخ الطلب', fmtHijri(r.date) + ' · ' + fmtLong(r.date)) +
-        dlRow('كود الطالب', r.code || 'لم يُكتب') +
+        '<div class="field"><span>كود الطالب في المركز</span><input id="rqc' + r.id + '" value="' + esc(r.code || '') + '" inputmode="numeric" dir="ltr" placeholder="مثال: 3101"><em class="hint">لو الطالب مسجل بالفعل، اكتب كوده هنا عشان ولي الأمر يتربط بيه. لو مش مسجل، سجّله الأول من «الطلاب».</em></div>' +
         dlRow('ملاحظة ولي الأمر', r.note || 'لا يوجد') +
         dlRow('الحالة', 'بانتظار المراجعة') +
       '</div>' +
@@ -2827,7 +2827,9 @@ document.addEventListener('click', ev => {
     const rq = DB.requests.find(x => x.id === b.dataset.id);
     if (!rq) return;
     b.disabled = true;
-    TFCloud.approveRegistration(rq.id, rq.code || b.dataset.code || '', rq.days || null).then(res => {
+    const codeEl = $('#rqc' + b.dataset.id);
+    const typedCode = codeEl ? codeEl.value.trim() : '';
+    TFCloud.approveRegistration(rq.id, typedCode || rq.code || b.dataset.code || '', rq.days || null).then(res => {
       b.disabled = false;
       showCredentials((res && res.parent_name) || rq.guardian, (res && res.parent_code) || '', (res && res.temp_password) || '', (res && res.student) || '');
       DB.requests = DB.requests.filter(x => x.id !== rq.id);
