@@ -453,6 +453,7 @@ const MENU_BY_ROLE = {
     { key: 'students', label: 'الطلاب', ic: 'users', count: () => DB.students.length },
     { key: 'teachers', label: 'المحفظون', ic: 'teacher', count: () => DB.teachers.length },
     { key: 'admins', label: 'الإداريون', ic: 'shield', count: () => DB.admins.length },
+    { key: 'money', label: 'الفلوس والمتأخرات', ic: 'card' },
     { key: 'audit', label: 'سجل التغييرات', ic: 'clock' },
     { key: 'settings', label: 'الإعدادات', ic: 'gear' }
   ],
@@ -1204,7 +1205,32 @@ function viewAdminRequests() {
     '</div>'
   ).join('');
 
-  return '<div class="page-head"><h2>طلبات التسجيل</h2><p>الطلبات الواردة من صفحة التسجيل العامة</p></div>' +
+  const tabs = '<div class="tool-row" style="margin-bottom:12px">' +
+    '<button class="btn ' + (ui.reqTab === 'decided' ? 'ghost' : 'primary') + ' sm" data-act="req-tab" data-tab="pending">بانتظار المراجعة (' + DB.requests.length + ')</button>' +
+    '<button class="btn ' + (ui.reqTab === 'decided' ? 'primary' : 'ghost') + ' sm" data-act="req-tab" data-tab="decided">تمت مراجعتها</button>' +
+    '</div>';
+
+  if (ui.reqTab === 'decided') {
+    const d = ui.decided || {};
+    const rows2 = (d.rows || []).filter(r => hits(qr, r.full_name, r.guardian_name, r.student_code)).map(r => {
+      const ok = r.status === 'approved';
+      return '<div class="card">' +
+        '<div class="row flat" style="padding:0;border:none;background:none">' +
+          '<div class="main"><div class="title">' + esc(r.full_name) + '</div>' +
+          '<div class="meta">ولي الأمر: ' + esc(r.guardian_name || '—') + ' · ' + esc((r.phones || [])[0] || '') +
+            ' · كود الطالب ' + esc(r.student_code || '—') + '</div></div>' +
+          '<div class="trail"><span class="badge ' + (ok ? 'ok' : 'miss') + '">' + (ok ? 'مقبول' : 'مرفوض') + '</span></div>' +
+        '</div>' +
+        (r.decided_at ? '<div class="hint">اتقرر ' + esc(fmtShort(String(r.decided_at).slice(0, 10))) + '</div>' : '') +
+        (!ok && r.reject_reason ? '<div class="hint">سبب الرفض: ' + esc(r.reject_reason) + '</div>' : '') +
+      '</div>';
+    }).join('');
+    return '<div class="page-head"><h2>طلبات التسجيل</h2><p>الطلبات الواردة من صفحة التسجيل العامة</p></div>' + tabs +
+      (d.loading || !d.rows ? '<div class="list"><div class="skeleton-row"></div></div>'
+        : (rows2 || empty('inbox', 'لا توجد طلبات مُراجَعة', 'الطلبات اللي اتقبلت أو اترفضت هتظهر هنا مع سبب الرفض.')));
+  }
+
+  return '<div class="page-head"><h2>طلبات التسجيل</h2><p>الطلبات الواردة من صفحة التسجيل العامة</p></div>' + tabs +
     searchBox('requests', 'ابحث باسم الطالب أو ولي الأمر') +
     (rows || empty('inbox', qOf('requests') ? 'لا يوجد طلب بهذا الاسم' : 'لا توجد طلبات', qOf('requests') ? 'جرّب اسمًا آخر أو امسح البحث.' : 'كل الطلبات تمت مراجعتها.'));
 }
@@ -1707,6 +1733,7 @@ function viewAdminPayments() {
       '<div class="trail">' + (st === 'full' ? '<span class="badge ok">مكتمل</span>'
         : st === 'part' ? '<span class="badge due">متبقي ' + due + '</span>'
         : '<span class="badge">لم يُدفع</span>') +
+        (p ? '<button class="act" data-act="print-receipt" data-id="' + p.id + '" title="طبع إيصال الدفعة">' + icon('download') + '<span>إيصال</span></button>' : '') +
         '<button class="btn ghost sm" data-act="pay-ask" data-id="' + s.id + '">' + (paid > 0 ? 'تعديل الدفع' : 'تسجيل الدفع') + '</button>' + '</div>' +
     '</div>' +
     (editing ? '<div class="row-panel">' +
@@ -2542,6 +2569,168 @@ function viewAdminAudit() {
     filters + body;
 }
 
+function ensureDecided() {
+  const d = ui.decided || (ui.decided = {});
+  if (d.loading || d.rows) return;
+  if (!(USE_CLOUD && window.TFCloud)) { d.rows = []; return; }
+  d.loading = true;
+  TFCloud.loadRegistrations('all')
+    .then(rows => { d.rows = (rows || []).filter(r => r.status !== 'pending'); d.loading = false; render(false); })
+    .catch(() => { d.rows = []; d.loading = false; render(false); });
+}
+
+/* ---------- الفلوس: المتأخرات وتقفيل الشهور ---------- */
+function ensureMoney() {
+  const m = ui.money || (ui.money = { tab: 'arrears', month: monthKey(today()) });
+  if (m.loading) return;
+  if (m.arrears && m.months) return;
+  if (!(USE_CLOUD && window.TFCloud)) { m.arrears = []; m.months = []; return; }
+  m.loading = true; m.err = '';
+  const month = m.month || monthKey(today());
+  Promise.all([TFCloud.loadArrears(month), TFCloud.loadMonthStatus()])
+    .then(([arr, mon]) => { m.arrears = arr || []; m.months = mon || []; m.loading = false; render(false); })
+    .catch(() => { m.err = 'تعذّر تحميل بيانات الفلوس — جرّب تحديث'; m.loading = false; render(false); });
+}
+
+function moneyTabBtn(key, label, cur) {
+  return '<button class="btn ' + (cur === key ? 'primary' : 'ghost') + ' sm" data-act="money-tab" data-tab="' + key + '">' + label + '</button>';
+}
+
+function viewAdminMoney() {
+  const m = ui.money || { tab: 'arrears', month: monthKey(today()) };
+  const tabs = '<div class="tool-row" style="margin-bottom:12px">' +
+    moneyTabBtn('arrears', 'المتأخرات', m.tab) + moneyTabBtn('close', 'تقفيل الشهور', m.tab) +
+    '<button class="btn ghost sm" data-act="money-reload">' + icon('clock') + 'تحديث</button></div>';
+
+  if (m.tab === 'close') {
+    const rows = (m.months || []).slice().sort((a, b) => (b.month || '').localeCompare(a.month || ''));
+    const known = {};
+    rows.forEach(r => { known[r.month] = 1; });
+    const payMonths = Array.from(new Set((DB.payments || []).map(p => p.month))).filter(x => x && !known[x]).sort().reverse();
+    const openRows = payMonths.map(mo => {
+      const list = (DB.payments || []).filter(p => p.month === mo);
+      const total = list.reduce((n, p) => n + (Number(p.amount) || 0), 0);
+      return '<div class="card">' +
+        '<div class="row flat" style="padding:0;border:none;background:none">' +
+          '<div class="main"><div class="title">' + esc(monthLabel(mo)) + '</div>' +
+          '<div class="meta">' + list.length + ' دفعة · إجمالي ' + total + ' ج.م · الشهر مفتوح</div></div>' +
+          '<div class="trail"><span class="badge">مفتوح</span></div>' +
+        '</div>' +
+        '<div class="field" style="margin-top:10px"><span>ملاحظة التقفيل (اختياري)</span><input id="closeNote-' + esc(mo) + '" placeholder="مثال: تم مراجعة كل الدفعات"></div>' +
+        '<button class="btn primary wide" data-act="close-month" data-month="' + esc(mo) + '">تقفيل شهر ' + esc(monthLabel(mo)) + '</button>' +
+        '<div class="hint">التقفيل بيمنع أي إضافة أو تعديل أو حذف لدفعات الشهر ده. مفيش دفعة بتتمسح أو بتتغير وقت التقفيل.</div>' +
+      '</div>';
+    }).join('');
+    const closedRows = rows.map(r => {
+      const open = !!r.reopened_at;
+      return '<div class="card">' +
+        '<div class="row flat" style="padding:0;border:none;background:none">' +
+          '<div class="main"><div class="title">' + esc(monthLabel(r.month)) + '</div>' +
+          '<div class="meta">' + (r.payments_count || 0) + ' دفعة · ' + (r.students_count || 0) + ' طالب · إجمالي ' + (Number(r.total_amount) || 0) + ' ج.م' +
+            (r.closed_at ? ' · اتقفل ' + esc(fmtShort(String(r.closed_at).slice(0, 10))) : '') +
+            (r.closed_by_name ? ' بواسطة ' + esc(r.closed_by_name) : '') + '</div></div>' +
+          '<div class="trail">' + (open ? '<span class="badge">اتفتح تاني</span>' : '<span class="badge ok">مقفول</span>') + '</div>' +
+        '</div>' +
+        (open
+          ? '<div class="hint">سبب الفتح: ' + esc(r.reopen_reason || '—') + '</div>'
+          : (ui.reopenMonth === r.month
+            ? '<div class="row-panel" style="margin-top:10px"><span class="lbl">سبب فتح الشهر</span>' +
+              '<textarea id="reopenReason" rows="2" placeholder="مثال: دفعة اتسجلت بالغلط"></textarea>' +
+              '<div class="panel-actions">' +
+                '<button class="btn danger sm" data-act="do-reopen" data-month="' + esc(r.month) + '">تأكيد الفتح</button>' +
+                '<button class="btn ghost sm" data-act="cancel-reopen">إلغاء</button>' +
+              '</div></div>'
+            : '<button class="btn ghost sm" style="margin-top:10px" data-act="ask-reopen" data-month="' + esc(r.month) + '">فتح الشهر للتصحيح</button>')) +
+      '</div>';
+    }).join('');
+    return '<div class="page-head"><h2>الفلوس</h2><p>تقفيل الشهور والمتأخرات</p></div>' + tabs +
+      (m.loading ? '<div class="list"><div class="skeleton-row"></div></div>' : '') +
+      (m.err ? empty('alert', m.err, 'اضغط تحديث.') : '') +
+      (openRows || closedRows ? (openRows + closedRows) : (m.loading ? '' : empty('card', 'لا توجد دفعات بعد', 'سجّل أول دفعة من التقارير.')));
+  }
+
+  const month = m.month || monthKey(today());
+  const arr = (m.arrears || []).filter(r => Number(r.due) > 0);
+  const byStudent = {};
+  arr.forEach(r => {
+    const k = r.student_id;
+    const o = byStudent[k] || (byStudent[k] = { name: r.student, code: r.code, teacher: r.teacher, total: 0, months: [] });
+    o.total += Number(r.due) || 0;
+    o.months.push({ month: r.month, due: Number(r.due) || 0 });
+  });
+  const list = Object.keys(byStudent).map(k => byStudent[k]).sort((a, b) => b.total - a.total);
+  const grand = list.reduce((n, s) => n + s.total, 0);
+  const cards = list.map(s => '<div class="card">' +
+      '<div class="row flat" style="padding:0;border:none;background:none">' +
+        '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
+        '<div class="meta">كود ' + esc(s.code) + ' · ' + esc(s.teacher || '—') + '</div></div>' +
+        '<div class="trail"><span class="badge due">' + s.total + ' ج.م</span></div>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:10px">' +
+        s.months.map(x => '<span class="badge due">' + esc(monthLabel(x.month)) + ' · ' + x.due + '</span>').join('') +
+      '</div></div>').join('');
+  const monthOpts = Array.from(new Set((DB.payments || []).map(p => p.month).concat([monthKey(today())]))).filter(Boolean).sort().reverse()
+    .map(mo => '<option value="' + esc(mo) + '"' + (mo === month ? ' selected' : '') + '>' + esc(monthLabel(mo)) + '</option>').join('');
+  return '<div class="page-head"><h2>الفلوس</h2><p>تقفيل الشهور والمتأخرات</p></div>' + tabs +
+    '<div class="form-card" style="margin-bottom:12px"><label class="field"><span>احسب المتأخرات لحد شهر</span>' +
+      '<select id="moneyMonth">' + monthOpts + '</select></label>' +
+      '<div class="tool-row">' +
+        '<button class="btn ghost sm" data-act="money-pick-month">تحديث الحساب</button>' +
+        '<button class="btn ghost sm" data-act="print-arrears">' + icon('download') + 'طباعة قائمة المتأخرات</button>' +
+      '</div></div>' +
+    '<div class="kpis" style="margin-bottom:12px">' +
+      '<div class="kpi"><span class="ic">' + icon('alert') + '</span><div><b>' + grand + ' ج.م</b><span>إجمالي المتأخرات لحد ' + esc(monthLabel(month)) + '</span></div></div>' +
+      '<div class="kpi"><span class="ic">' + icon('users') + '</span><div><b>' + list.length + '</b><span>طالب عليهم متأخرات</span></div></div>' +
+    '</div>' +
+    (m.loading ? '<div class="list"><div class="skeleton-row"></div></div>' : '') +
+    (m.err ? empty('alert', m.err, 'اضغط تحديث.') : '') +
+    (list.length ? '<div class="list">' + cards + '</div>'
+      : (m.loading ? '' : empty('check', 'مفيش متأخرات', 'كل الطلاب دفعوا لحد ' + monthLabel(month) + '.')));
+}
+
+function receiptDoc(r) {
+  const pad = n => String(n || 0).padStart(6, '0');
+  const due = Math.max((Number(r.fee) || 0) - (Number(r.total_paid_month) || 0), 0);
+  return '<div class="doc rcpt">' +
+    '<header class="doc-head">' +
+      '<div class="doc-brand"><span class="doc-logo">' + icon('book') + '</span>' +
+        '<div class="doc-brand-t"><b>' + esc(r.center_name || DB.center.name) + '</b><span>' + esc(r.center_phone || DB.center.phone || '') + '</span></div>' +
+      '</div>' +
+      '<div class="doc-meta"><h1>إيصال استلام نقدية</h1>' +
+        '<span class="doc-period">إيصال رقم ' + pad(r.serial) + '</span>' +
+        '<span>التاريخ: ' + fmtHijri(String(r.paid_on).slice(0, 10)) + ' · ' + fmtLong(String(r.paid_on).slice(0, 10)) + '</span>' +
+      '</div>' +
+    '</header>' +
+    '<section class="doc-sec"><div class="rcpt-amt"><span>المبلغ المستلم</span><b>' + (Number(r.amount) || 0) + ' ج.م</b></div>' +
+      docTable(['البيان', 'التفاصيل'], [
+        ['اسم الطالب', esc(r.student) + ' <span class="doc-code">(' + esc(r.student_code) + ')</span>'],
+        ['المحفظ', esc(r.teacher || '—')],
+        ['عن شهر', esc(monthLabel(r.month))],
+        ['الاشتراك الشهري', (Number(r.fee) || 0) + ' ج.م'],
+        ['إجمالي المدفوع عن الشهر', (Number(r.total_paid_month) || 0) + ' ج.م'],
+        ['المتبقي على الشهر', due + ' ج.م'],
+        ['استلم بواسطة', esc(r.recorded_by || '—')]
+      ]) +
+      (r.note ? '<p class="doc-note">ملاحظة: ' + esc(r.note) + '</p>' : '') +
+    '</section>' +
+    '<div class="rcpt-sign"><span>توقيع المستلم</span><span>ختم المركز</span></div>' +
+    '<footer class="doc-foot"><span>' + esc(r.center_name || DB.center.name) + '</span><span>إيصال صادر من نظام المركز — ' + fmtLong(String(r.paid_on).slice(0, 10)) + '</span></footer>' +
+  '</div>';
+}
+
+function printReceipt(paymentId) {
+  if (!(USE_CLOUD && window.TFCloud)) { toast('الإيصال متاح على النسخة السحابية'); return; }
+  const box = $('#printDoc');
+  if (!box) return;
+  toast('جاري تجهيز الإيصال…');
+  TFCloud.loadReceipt(paymentId).then(r => {
+    if (!r) { toast('مش لاقي الدفعة'); return; }
+    box.innerHTML = receiptDoc(r);
+    document.body.classList.add('printing');
+    setTimeout(() => { try { window.print(); } catch (e) {} }, 200);
+  }).catch(() => toast('تعذّر تجهيز الإيصال'));
+}
+
 /* ---------- كلمة السر ---------- */
 function syncPwBanner() {
   const el = $('#pwBanner');
@@ -2656,10 +2845,12 @@ function render(scroll = true) {
   if (!session) return;
   const e = eff();
   const nav = NAV[e.role];
-  const subViews = e.role === 'admin' ? ['spage', 'students', 'teachers', 'admins', 'settings', 'audit']
+  const subViews = e.role === 'admin' ? ['spage', 'students', 'teachers', 'admins', 'settings', 'audit', 'money']
     : e.role === 'teacher' ? ['spage', 'students', 'settings'] : [];
   if (!nav.some(n => n.key === ui.view) && subViews.indexOf(ui.view) < 0) ui.view = nav[0].key;
   if (e.role === 'admin' && ui.view === 'audit') ensureAudit();
+  if (e.role === 'admin' && ui.view === 'money') ensureMoney();
+  if (e.role === 'admin' && ui.view === 'requests' && ui.reqTab === 'decided') ensureDecided();
   syncOnlineUI();
 
   $('#todayLine').innerHTML = '<span class="tl-h">' + fmtHijri(today()) + '</span><span class="tl-g">' + fmtLong(today()) + '</span>';
@@ -2685,6 +2876,7 @@ function render(scroll = true) {
       : ui.view === 'admins' ? viewAdminAdmins()
       : ui.view === 'requests' ? viewAdminRequests()
       : ui.view === 'reports' ? viewAdminReports()
+      : ui.view === 'money' ? viewAdminMoney()
       : ui.view === 'audit' ? viewAdminAudit()
       : ui.view === 'settings' ? viewSettings()
       : viewAdminHome();
@@ -2797,6 +2989,108 @@ document.addEventListener('click', ev => {
     }).catch(e => { b.disabled = false; bad((e && e.message) || 'تعذّر تغيير كلمة السر'); });
     return;
   }
+  if (act === 'money-pick-month') {
+    const sel = $('#moneyMonth');
+    ui.money = ui.money || {};
+    ui.money.month = sel ? sel.value : (ui.money.month || monthKey(today()));
+    ui.money.arrears = null;
+    render(false);
+    return;
+  }
+  if (act === 'print-arrears') {
+    const m = ui.money || {};
+    const month = m.month || monthKey(today());
+    const arr = (m.arrears || []).filter(r => Number(r.due) > 0);
+    if (!arr.length) { toast('مفيش متأخرات تتحسب'); return; }
+    const by = {};
+    arr.forEach(r => {
+      const o = by[r.student_id] || (by[r.student_id] = { name: r.student, code: r.code, teacher: r.teacher, total: 0, months: [] });
+      o.total += Number(r.due) || 0;
+      o.months.push(monthLabel(r.month) + ' (' + r.due + ')');
+    });
+    const list = Object.keys(by).map(k => by[k]).sort((a, b) => b.total - a.total);
+    const grand = list.reduce((n, s) => n + s.total, 0);
+    const box = $('#printDoc');
+    if (!box) return;
+    box.innerHTML = docShell('المتأخرات', 'لحد شهر ' + monthLabel(month),
+      docSection('ملخص', docStats([
+        ['عدد الطلاب', String(list.length)],
+        ['إجمالي المتأخرات', grand + ' ج.م']
+      ]), monthLabel(month)) +
+      docSection('التفصيل', docTable(['#', 'الطالب', 'الكود', 'المحفظ', 'الشهور المتأخرة', 'الإجمالي'],
+        list.map((s, i) => [String(i + 1), esc(s.name), esc(s.code), esc(s.teacher || '—'), s.months.join(' · '), s.total + ' ج.م']))),
+      monthLabel(month));
+    document.body.classList.add('printing');
+    setTimeout(() => { try { window.print(); } catch (e) {} }, 200);
+    return;
+  }
+  if (act === 'print-receipt') {
+    printReceipt(b.dataset.id);
+    return;
+  }
+  if (act === 'money-tab') {
+    ui.money = ui.money || {};
+    ui.money.tab = b.dataset.tab;
+    ui.money.arrears = null; ui.money.months = null;
+    render(false);
+    return;
+  }
+  if (act === 'money-month') {
+    ui.money = ui.money || {};
+    ui.money.month = b.dataset.month;
+    ui.money.arrears = null;
+    render(false);
+    return;
+  }
+  if (act === 'money-reload') {
+    ui.money = { tab: (ui.money && ui.money.tab) || 'arrears', month: (ui.money && ui.money.month) || monthKey(today()) };
+    render(false);
+    return;
+  }
+  if (act === 'close-month') {
+    const m = b.dataset.month;
+    const noteEl = $('#closeNote-' + m);
+    const note = noteEl ? noteEl.value.trim() : '';
+    if (!(USE_CLOUD && window.TFCloud)) { toast('التقفيل متاح على النسخة السحابية'); return; }
+    b.disabled = true;
+    TFCloud.closeMonth(m, note).then(res => {
+      b.disabled = false;
+      ui.money = { tab: 'close', month: (ui.money && ui.money.month) || monthKey(today()) };
+      toast('تم تقفيل شهر ' + monthLabel(m) + ' — ' + ((res && res.payments_count) || 0) + ' دفعة بإجمالي ' + ((res && res.total_amount) || 0) + ' ج.م');
+    }).catch(e => { b.disabled = false; toast((e && e.message) || 'تعذّر تقفيل الشهر'); });
+    return;
+  }
+  if (act === 'ask-reopen') {
+    ui.reopenMonth = b.dataset.month;
+    render(false);
+    return;
+  }
+  if (act === 'cancel-reopen') {
+    ui.reopenMonth = null;
+    render(false);
+    return;
+  }
+  if (act === 'do-reopen') {
+    const m = ui.reopenMonth;
+    const ta = $('#reopenReason');
+    const reason = ta ? ta.value.trim() : '';
+    if (reason.length < 3) { toast('اكتب سبب فتح الشهر'); return; }
+    if (!(USE_CLOUD && window.TFCloud)) { toast('الفتح متاح على النسخة السحابية'); return; }
+    b.disabled = true;
+    TFCloud.reopenMonth(m, reason).then(() => {
+      b.disabled = false;
+      ui.reopenMonth = null;
+      ui.money = { tab: 'close', month: (ui.money && ui.money.month) || monthKey(today()) };
+      toast('تم فتح شهر ' + monthLabel(m) + ' — السبب اتسجل');
+    }).catch(e => { b.disabled = false; toast((e && e.message) || 'تعذّر فتح الشهر'); });
+    return;
+  }
+  if (act === 'req-tab') {
+    ui.reqTab = b.dataset.tab;
+    if (ui.reqTab === 'decided') ui.decided = null;
+    render(false);
+    return;
+  }
   if (act === 'ask-reject') {
     ui.rejectId = b.dataset.id;
     render(false);
@@ -2816,6 +3110,7 @@ document.addEventListener('click', ev => {
     TFCloud.rejectRegistration(b.dataset.id, reason).then(() => {
       DB.requests = DB.requests.filter(x => x.id !== b.dataset.id);
       ui.rejectId = null;
+      ui.decided = null;
       if (TFCloud.loadAll) TFCloud.loadAll().then(d => { DB = d; CLOUD_SNAP = JSON.parse(JSON.stringify(DB)); render(false); }).catch(() => {});
       render(false);
       toast('تم رفض الطلب — السبب اتسجل');
@@ -2833,6 +3128,7 @@ document.addEventListener('click', ev => {
       b.disabled = false;
       showCredentials((res && res.parent_name) || rq.guardian, (res && res.parent_code) || '', (res && res.temp_password) || '', (res && res.student) || '');
       DB.requests = DB.requests.filter(x => x.id !== rq.id);
+      ui.decided = null;
       if (TFCloud.loadAll) TFCloud.loadAll().then(d => { DB = d; CLOUD_SNAP = JSON.parse(JSON.stringify(DB)); render(false); }).catch(() => {});
       render(false);
     }).catch(e => { b.disabled = false; toast((e && e.message) || 'تعذّر قبول الطلب'); });

@@ -1012,3 +1012,22 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
   color:var(--accent);direction:ltr;unicode-bidi:embed;
 }
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+
+/* ============================================================
+   إيصال A4 والمتأخرات
+   ============================================================ */
+.rcpt .doc-head{border-bottom:2px solid var(--accent);padding-bottom:10px}
+.rcpt-amt{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border:1.5px solid var(--accent);border-radius:14px;padding:14px 18px;margin:14px 0 6px;background:var(--accent-soft)}
+.rcpt-amt span{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.rcpt-amt b{font-size:26px;color:var(--accent);font-weight:700}
+.rcpt-sign{display:flex;gap:40px;margin:34px 0 10px;justify-content:space-between}
+.rcpt-sign span{flex:1;border-top:1px dashed #9AA7A1;padding-top:8px;font-size:11px;color:var(--muted);text-align:center}
+.doc-code{color:var(--muted);font-size:11px}
+.doc-note{margin:10px 0 0;font-size:11px;color:var(--muted)}
+@media print{
+  .rcpt{min-height:245mm;display:flex;flex-direction:column}
+  .rcpt .doc-foot{margin-top:auto}
+  .rcpt-amt b{font-size:22pt}
+  .rcpt-sign{margin-top:26mm}
+}

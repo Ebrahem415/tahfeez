@@ -121,6 +121,22 @@ window.TFCloud = (function () {
       method: 'POST', body: JSON.stringify({ p_reg: regId, p_reason: reason })
     });
   }
+  /* الفلوس: المتأخرات وتقفيل الشهور والإيصالات */
+  async function loadArrears(month) {
+    return await call('/rest/v1/rpc/tf_arrears', { method: 'POST', body: JSON.stringify({ p_month: month || null }) });
+  }
+  async function loadMonthStatus() {
+    return await call('/rest/v1/rpc/tf_month_status', { method: 'POST', body: '{}' });
+  }
+  async function closeMonth(month, note) {
+    return await call('/rest/v1/rpc/tf_close_month', { method: 'POST', body: JSON.stringify({ p_month: month, p_note: note || null }) });
+  }
+  async function reopenMonth(month, reason) {
+    return await call('/rest/v1/rpc/tf_reopen_month', { method: 'POST', body: JSON.stringify({ p_month: month, p_reason: reason }) });
+  }
+  async function loadReceipt(paymentId) {
+    return await call('/rest/v1/rpc/tf_receipt', { method: 'POST', body: JSON.stringify({ p_payment: paymentId }) });
+  }
   async function loadRegistrations(status) {
     return await call('/rest/v1/rpc/tf_registrations', { method: 'POST', body: JSON.stringify({ p_status: status || 'pending' }) });
   }
@@ -177,7 +193,7 @@ window.TFCloud = (function () {
       memo: 'memorization?select=id,session_id,student_id,surah_id,from_ayah,to_ayah,grade,mistakes,text,mode&order=created_at.asc',
       rev: 'revision?select=id,session_id,student_id,surah_id,from_ayah,to_ayah,grade,mistakes,text,mode&order=created_at.asc',
       homework: 'homework?select=id,student_id,teacher_id,body,assigned_on,status,carried_to,submission&order=assigned_on.desc',
-      payments: 'payments?select=id,student_id,month,amount,paid_on&order=month.desc',
+      payments: 'payments?select=id,student_id,month,amount,paid_on,serial&order=month.desc',
       registrations: 'registrations?select=id,full_name,guardian_name,phones,student_phones,days,note,status,student_code,created_at&status=eq.pending&order=created_at.desc'
     };
     const keys = Object.keys(sel);
@@ -238,7 +254,7 @@ window.TFCloud = (function () {
     }));
 
     const payments = (out.payments || []).map(p => ({
-      id: p.id, studentId: p.student_id, month: p.month, amount: Number(p.amount) || 0, date: p.paid_on
+      id: p.id, studentId: p.student_id, month: p.month, amount: Number(p.amount) || 0, date: p.paid_on, serial: p.serial
     }));
 
     const requests = (out.registrations || []).map(r => ({
@@ -504,6 +520,7 @@ window.TFCloud = (function () {
     url: URL, key: KEY,
     signIn, signOut, restore, loadAll, sync, loadAudit, changePassword, adminResetPassword,
     publicJoin, approveRegistration, rejectRegistration, loadRegistrations,
+    loadArrears, loadMonthStatus, closeMonth, reopenMonth, loadReceipt,
     get profile() { return profile; },
     get centerId() { return centerId; },
     isOn: () => !!auth
