@@ -19,6 +19,14 @@
 </head>
 <body class="logged-out">
 
+<div class="boot-state" id="bootState" hidden>
+  <div class="boot-card">
+    <div class="boot-spin" id="bootSpin" aria-hidden="true"></div>
+    <p id="bootText">جاري تجهيز البيانات…</p>
+    <button class="btn primary" id="bootRetry" type="button" hidden>حاول تاني</button>
+  </div>
+</div>
+
 <div class="offline-bar" id="offlineBar" role="status" aria-live="polite" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 8.5a16 16 0 0 1 20 0"/><path d="M5 12.5a11 11 0 0 1 14 0"/><path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg>
   <span>أنت غير متصل — بتشوف آخر بيانات محمّلة، والتعديلات مقفولة لحد ما النت يرجع</span>
@@ -132,7 +140,7 @@
   <main id="view"></main>
 
   <footer class="foot">
-    <span>نموذج تجريبي: البيانات وهمية ومحفوظة على هذا الجهاز فقط.</span>
+    <span>نسخة تجريبية — البيانات المعروضة للتجربة فقط.</span>
   </footer>
 </div>
 
