@@ -1137,13 +1137,27 @@ main{padding:0 20px 44px}
 
 /* 14) شاشة الإعدادات: فصل واضح بين الأقسام وشريط حفظ مرتب */
 .page-settings .sec-head{
-  border-top:1px solid var(--line);padding-top:20px;margin-top:30px;margin-bottom:12px;
+  border-top:1px solid var(--line);padding-top:18px;margin-top:24px;margin-bottom:10px;
 }
-.page-settings .sec-head:first-of-type{border-top:0;padding-top:0;margin-top:20px}
-.page-settings .set-photo{padding:2px 0 8px}
-.page-settings .settings-save{margin:16px 0 2px}
+.page-settings .sec-head:first-of-type{border-top:0;padding-top:0;margin-top:18px}
+.page-settings .settings-save{margin:14px 0 2px}
 .page-settings .settings-save .btn{box-shadow:0 1px 2px rgba(11,84,69,.18),0 14px 28px -20px rgba(11,84,69,.7)}
-.page-settings .card{padding:20px 20px 18px}
+.page-settings .card{padding:16px 18px 14px}
+
+/* 14ب) بطاقات الإعدادات: نموذج قصير ومضغوط بدل لوح فاضي */
+.page-settings .set-photo{
+  margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--line-2);
+  display:flex;align-items:center;gap:12px;min-height:0;
+}
+.page-settings .set-photo .avatar.lg{width:52px;height:52px;border-radius:18px;font-size:19px}
+.page-settings .set-photo .avatar.lg svg{width:23px;height:23px}
+.page-settings .set-photo-act{gap:6px}
+.page-settings .card .field{margin-bottom:10px}
+.page-settings .card .field > span{margin-bottom:5px;font-size:12px}
+.page-settings .card .hint{margin:-3px 0 12px;font-size:12px;line-height:1.6}
+.page-settings .card .hint:last-child{margin-bottom:0}
+.page-settings .card .field + .hint{margin-top:-6px}
+.page-settings .card .hint + .field{margin-top:2px}
 
 /* 15) زر الحفظ: فوكس ناعم بدل الإطار الأسود الافتراضي */
 .page-settings .settings-save .btn:focus,
