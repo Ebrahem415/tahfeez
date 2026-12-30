@@ -448,9 +448,21 @@ window.TFCloud = (function () {
     });
   }
 
+  /* سجل التغييرات — للإداري فقط (RLS تمنع غيره) */
+  async function loadAudit(params) {
+    const p = params || {};
+    const q = ['select=id,at,actor_id,actor_name,actor_role,table_name,action,row_id,label,changes,snapshot',
+      'order=at.desc', 'limit=' + (p.limit || 200)];
+    if (p.from) q.push('at=gte.' + p.from + 'T00:00:00');
+    if (p.to) q.push('at=lte.' + p.to + 'T23:59:59.999');
+    if (p.actor) q.push('actor_name=eq.' + encodeURIComponent(p.actor));
+    if (p.table) q.push('table_name=eq.' + p.table);
+    return await call('/rest/v1/audit_log?' + q.join('&'));
+  }
+
   return {
     url: URL, key: KEY,
-    signIn, signOut, restore, loadAll, sync,
+    signIn, signOut, restore, loadAll, sync, loadAudit,
     get profile() { return profile; },
     get centerId() { return centerId; },
     isOn: () => !!auth
