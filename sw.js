@@ -1,6 +1,6 @@
 /* كاش بسيط + مانيفست وأيقونة بيتغيروا مع بيانات المركز على نفس الروابط */
-const CACHE = 'tahfeez-v15';
-const FILES = ['./', './index.html', './styles.css', './surahs.js', './cloud.js', './app.js', './icon.svg'];
+const CACHE = 'tahfeez-v16';
+const FILES = ['./', './index.html', './styles.css', './surahs.js', './cloud.js', './app.js', './icon.svg', './icon-maskable.svg'];
 const BRAND_DB = 'tahfeez-brand';
 
 let brandCache = null;
@@ -35,9 +35,10 @@ self.addEventListener('message', e => { if (e.data && e.data.type === 'brand') w
 
 async function iconBlob(size) {
   const b = await readBrand();
-  if (!b || !b.photo) return null;
+  const src = (b && b.photo) || './icon.svg';
+  if (!src) return null;
   let bmp = null;
-  try { bmp = await fetch(b.photo).then(r => r.blob()).then(bl => createImageBitmap(bl)); } catch (e) { return null; }
+  try { bmp = await fetch(src).then(r => r.blob()).then(bl => createImageBitmap(bl)); } catch (e) { return null; }
   const cv = new OffscreenCanvas(size, size);
   const g = cv.getContext('2d');
   g.fillStyle = '#0B5445';
@@ -69,16 +70,23 @@ async function manifestResponse() {
         { src: pub, sizes: '512x512', type: 'image/png', purpose: 'any' },
         { src: pub, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ]
-    : [{ src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }];
+    : [
+        { src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        { src: './icon-maskable.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' }
+      ];
+  const short = words.length > 2 ? words.slice(0, 2).join(' ') : name;
   const m = {
     id: './',
     name: name,
-    short_name: words.length > 2 ? words.slice(0, 2).join(' ') : name,
-    description: 'نظام إدارة مركز تحفيظ القرآن',
+    short_name: short.length > 14 ? short.slice(0, 14).trim() : short,
+    description: 'إدارة مركز تحفيظ القرآن: الطلاب والحضور والتسميع والمدفوعات',
     lang: 'ar', dir: 'rtl',
     start_url: './', scope: './',
-    display: 'standalone', orientation: 'portrait',
+    display: 'standalone', display_override: ['standalone', 'minimal-ui'],
+    orientation: 'portrait',
     background_color: '#F6F5F0', theme_color: '#0B5445',
+    categories: ['education', 'productivity'],
+    prefer_related_applications: false,
     icons: icons
   };
   return new Response(JSON.stringify(m), {
@@ -101,14 +109,47 @@ self.addEventListener('fetch', e => {
     const size = url.pathname.endsWith('/icon-512.png') ? 512 : 192;
     e.respondWith(iconBlob(size).then(bl => bl
       ? new Response(bl, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' } })
-      : fetch('./icon.svg')));
+      : new Response('', { status: 404, statusText: 'no brand icon' })));
     return;
   }
+  /* فتح الصفحة: من الشبكة، ولو مفيش نت من الكاش، ولو مفيش كاش صفحة «غير متصل» */
+  if (e.request.mode === 'navigate') {
+    e.respondWith(
+      fetch(e.request).then(r => {
+        const copy = r.clone();
+        caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => {});
+        return r;
+      }).catch(() => caches.match('./index.html').then(m => m || offlinePage()))
+    );
+    return;
+  }
+  /* ملفات الموقع: من الكاش فورًا مع تحديث في الخلفية */
   e.respondWith(
-    fetch(e.request).then(r => {
-      const copy = r.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-      return r;
-    }).catch(() => caches.match(e.request).then(m => m || caches.match('./index.html')))
+    caches.match(e.request).then(hit => {
+      const net = fetch(e.request).then(r => {
+        if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
+        return r;
+      }).catch(() => hit || Response.error());
+      return hit || net;
+    })
   );
 });
+
+function offlinePage() {
+  const html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>غير متصل</title>' +
+    '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F6F5F0;' +
+    'font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#1C2A24;padding:24px}' +
+    '.c{max-width:340px;text-align:center;background:#fff;border:1px solid #E4E5DC;border-radius:22px;padding:28px 22px;' +
+    'box-shadow:0 10px 30px rgba(11,84,69,.08)}.i{width:56px;height:56px;border-radius:18px;background:#EFF3EE;' +
+    'display:grid;place-items:center;margin:0 auto 14px;color:#0B5445}h1{font-size:19px;margin:0 0 8px}' +
+    'p{font-size:13.5px;line-height:1.9;color:#5B6B62;margin:0 0 18px}' +
+    'button{background:#0B5445;color:#fff;border:0;border-radius:14px;padding:12px 22px;font-size:14px;' +
+    'font-family:inherit;cursor:pointer}</style></head><body><div class="c">' +
+    '<div class="i"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.7" stroke-linecap="round"><path d="M2 8.5a16 16 0 0 1 20 0"/><path d="M5 12.5a11 11 0 0 1 14 0"/>' +
+    '<path d="M8.5 16.5a6 6 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg></div>' +
+    '<h1>أنت غير متصل بالإنترنت</h1><p>افتح الموقع مرة واحدة وأنت متصل عشان يتخزن على جهازك، وبعدها يقدر يفتح من غير نت.</p>' +
+    '<button onclick="location.reload()">حاول تاني</button></div></body></html>';
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
