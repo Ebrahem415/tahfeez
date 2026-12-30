@@ -4193,7 +4193,16 @@ function bootHide() {
 async function cloudBoot() {
   try {
     const sess = await TFCloud.restore();
-    if (!sess) { bootHide(); document.body.classList.add('logged-out'); applyBrand(); return; }
+    if (!sess) {
+      bootHide(); document.body.classList.add('logged-out');
+      if (TFCloud.publicBrand) {
+        try {
+          const b = await TFCloud.publicBrand();
+          if (b && b.name) { DB = DB || {}; DB.center = { name: b.name, phone: b.phone || '', photo: b.logo_url || null }; }
+        } catch (e) {}
+      }
+      applyBrand(); return;
+    }
     bootShow('جاري تجهيز البيانات…', false);
     session = { role: sess.role, id: sess.id, as: null };
     DB = await TFCloud.loadAll();

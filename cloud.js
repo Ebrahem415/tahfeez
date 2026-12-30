@@ -138,6 +138,9 @@ window.TFCloud = (function () {
   async function opsStatus() {
     return await call('/rest/v1/rpc/tf_ops_status', { method: 'POST', body: '{}' });
   }
+  async function publicBrand() {
+    return await call('/rest/v1/rpc/tf_public_brand', { method: 'POST', body: '{}' });
+  }
   async function sampleStatus() {
     return await call('/rest/v1/rpc/tf_sample_status', { method: 'POST', body: '{}' });
   }
@@ -533,7 +536,7 @@ window.TFCloud = (function () {
     url: URL, key: KEY,
     signIn, signOut, restore, loadAll, sync, loadAudit, changePassword, adminResetPassword,
     publicJoin, approveRegistration, rejectRegistration, loadRegistrations,
-    loadArrears, loadMonthStatus, closeMonth, reopenMonth, loadReceipt, opsStatus, runBackup, sampleStatus, clearSample,
+    loadArrears, loadMonthStatus, closeMonth, reopenMonth, loadReceipt, opsStatus, runBackup, sampleStatus, clearSample, publicBrand,
     get profile() { return profile; },
     get centerId() { return centerId; },
     isOn: () => !!auth
