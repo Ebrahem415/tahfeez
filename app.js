@@ -2738,8 +2738,9 @@ document.addEventListener('click', ev => {
       b.disabled = false;
       if (errEl) errEl.hidden = true;
       ['#pwOld', '#pwNew', '#pwNew2'].forEach(id => { const el = $(id); if (el) el.value = ''; });
-      if (TFCloud.profile) TFCloud.profile.must_change_password = false;
+      if (TFCloud.profile) { TFCloud.profile.must_change_password = false; TFCloud.profile.password_changed_at = new Date().toISOString(); }
       syncPwBanner();
+      render(false);
       toast('تم تغيير كلمة السر');
     }).catch(e => { b.disabled = false; bad((e && e.message) || 'تعذّر تغيير كلمة السر'); });
     return;
