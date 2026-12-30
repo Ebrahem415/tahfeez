@@ -623,6 +623,19 @@ function downloadText(name, text) {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
 }
+/* ---------- حقل تاريخ بشكل عربي ---------- */
+function dateLabel(v) {
+  if (!v) return '';
+  try { return fmtShort(v) + ' ' + utcDate(v).getUTCFullYear(); } catch (e) { return v; }
+}
+function dateInput(id, value, extra) {
+  const v = value || '';
+  return '<div class="date-wrap">' +
+    '<span class="date-show' + (v ? '' : ' is-empty') + '">' + (v ? esc(dateLabel(v)) : 'اختر التاريخ') + '</span>' +
+    icon('clock') +
+    '<input type="date"' + (id ? ' id="' + id + '"' : '') + ' value="' + esc(v) + '"' + (extra || '') + '>' +
+  '</div>';
+}
 const csvCode = s => parseInt(s.code, 10) || 0;
 function exportStudentsCsv() {
   const head = ['الكود', 'اسم الطالب', 'المحفظ', 'أيام الحضور', 'الاشتراك', 'الجزء', 'اسم ولي الأمر', 'رقم ولي الأمر', 'رقم الطالب'];
@@ -913,7 +926,7 @@ function importPanel() {
   const notes = b.recs.filter(r => r.note).length;
   return '<div class="form-card">' +
     '<h3>مراجعة الاستيراد — ' + esc(st.file) + '</h3>' +
-    '<div class="kpis" style="margin:10px 0 12px">' +
+    '<div class="kpis two" style="margin:10px 0 12px">' +
       kpi('جاهز للإضافة', 'check', String(ready.length), 'صف سليم') +
       kpi('هيتخطى', 'alert', String(skipped.length), 'فيه مشكلة', skipped.length ? 'warn' : '') +
     '</div>' +
@@ -1473,13 +1486,22 @@ function viewStudentCard() {
 }
 
 /* ---------- parent: my child (read only) ---------- */
+function parentChildren() {
+  return (DB && DB.students) ? DB.students : [];
+}
 function parentChild() {
-  if (!DB || !DB.students || !DB.students.length) return null;
-  return DB.students[0];
+  const list = parentChildren();
+  if (!list.length) return null;
+  return list.find(x => x.id === ui.child) || list[0];
 }
 
 function viewParentChild() {
   const s = parentChild();
+  const kids = parentChildren();
+  const kidSwitcher = kids.length > 1
+    ? '<div class="chips" style="margin-bottom:12px">' + kids.map(k =>
+        '<button class="chip" data-act="child" data-id="' + k.id + '" aria-pressed="' + (k.id === s.id) + '">' + esc(k.name) + '</button>').join('') + '</div>'
+    : '';
   if (!s) {
     return '<div class="page-head"><h2>ابني</h2><p>حساب ولي الأمر</p></div>' +
       empty('users', 'لا يوجد طالب مرتبط بحسابك', 'تواصل مع إدارة المركز لربط حسابك بالطالب.');
@@ -1532,7 +1554,7 @@ function viewParentChild() {
 
   const hws = homeworkOf(s.id).slice(0, 4);
 
-  return '<div class="card">' +
+  return kidSwitcher + '<div class="card">' +
       '<div class="me-head">' + av(s) +
         '<div class="main" style="flex:1"><div class="name">' + esc(s.name) + '</div>' +
         '<div class="sub">' + (t ? esc(t.name) : '') + ' · أيام الحضور: ' + esc(daysLabel(s.days)) + '</div></div>' +
@@ -1670,7 +1692,7 @@ function viewAdminPayments() {
     '</div>' +
     (editing ? '<div class="row-panel">' +
       '<span class="lbl">المدفوع</span><input id="payAmount" type="number" min="0" value="' + (paid > 0 ? paid : (s.fee || 0)) + '" dir="ltr">' +
-      '<span class="lbl">التاريخ</span><input id="payDate" type="date" value="' + (p ? p.date : today()) + '" dir="ltr">' +
+      '<span class="lbl">التاريخ</span>' + dateInput('payDate', p ? p.date : today()) +
       '<span class="lbl">متبقي ' + due + ' ج.م</span>' +
       '<div class="panel-actions">' +
         (due > 0 ? '<button class="btn ghost sm" data-act="pay-rest" data-id="' + s.id + '">دفع المتبقي</button>' : '') +
@@ -2000,7 +2022,7 @@ function renderSheet() {
     if (!sh.status) sh.status = att ? att.status : 'none';
     title = 'يوم ' + fmtShort(sh.origDate) + ' — ' + s.name;
     body =
-      '<label class="field"><span>التاريخ</span><input id="shDate" type="date" value="' + sh.date + '" dir="ltr"></label>' +
+      '<label class="field"><span>التاريخ</span>' + dateInput('shDate', sh.date) + '</label>' +
       '<div class="field"><span>الحضور</span><div class="seg3 wide three">' +
         [['present', 'حاضر'], ['absent', 'غائب'], ['none', 'بدون تسجيل']].map(x =>
           '<button type="button" data-act="sh-status" data-status="' + x[0] + '" aria-pressed="' + (sh.status === x[0]) + '">' + x[1] + '</button>').join('') +
@@ -2023,7 +2045,7 @@ function renderSheet() {
     body =
       '<label class="field"><span>نص الواجب</span><textarea id="shHwText">' + esc(h.text) + '</textarea></label>' +
       '<div class="field-row">' +
-        '<label class="field"><span>التاريخ</span><input id="shHwDate" type="date" value="' + h.date + '" dir="ltr"></label>' +
+        '<label class="field"><span>التاريخ</span>' + dateInput('shHwDate', h.date) + '</label>' +
         '<label class="field"><span>الحالة</span><select id="shHwStatus">' +
           [['open', 'بانتظار التسليم'], ['done', 'مُسلَّم'], ['carried', 'انتقل للمراجعة']].map(x =>
             '<option value="' + x[0] + '"' + (h.status === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') +
@@ -2042,7 +2064,7 @@ function renderSheet() {
     body =
       '<div class="field-row">' +
         '<label class="field"><span>المدفوع (ج.م)</span><input id="shAmount" type="number" min="0" value="' + (p ? (Number(p.amount) || 0) : (s.fee || 0)) + '" dir="ltr"></label>' +
-        '<label class="field"><span>تاريخ الدفع</span><input id="shPayDate" type="date" value="' + (p ? p.date : today()) + '" dir="ltr"></label>' +
+        '<label class="field"><span>تاريخ الدفع</span>' + dateInput('shPayDate', p ? p.date : today()) + '</label>' +
       '</div>' +
       '<div class="hint">الاشتراك ' + (s.fee || 0) + ' ج.م · المدفوع ' + paidFor(sh.sid, sh.month) + ' ج.م · المتبقي ' + dueFor(s, sh.month) + ' ج.م</div>' +
       (dueFor(s, sh.month) > 0 ? '<button class="btn ghost wide" data-act="sheet-pay-rest">دفع المتبقي (' + dueFor(s, sh.month) + ' ج.م)</button>' : '');
@@ -2080,8 +2102,8 @@ function renderSheet() {
             recentMonths(6).map(m => '<option value="' + m + '"' + (f.month === m ? ' selected' : '') + '>' + monthLabel(m) + '</option>').join('') +
           '</select></label>'
         : '<div class="field-row">' +
-            '<label class="field"><span>من تاريخ</span><input id="afFrom" type="date" value="' + f.from + '" dir="ltr"></label>' +
-            '<label class="field"><span>إلى تاريخ</span><input id="afTo" type="date" value="' + f.to + '" dir="ltr"></label>' +
+            '<label class="field"><span>من تاريخ</span>' + dateInput('afFrom', f.from) + '</label>' +
+            '<label class="field"><span>إلى تاريخ</span>' + dateInput('afTo', f.to) + '</label>' +
           '</div>');
     foot = '<button class="btn primary wide" data-act="af-print">تحميل PDF</button>';
   }
@@ -2450,8 +2472,8 @@ function viewAdminAudit() {
   const opt = (v, label, cur) => '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(label) + '</option>';
   const filters = '<div class="form-card" style="margin-bottom:14px">' +
     '<div class="audit-filters">' +
-      '<label class="field"><span>من تاريخ</span><input type="date" dir="ltr" data-audit="from" value="' + esc(ui.auditFrom || '') + '"></label>' +
-      '<label class="field"><span>إلى تاريخ</span><input type="date" dir="ltr" data-audit="to" value="' + esc(ui.auditTo || '') + '"></label>' +
+      '<label class="field"><span>من تاريخ</span>' + dateInput('', ui.auditFrom, ' data-audit="from"') + '</label>' +
+      '<label class="field"><span>إلى تاريخ</span>' + dateInput('', ui.auditTo, ' data-audit="to"') + '</label>' +
       '<label class="field"><span>الشخص</span><select data-audit="actor">' + opt('', 'كل الأشخاص', ui.auditActor || '') +
         auditPeople().map(n => opt(n, n, ui.auditActor || '')).join('') + '</select></label>' +
       '<label class="field"><span>النوع</span><select data-audit="table">' + opt('', 'كل الأنواع', ui.auditTable || '') +
@@ -2733,6 +2755,7 @@ document.addEventListener('click', ev => {
     toast('تمت إضافة ' + name + ' — كود الدخول ' + code);
     return;
   }
+  if (act === 'child') { ui.child = b.dataset.id; ui.day = null; render(false); return; }
   if (act === 'audit-today') { ui.auditFrom = today(); ui.auditTo = today(); auditRefresh(); return; }
   if (act === 'audit-week') { ui.auditFrom = daysAgo(6); ui.auditTo = today(); auditRefresh(); return; }
   if (act === 'audit-month') { ui.auditFrom = daysAgo(29); ui.auditTo = today(); auditRefresh(); return; }
@@ -3280,9 +3303,23 @@ document.addEventListener('input', ev => {
 
 const logoutBtn = $('#logoutBtn');
 if (logoutBtn) logoutBtn.addEventListener('click', doLogout);
+document.addEventListener('click', ev => {
+  const w = ev.target && ev.target.closest ? ev.target.closest('.date-wrap') : null;
+  if (!w) return;
+  const i = w.querySelector('input[type=date]');
+  if (i && i.showPicker) { try { i.showPicker(); } catch (e) {} }
+});
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (!t) return;
+  if (t.type === 'date') {
+    const w = t.closest ? t.closest('.date-wrap') : null;
+    const lab = w ? w.querySelector('.date-show') : null;
+    if (lab) {
+      lab.textContent = t.value ? dateLabel(t.value) : 'اختر التاريخ';
+      lab.classList.toggle('is-empty', !t.value);
+    }
+  }
   if (t.id === 'impFile' && t.files && t.files[0]) { handleImportFile(t.files[0]); return; }
   if (t.dataset && t.dataset.audit) {
     const k = t.dataset.audit;
@@ -3300,6 +3337,9 @@ $('#impBack').addEventListener('click', () => {
   ui.view = 'home'; ui.addOpen = false;
   render();
 });
+
+const bootRetryBtn = $('#bootRetry');
+if (bootRetryBtn) bootRetryBtn.addEventListener('click', () => { bootShow('جاري تجهيز البيانات…', false); cloudBoot(); });
 
 /* login */
 $('#loginForm').addEventListener('submit', async ev => {
@@ -3319,7 +3359,9 @@ $('#loginForm').addEventListener('submit', async ev => {
       CLOUD_SNAP = JSON.parse(JSON.stringify(DB));
       enter();
     } catch (e) {
-      err.textContent = e && e.code === 'name-mismatch' ? 'الاسم لا يطابق الكود' : 'الاسم أو الكود غير صحيح';
+      const net = !navigator.onLine || (e && e.name === 'TypeError');
+      err.textContent = net ? 'أنت غير متصل — محتاج نت عشان تسجّل الدخول'
+        : (e && e.code === 'name-mismatch' ? 'الاسم لا يطابق الكود' : 'الاسم أو الكود غير صحيح');
       err.hidden = false;
     } finally {
       if (btn) btn.disabled = false;
@@ -3463,19 +3505,37 @@ if (joinForm) joinForm.addEventListener('submit', ev => {
 });
 
 /* boot */
+function bootShow(text, isErr) {
+  const box = $('#bootState');
+  if (!box) return;
+  box.hidden = false;
+  box.querySelector('.boot-card').classList.toggle('is-err', !!isErr);
+  const t = $('#bootText');
+  if (t) t.textContent = text;
+  const r = $('#bootRetry');
+  if (r) r.hidden = !isErr;
+}
+function bootHide() {
+  const box = $('#bootState');
+  if (box) box.hidden = true;
+}
 async function cloudBoot() {
   try {
     const sess = await TFCloud.restore();
-    if (!sess) { document.body.classList.add('logged-out'); applyBrand(); return; }
+    if (!sess) { bootHide(); document.body.classList.add('logged-out'); applyBrand(); return; }
+    bootShow('جاري تجهيز البيانات…', false);
     session = { role: sess.role, id: sess.id, as: null };
     DB = await TFCloud.loadAll();
     CLOUD_SNAP = JSON.parse(JSON.stringify(DB));
+    bootHide();
     applyBrand();
     enter();
   } catch (e) {
-    document.body.classList.add('logged-out');
-    toast('تعذّر الاتصال بالخادم');
     console.error(e);
+    document.body.classList.add('logged-out');
+    applyBrand();
+    const offline = !navigator.onLine || (e && e.name === 'TypeError');
+    bootShow(offline ? 'محتاج نت عشان نفتح حسابك — شغّل الاتصال وحاول تاني' : 'تعذّر الاتصال بالخادم', true);
   }
 }
 
