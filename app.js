@@ -2206,7 +2206,7 @@ function renderSheet() {
   const box = $('#sheet');
   if (!box) return;
   const sh = ui.sheet;
-  if (!sh) { box.hidden = true; box.innerHTML = ''; return; }
+  if (!sh) { box.hidden = true; box.innerHTML = ''; tfHistoryTick(); return; }
   let title = '', body = '', foot = '';
 
   if (sh.kind === 'person') {
@@ -2363,6 +2363,7 @@ function renderSheet() {
       '<div class="sheet-body">' + body + '</div>' +
       '<div class="sheet-foot">' + foot + '</div>' +
     '</div>';
+  tfHistoryTick();
 }
 
 
@@ -3118,6 +3119,41 @@ function showSecret(title, name, secret) {
 }
 
 /* ---------- render ---------- */
+/* ---------- زر الرجوع بتاع الموبايل: يقفل الشيت أو يرجع خطوة ---------- */
+let tfHistKey = '';
+let tfFromPop = false;
+let tfIgnorePop = 0;
+
+function tfOpenKey() {
+  if (ui.sheet) return 'sheet';
+  if (ui.setPage) return 'page';
+  if (ui.view === 'spage' || ui.view === 'ppage') return 'sub';
+  return '';
+}
+
+function tfHistoryTick() {
+  const key = tfOpenKey();
+  if (key === tfHistKey) return;
+  const prev = tfHistKey;
+  tfHistKey = key;
+  if (tfFromPop) { tfFromPop = false; return; }
+  if (key !== '' && prev === '') { try { history.pushState({ tf: 1 }, ''); } catch (e) {} return; }
+  if (key === '' && prev !== '') { tfIgnorePop++; try { history.back(); } catch (e) {} return; }
+  if (key !== '' && prev !== '') { try { history.pushState({ tf: 1 }, ''); } catch (e) {} }
+}
+
+function tfBackStep() {
+  if (ui.sheet) { tfFromPop = true; ui.sheet = null; renderSheet(); render(false); return; }
+  if (ui.setPage) { tfFromPop = true; ui.setPage = null; render(); return; }
+  if (ui.view === 'spage') { tfFromPop = true; ui.view = eff().role === 'admin' ? 'students' : 'students'; render(); return; }
+  if (ui.view === 'ppage') { tfFromPop = true; ui.view = 'parents'; render(); return; }
+}
+
+window.addEventListener('popstate', () => {
+  if (tfIgnorePop > 0) { tfIgnorePop--; return; }
+  tfBackStep();
+});
+
 function render(scroll = true) {
   if (!session) return;
   const e = eff();
@@ -3181,6 +3217,7 @@ function render(scroll = true) {
   vEl.classList.remove('swap');
   if (!skipAnim) { void vEl.offsetWidth; vEl.classList.add('swap'); }
   if (scroll) window.scrollTo({ top: 0, behavior: 'auto' });
+  tfHistoryTick();
 }
 
 let toastTimer = null;
