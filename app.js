@@ -3128,6 +3128,7 @@ function tfOpenKey() {
   if (ui.sheet) return 'sheet';
   if (ui.setPage) return 'page';
   if (ui.view === 'spage' || ui.view === 'ppage') return 'sub';
+  if (ui.view === 'settings') return 'settings';
   return '';
 }
 
@@ -3147,6 +3148,15 @@ function tfBackStep() {
   if (ui.setPage) { tfFromPop = true; ui.setPage = null; render(); return; }
   if (ui.view === 'spage') { tfFromPop = true; ui.view = eff().role === 'admin' ? 'students' : 'students'; render(); return; }
   if (ui.view === 'ppage') { tfFromPop = true; ui.view = 'parents'; render(); return; }
+  if (ui.view === 'settings') {
+    tfFromPop = true;
+    const role = eff().role;
+    const nav0 = ((NAV[role] || [])[0] || {}).key || 'home';
+    ui.setPage = null;
+    ui.view = (ui.setFrom && ui.setFrom !== 'settings') ? ui.setFrom : nav0;
+    ui.setFrom = null;
+    render(); return;
+  }
 }
 
 window.addEventListener('popstate', () => {
