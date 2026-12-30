@@ -103,6 +103,28 @@ window.TFCloud = (function () {
     return { role: p.role, id: await actorId(p), profile: p };
   }
 
+  /* طلب انضمام من غير حساب — السيرفر بيتحقق من كود الطالب */
+  async function publicJoin(p) {
+    return await call('/rest/v1/rpc/tf_public_join', {
+      method: 'POST',
+      body: JSON.stringify({ p_name: p.name, p_guardian: p.guardian, p_phone: p.phone, p_student_code: p.code, p_note: p.note || '' })
+    });
+  }
+  /* قبول طلب: بيعمل حساب ولي أمر ويربطه بالطالب ويرجع كلمة سر مؤقتة */
+  async function approveRegistration(regId, code, days) {
+    return await call('/rest/v1/rpc/tf_approve_registration', {
+      method: 'POST', body: JSON.stringify({ p_reg: regId, p_student_code: code || null, p_days: days || null })
+    });
+  }
+  async function rejectRegistration(regId, reason) {
+    return await call('/rest/v1/rpc/tf_reject_registration', {
+      method: 'POST', body: JSON.stringify({ p_reg: regId, p_reason: reason })
+    });
+  }
+  async function loadRegistrations(status) {
+    return await call('/rest/v1/rpc/tf_registrations', { method: 'POST', body: JSON.stringify({ p_status: status || 'pending' }) });
+  }
+
   /* تغيير كلمة السر — التحقق من القديمة وتطبيق القواعد على السيرفر */
   async function changePassword(oldPassword, newPassword) {
     return await call('/rest/v1/rpc/tf_change_password', {
@@ -156,7 +178,7 @@ window.TFCloud = (function () {
       rev: 'revision?select=id,session_id,student_id,surah_id,from_ayah,to_ayah,grade,mistakes,text,mode&order=created_at.asc',
       homework: 'homework?select=id,student_id,teacher_id,body,assigned_on,status,carried_to,submission&order=assigned_on.desc',
       payments: 'payments?select=id,student_id,month,amount,paid_on&order=month.desc',
-      registrations: 'registrations?select=id,full_name,guardian_name,phones,student_phones,days,note,status,created_at&status=eq.pending&order=created_at.desc'
+      registrations: 'registrations?select=id,full_name,guardian_name,phones,student_phones,days,note,status,student_code,created_at&status=eq.pending&order=created_at.desc'
     };
     const keys = Object.keys(sel);
     const out = {};
@@ -223,7 +245,7 @@ window.TFCloud = (function () {
       id: r.id, name: r.full_name, guardian: r.guardian_name || 'ولي الأمر',
       phone: (r.phones || [])[0] || '', phones: r.phones || [],
       studentPhones: r.student_phones || [], days: r.days || [0, 2, 4],
-      date: String(r.created_at || '').slice(0, 10), note: r.note || ''
+      date: String(r.created_at || '').slice(0, 10), note: r.note || '', code: r.student_code || ''
     }));
 
     const maxCode = arr => arr.reduce((m, x) => Math.max(m, parseInt(x.code, 10) || 0), 0);
@@ -481,6 +503,7 @@ window.TFCloud = (function () {
   return {
     url: URL, key: KEY,
     signIn, signOut, restore, loadAll, sync, loadAudit, changePassword, adminResetPassword,
+    publicJoin, approveRegistration, rejectRegistration, loadRegistrations,
     get profile() { return profile; },
     get centerId() { return centerId; },
     isOn: () => !!auth

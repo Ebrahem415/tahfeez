@@ -1175,6 +1175,7 @@ function viewAdminRequests() {
         dlRow('اسم الطالب', r.name) +
         dlRow('ولي الأمر', r.guardian) +
         dlRow('تاريخ الطلب', fmtHijri(r.date) + ' · ' + fmtLong(r.date)) +
+        dlRow('كود الطالب', r.code || 'لم يُكتب') +
         dlRow('ملاحظة ولي الأمر', r.note || 'لا يوجد') +
         dlRow('الحالة', 'بانتظار المراجعة') +
       '</div>' +
@@ -1185,8 +1186,18 @@ function viewAdminRequests() {
         '<span class="lbl">يُسجَّل عند</span>' +
         '<select id="rq' + r.id + '">' + teacherOptions(null) + '</select>' +
       '</div>' +
-      '<div style="display:flex;gap:8px;margin-top:12px">' +
-        '<button class="btn primary sm" data-act="accept-req" data-id="' + r.id + '">قبول الطالب</button>' +
+      (ui.rejectId === r.id
+        ? '<div class="row-panel" style="margin-top:10px"><span class="lbl">سبب الرفض (هيتسجل في الطلب)</span>' +
+          '<textarea id="rjReason" rows="2" placeholder="مثال: الكود مش بتاع طالب عندنا"></textarea>' +
+          '<div class="panel-actions">' +
+            '<button class="btn danger sm" data-act="do-reject-req" data-id="' + r.id + '">تأكيد الرفض</button>' +
+            '<button class="btn ghost sm" data-act="cancel-reject" data-id="' + r.id + '">إلغاء</button>' +
+          '</div></div>'
+        : '') +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+        '<button class="btn primary sm" data-act="approve-parent" data-id="' + r.id + '" data-code="' + esc(r.code || '') + '">قبول ولي أمر</button>' +
+        '<button class="btn ghost sm" data-act="accept-req" data-id="' + r.id + '">قبول كطالب جديد</button>' +
+        '<button class="btn ghost sm" data-act="ask-reject" data-id="' + r.id + '">رفض</button>' +
         '<button class="btn ghost sm" data-act="dismiss-req" data-id="' + r.id + '">تجاهل</button>' +
         '<button class="act" data-act="edit-request" data-id="' + r.id + '" title="تعديل الطلب">' + icon('gear') + '<span>تعديل الطلب</span></button>' +
       '</div>' +
@@ -2578,6 +2589,28 @@ function viewAccountSimple() {
       : '<div class="card"><button class="btn ghost wide" data-act="ask-logout">' + icon('logout') + 'خروج من الحساب</button></div>');
 }
 
+function showCredentials(name, code, temp, student) {
+  let box = $('#secretModal');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'secretModal';
+    box.className = 'modal-wrap';
+    document.body.appendChild(box);
+  }
+  box.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true" aria-label="حساب ولي الأمر">' +
+    '<h3>تم قبول الطلب</h3>' +
+    '<p class="hint">' + esc(name) + (student ? ' — مربوط بـ ' + esc(student) : '') + '</p>' +
+    '<div class="secret-box"><div class="hint" style="margin:0 0 4px">كود الدخول</div><b id="secretVal">' + esc(code) + '</b></div>' +
+    '<div class="secret-box"><div class="hint" style="margin:0 0 4px">كلمة سر مؤقتة</div><b>' + esc(temp) + '</b></div>' +
+    '<p class="hint">سلّم الكود وكلمة السر لولي الأمر بنفسك. هيتطلب منه يغيّرها أول ما يدخل. مش هتظهر تاني بعد ما تقفل الرسالة.</p>' +
+    '<div class="form-actions">' +
+      '<button class="btn primary" data-act="secret-copy">نسخ الكود</button>' +
+      '<button class="btn ghost" data-act="secret-close">تم</button>' +
+    '</div>' +
+  '</div>';
+  box.hidden = false;
+}
+
 function showConfirmReset(id, name) {
   let box = $('#secretModal');
   if (!box) {
@@ -2762,6 +2795,45 @@ document.addEventListener('click', ev => {
       render(false);
       toast('تم تغيير كلمة السر');
     }).catch(e => { b.disabled = false; bad((e && e.message) || 'تعذّر تغيير كلمة السر'); });
+    return;
+  }
+  if (act === 'ask-reject') {
+    ui.rejectId = b.dataset.id;
+    render(false);
+    return;
+  }
+  if (act === 'cancel-reject') {
+    ui.rejectId = null;
+    render(false);
+    return;
+  }
+  if (act === 'do-reject-req') {
+    const ta = $('#rjReason');
+    const reason = ta ? ta.value.trim() : '';
+    if (reason.length < 3) { toast('اكتب سبب الرفض'); return; }
+    if (!(USE_CLOUD && window.TFCloud)) { toast('الرفض متاح على النسخة السحابية'); return; }
+    b.disabled = true;
+    TFCloud.rejectRegistration(b.dataset.id, reason).then(() => {
+      DB.requests = DB.requests.filter(x => x.id !== b.dataset.id);
+      ui.rejectId = null;
+      if (TFCloud.loadAll) TFCloud.loadAll().then(d => { DB = d; CLOUD_SNAP = JSON.parse(JSON.stringify(DB)); render(false); }).catch(() => {});
+      render(false);
+      toast('تم رفض الطلب — السبب اتسجل');
+    }).catch(e => { b.disabled = false; toast((e && e.message) || 'تعذّر رفض الطلب'); });
+    return;
+  }
+  if (act === 'approve-parent') {
+    if (!(USE_CLOUD && window.TFCloud)) { toast('القبول متاح على النسخة السحابية'); return; }
+    const rq = DB.requests.find(x => x.id === b.dataset.id);
+    if (!rq) return;
+    b.disabled = true;
+    TFCloud.approveRegistration(rq.id, rq.code || b.dataset.code || '', rq.days || null).then(res => {
+      b.disabled = false;
+      showCredentials((res && res.parent_name) || rq.guardian, (res && res.parent_code) || '', (res && res.temp_password) || '', (res && res.student) || '');
+      DB.requests = DB.requests.filter(x => x.id !== rq.id);
+      if (TFCloud.loadAll) TFCloud.loadAll().then(d => { DB = d; CLOUD_SNAP = JSON.parse(JSON.stringify(DB)); render(false); }).catch(() => {});
+      render(false);
+    }).catch(e => { b.disabled = false; toast((e && e.message) || 'تعذّر قبول الطلب'); });
     return;
   }
   if (act === 'reset-pw') {
@@ -3649,17 +3721,32 @@ if (joinForm) joinForm.addEventListener('submit', ev => {
   const name = $('#jnName').value.trim();
   const guardian = $('#jnGuardian').value.trim();
   const phone = $('#jnPhone').value.trim();
+  const code = ($('#jnCode') ? $('#jnCode').value.trim() : '');
   const note = $('#jnNote').value.trim();
   const err = $('#jnErr');
-  if (name.length < 3) { err.textContent = 'اكتب اسم الطالب كاملًا.'; err.hidden = false; return; }
-  if (!/^0\d{9,11}$/.test(phone)) { err.textContent = 'اكتب رقم هاتف صحيح لولي الأمر.'; err.hidden = false; return; }
+  const fail = m => { err.textContent = m; err.hidden = false; };
+  if (name.length < 3) return fail('اكتب اسم الطالب كاملًا.');
+  if (!/^0\d{9,11}$/.test(phone)) return fail('اكتب رقم هاتف صحيح لولي الأمر.');
+  if (!code) return fail('اكتب كود الطالب اللي في المركز.');
   err.hidden = true;
-  DB.requests.push({ id: 'r' + Date.now().toString(36), name, guardian: guardian || 'ولي الأمر', phone, phones: [phone], studentPhones: [], days: [0, 2, 4], date: today(), note });
+  const btn = joinForm.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+  const done = () => {
+    if (btn) btn.disabled = false;
+    joinForm.reset();
+    joinForm.hidden = true;
+    document.body.classList.remove('joining');
+    toast('تم إرسال الطلب للإدارة — لا يُنشأ حساب قبل الموافقة');
+  };
+  if (USE_CLOUD && window.TFCloud) {
+    TFCloud.publicJoin({ name, guardian: guardian || 'ولي الأمر', phone, code, note })
+      .then(done)
+      .catch(e => { if (btn) btn.disabled = false; fail((e && e.message) || 'تعذّر إرسال الطلب — حاول تاني'); });
+    return;
+  }
+  DB.requests.push({ id: 'r' + Date.now().toString(36), name, guardian: guardian || 'ولي الأمر', phone, phones: [phone], studentPhones: [], days: [0, 2, 4], date: today(), note, code });
   save();
-  joinForm.reset();
-  joinForm.hidden = true;
-  document.body.classList.remove('joining');
-  toast('تم إرسال الطلب للإدارة — لا يُنشأ حساب قبل الموافقة');
+  done();
 });
 
 /* boot */
