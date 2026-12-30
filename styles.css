@@ -509,6 +509,14 @@ body.joining .demo-box{display:none}
 }
 .add-toggle:hover{background:#FBFBF7}
 .add-toggle svg{width:17px;height:17px}
+.offline-bar{
+  position:sticky;top:0;z-index:90;display:flex;align-items:center;gap:9px;
+  background:#FBEFE2;color:#8A4B1F;border-bottom:1px solid #F0DCC4;
+  padding:9px 14px;font-size:12.5px;line-height:1.6;font-weight:500;
+}
+.offline-bar[hidden]{display:none}
+.offline-bar svg{width:17px;height:17px;flex:0 0 auto}
+body.is-offline .savebar{opacity:.55;pointer-events:none}
 .audit-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(min-width:760px){.audit-filters{grid-template-columns:repeat(4,1fr)}}
 .audit-chg{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
