@@ -1138,11 +1138,15 @@ function viewAdminTeachers() {
 /* ---------- admin: parents ---------- */
 function viewAdminParents() {
   const q = norm(qOf('parents'));
-  const all = DB.parents || [];
+  const all = (DB.parents || []).slice().sort((a, b) =>
+    (kidsOfParent(b).length - kidsOfParent(a).length) ||
+    ((b.hasLogin ? 1 : 0) - (a.hasLogin ? 1 : 0)) ||
+    String(a.name).localeCompare(String(b.name), 'ar'));
   const list = all.filter(p => hits(q, p.name, (p.phones || []).join(' '), p.phone || '', p.code, kidsOfParent(p).map(s => s.name).join(' ')));
   const cards = list.map(p => {
     const kids = kidsOfParent(p);
-    const chips = kids.map(s => '<button type="button" class="badge" data-act="open-student" data-id="' + s.id + '" title="فتح صفحة الطالب">' + esc(s.name) + '</button>').join(' ');
+    const chips = kids.slice(0, 8).map(s => '<button type="button" class="badge" data-act="open-student" data-id="' + s.id + '" title="فتح صفحة الطالب">' + esc(s.name) + '</button>').join(' ') +
+      (kids.length > 8 ? ' <span class="badge">+' + (kids.length - 8) + ' كمان</span>' : '');
     return '<div class="card">' +
       '<div class="row flat" style="padding:0;border:none;background:none">' +
         av(p) +
@@ -1161,7 +1165,8 @@ function viewAdminParents() {
   }).join('');
 
   const withLogin = all.filter(p => p.hasLogin).length;
-  return '<div class="page-head"><h2>أولياء الأمور</h2><p>' + all.length + ' ولي أمر مربوط بالطلاب، منهم ' + withLogin + ' ليهم حساب دخول</p></div>' +
+  const linked = all.filter(p => kidsOfParent(p).length > 0).length;
+  return '<div class="page-head"><h2>أولياء الأمور</h2><p>' + all.length + ' ولي أمر في السجلات · ' + linked + ' مربوطين بطالب · ' + withLogin + ' ليهم حساب دخول</p></div>' +
     searchBox('parents', 'ابحث باسم ولي الأمر أو رقمه أو كوده أو اسم الطالب') +
     '<div class="list">' + (cards || (q
       ? empty('search', 'لا يوجد ولي أمر بهذا البحث', 'جرّب اسمًا آخر أو امسح البحث.')
