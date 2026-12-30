@@ -974,3 +974,41 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
 
 /* شريط حفظ الحضور: حد خفيف وسحب آمن من أسفل الشاشة */
 .savebar{bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid rgba(255,255,255,.10)}
+
+/* ============================================================
+   كلمة السر وإعادة التعيين
+   ============================================================ */
+.pw-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin:0 0 10px;padding:10px 12px;border-radius:var(--radius-sm);
+  background:var(--gold-soft);border:1px solid #EBD9B4;color:#6B4E12;font-size:13px;
+}
+.pw-bar[hidden]{display:none}
+.pw-bar span{flex:1 1 190px;line-height:1.75}
+.pw-bar .btn{flex:0 0 auto}
+.note-warn{
+  margin:0 0 12px;padding:10px 12px;border-radius:12px;
+  background:var(--gold-soft);border:1px solid #EBD9B4;color:#6B4E12;font-size:12.5px;line-height:1.8;
+}
+#loginForm .linkbtn{margin-top:10px}
+#forgotBox{margin-top:8px;line-height:1.9}
+.modal-wrap{
+  position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
+  padding:18px;background:rgba(15,31,26,.44);
+}
+.modal-wrap[hidden]{display:none}
+.modal-card{
+  width:min(430px,94vw);background:var(--card);border-radius:var(--radius);padding:18px;
+  box-shadow:0 24px 60px -18px rgba(15,31,26,.45);animation:pop .18s ease;
+}
+.modal-card h3{margin:0 0 4px;font-size:16px;font-weight:600}
+.modal-card .hint{font-size:12.5px;line-height:1.8}
+.secret-box{
+  margin:12px 0;padding:14px;border-radius:var(--radius-sm);
+  background:var(--paper-2);border:1px dashed #C7D2C4;text-align:center;
+}
+.secret-box b{
+  font-size:19px;letter-spacing:.05em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:var(--accent);direction:ltr;unicode-bidi:embed;
+}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}

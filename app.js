@@ -108,6 +108,7 @@ const I = {
   chevL: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
   alert: '<path d="M12 4.6 21 19.4H3z"/><path d="M12 10v4"/><path d="M12 16.6v.4"/>',
   x: '<path d="M6 6l12 12"/><path d="M18 6 6 18"/>',
+  key: '<circle cx="8" cy="16" r="3.4"/><path d="M10.6 13.6 17.4 6.8"/><path d="M15.2 5.6l3.2 3.2"/>',
   gear: '<circle cx="12" cy="12" r="3.1"/><path d="M19.2 14.4a1.6 1.6 0 0 0 .3 1.8l.1.1a1.9 1.9 0 1 1-2.7 2.7l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a1.9 1.9 0 1 1-3.8 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a1.9 1.9 0 1 1-2.7-2.7l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a1.9 1.9 0 1 1 0-3.8h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a1.9 1.9 0 1 1 2.7-2.7l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a1.9 1.9 0 1 1 3.8 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a1.9 1.9 0 1 1 2.7 2.7l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a1.9 1.9 0 1 1 0 3.8h-.1a1.6 1.6 0 0 0-1.5 1Z"/>',
   download: '<path d="M12 4v10"/><path d="M8.2 10.4 12 14.2l3.8-3.8"/><path d="M5 17.6v1.4a1.8 1.8 0 0 0 1.8 1.8h10.4a1.8 1.8 0 0 0 1.8-1.8v-1.4"/>',
   camera: '<path d="M4 8.4h2.8l1.4-2h7.6l1.4 2H20a1.6 1.6 0 0 1 1.6 1.6v8a1.6 1.6 0 0 1-1.6 1.6H4a1.6 1.6 0 0 1-1.6-1.6v-8A1.6 1.6 0 0 1 4 8.4Z"/><circle cx="12" cy="13.8" r="3.2"/>'
@@ -430,7 +431,8 @@ const NAV = {
     { key: 'settings', label: 'الإعدادات', ic: 'gear' }
   ],
   parent: [
-    { key: 'child', label: 'ابني', ic: 'users' }
+    { key: 'child', label: 'ابني', ic: 'users' },
+    { key: 'settings', label: 'الإعدادات', ic: 'gear' }
   ]
 };
 
@@ -559,6 +561,7 @@ function viewAdminStudents() {
         '<div class="meta">أيام الحضور: ' + esc(daysLabel(s.days)) + '</div></div>' +
         '<div class="trail acts">' +
           '<button class="act" data-act="edit-person" data-role="student" data-id="' + s.id + '" title="تعديل بيانات الطالب">' + icon('gear') + '<span>تعديل</span></button>' +
+          '<button class="act" data-act="reset-pw" data-id="' + s.id + '" data-name="' + esc(s.name) + '" title="إعادة تعيين كلمة السر">' + icon('key') + '<span>كلمة السر</span></button>' +
           '<button class="act" data-act="open-student" data-id="' + s.id + '" title="فتح واجهة الطالب">' + icon('external') + '<span>فتح</span></button>' +
           '<button class="act" data-act="ask-move" data-id="' + s.id + '" title="نقل إلى محفظ آخر">' + icon('swap') + '<span>نقل</span></button>' +
           '<button class="act danger" data-act="ask-del" data-kind="student" data-id="' + s.id + '" title="حذف الطالب">' + icon('trash') + '<span>حذف</span></button>' +
@@ -1085,6 +1088,7 @@ function viewAdminTeachers() {
         '<div class="meta">' + esc(phonesLabel(personPhones(t, 'teacher'))) + ' · ' + st.length + ' طالب · كود الدخول ' + esc(t.code) + '</div></div>' +
         '<div class="trail acts">' +
           '<button class="act" data-act="edit-person" data-role="teacher" data-id="' + t.id + '" title="تعديل بيانات المحفظ">' + icon('gear') + '<span>تعديل</span></button>' +
+          '<button class="act" data-act="reset-pw" data-id="' + t.id + '" data-name="' + esc(t.name) + '" title="إعادة تعيين كلمة السر">' + icon('key') + '<span>كلمة السر</span></button>' +
           '<button class="act" data-act="open-teacher" data-id="' + t.id + '" title="فتح واجهة المحفظ">' + icon('external') + '<span>فتح الواجهة</span></button>' +
           '<button class="act danger" data-act="ask-del" data-kind="teacher" data-id="' + t.id + '" title="حذف المحفظ">' + icon('trash') + '<span>حذف</span></button>' +
         '</div>' +
@@ -1126,6 +1130,7 @@ function viewAdminAdmins() {
         '<div class="main"><div class="title">' + esc(a.name) + (me ? ' <span class="badge info">أنت</span>' : '') + '</div>' +
         '<div class="meta">' + esc(phonesLabel(personPhones(a, 'admin')) || 'إداري') + '</div></div>' +
         '<div class="trail">' + codeBadge(a.code) +
+          '<button class="act" data-act="reset-pw" data-id="' + a.id + '" data-name="' + esc(a.name) + '" title="إعادة تعيين كلمة السر">' + icon('key') + '<span>كلمة السر</span></button>' +
           '<button class="act" data-act="edit-person" data-role="admin" data-id="' + a.id + '" title="تعديل بيانات الإداري">' + icon('gear') + '<span>تعديل</span></button>' +
           (me ? '' : '<button class="act danger" data-act="ask-del" data-kind="admin" data-id="' + a.id + '" title="حذف الإداري">' + icon('trash') + '<span>حذف</span></button>') +
         '</div>' +
@@ -1774,6 +1779,7 @@ function viewSettings() {
     '<button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button>' +
     '<div class="hint" style="text-align:center;margin-top:10px">الصور بتتحفظ مع بيانات التجربة على نفس الجهاز.</div>' +
     '<div class="sec-head"><h3>التطبيق</h3></div>' + installBlock() +
+    passwordCard() +
     '<div class="sec-head"><h3>الحساب</h3></div>' +
     '<div class="card">' +
       (ui.confirmLogout
@@ -2525,6 +2531,74 @@ function viewAdminAudit() {
     filters + body;
 }
 
+/* ---------- كلمة السر ---------- */
+function syncPwBanner() {
+  const el = $('#pwBanner');
+  if (!el) return;
+  const p = (USE_CLOUD && window.TFCloud && TFCloud.profile) ? TFCloud.profile : null;
+  const need = !!(session && p && p.must_change_password);
+  el.hidden = !need;
+}
+
+function passwordCard() {
+  const p = (USE_CLOUD && window.TFCloud && TFCloud.profile) ? TFCloud.profile : null;
+  const legacy = !!(p && p.must_change_password);
+  return '<div class="sec-head"><h3>كلمة السر</h3></div>' +
+    '<div class="card" id="pwCard">' +
+      (legacy
+        ? '<div class="note-warn">كلمة السر بتاعتك لسه هي الكود اللي دخلت بيه. غيّرها لحاجة تعرفها انت بس.</div>'
+        : '<div class="hint">آخر تغيير: ' + (p && p.password_changed_at ? esc(fmtShort(String(p.password_changed_at).slice(0, 10))) : '—') + '</div>') +
+      '<label class="field"><span>كلمة السر الحالية</span><input id="pwOld" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••"></label>' +
+      '<label class="field"><span>كلمة السر الجديدة</span><input id="pwNew" type="password" autocomplete="new-password" dir="ltr" placeholder="٨ خانات على الأقل"></label>' +
+      '<label class="field"><span>تأكيد كلمة السر الجديدة</span><input id="pwNew2" type="password" autocomplete="new-password" dir="ltr" placeholder="اكتبها تاني"></label>' +
+      '<div class="hint">٨ خانات على الأقل، وفيها حرف واحد ورقم واحد على الأقل. كلمة السر بتتخزن مشفّرة على السيرفر، ومحدش يقدر يقراها — ولا الإدارة.</div>' +
+      '<p class="err" id="pwErr" role="alert" hidden></p>' +
+      '<button class="btn primary wide" data-act="do-pw">تغيير كلمة السر</button>' +
+    '</div>';
+}
+
+function viewAccountSimple() {
+  const p = (USE_CLOUD && window.TFCloud && TFCloud.profile) || {};
+  const roleName = { admin: 'إدارة', teacher: 'محفظ', student: 'طالب', parent: 'ولي أمر' }[p.role] || '';
+  return '<div class="page-head"><h2>الإعدادات</h2><p>حسابك وكلمة السر</p></div>' +
+    '<div class="card">' +
+      '<div class="row flat" style="padding:0;border:none;background:none">' +
+        '<div class="avatar lg">' + initial(stripTitle(p.full_name || 'حسابي')) + '</div>' +
+        '<div class="main"><div class="title">' + esc(p.full_name || '') + '</div>' +
+        '<div class="meta">' + esc(roleName) + (p.code ? ' · كود الدخول ' + esc(p.code) : '') + '</div></div>' +
+      '</div>' +
+    '</div>' +
+    passwordCard() +
+    (ui.confirmLogout
+      ? '<div class="card"><div class="row-panel danger-panel" style="margin:0"><span class="lbl">تأكيد الخروج من الحساب؟</span>' +
+        '<div class="panel-actions">' +
+          '<button class="btn danger sm" data-act="do-logout">نعم، خروج</button>' +
+          '<button class="btn ghost sm" data-act="cancel-logout">إلغاء</button>' +
+        '</div></div></div>'
+      : '<div class="card"><button class="btn ghost wide" data-act="ask-logout">' + icon('logout') + 'خروج من الحساب</button></div>');
+}
+
+function showSecret(title, name, secret) {
+  let box = $('#secretModal');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'secretModal';
+    box.className = 'modal-wrap';
+    document.body.appendChild(box);
+  }
+  box.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+    '<h3>' + esc(title) + '</h3>' +
+    '<p class="hint">' + esc(name) + '</p>' +
+    '<div class="secret-box" dir="ltr"><b id="secretVal">' + esc(secret) + '</b></div>' +
+    '<p class="hint">سلّمها لصاحب الحساب بنفسك. هيتطلب منه يغيّرها أول ما يدخل. مش هتظهر تاني بعد ما تقفل الرسالة.</p>' +
+    '<div class="form-actions">' +
+      '<button class="btn primary" data-act="secret-copy">نسخ</button>' +
+      '<button class="btn ghost" data-act="secret-close">تم</button>' +
+    '</div>' +
+  '</div>';
+  box.hidden = false;
+}
+
 /* ---------- render ---------- */
 function render(scroll = true) {
   if (!session) return;
@@ -2540,6 +2614,7 @@ function render(scroll = true) {
   $('#whoTag').textContent = e.role === 'admin' ? 'الإدارة' : e.role === 'teacher' ? 'المحفظ' : e.role === 'parent' ? 'ولي الأمر' : 'الطالب';
   const whoTag = $('#whoTag');
   if (whoTag) whoTag.hidden = e.role === 'admin';
+  syncPwBanner();
 
   const banner = $('#impBanner');
   if (session.role === 'admin' && session.as) {
@@ -2571,7 +2646,7 @@ function render(scroll = true) {
       : ui.view === 'settings' ? viewSettings()
       : viewTeacherHome();
   } else if (e.role === 'parent') {
-    html = viewParentChild();
+    html = ui.view === 'settings' ? viewAccountSimple() : viewParentChild();
   } else {
     html = ui.view === 'settings' ? viewSettings() : viewStudentCard();
   }
@@ -2619,8 +2694,8 @@ function doLogout() {
   document.body.classList.add('logged-out');
   $('#nav').innerHTML = '';
   $('#view').innerHTML = '';
-  $('#lgName').value = '';
   $('#lgCode').value = '';
+  $('#lgPass').value = '';
   $('#lgErr').hidden = true;
   window.scrollTo({ top: 0 });
 }
@@ -2646,6 +2721,50 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
+
+  if (act === 'do-pw') {
+    const oldP = ($('#pwOld') || {}).value || '';
+    const newP = ($('#pwNew') || {}).value || '';
+    const new2 = ($('#pwNew2') || {}).value || '';
+    const errEl = $('#pwErr');
+    const bad = m => { if (errEl) { errEl.textContent = m; errEl.hidden = false; } toast(m); };
+    if (!(USE_CLOUD && window.TFCloud)) return bad('تغيير كلمة السر متاح على النسخة السحابية');
+    if (!oldP) return bad('اكتب كلمة السر الحالية');
+    if (newP.length < 8) return bad('كلمة السر الجديدة لازم ٨ خانات على الأقل');
+    if (!/[A-Za-z]/.test(newP) || !/[0-9]/.test(newP)) return bad('لازم فيها حرف ورقم');
+    if (newP !== new2) return bad('تأكيد كلمة السر مش مطابق');
+    b.disabled = true;
+    TFCloud.changePassword(oldP, newP).then(() => {
+      b.disabled = false;
+      if (errEl) errEl.hidden = true;
+      ['#pwOld', '#pwNew', '#pwNew2'].forEach(id => { const el = $(id); if (el) el.value = ''; });
+      if (TFCloud.profile) TFCloud.profile.must_change_password = false;
+      syncPwBanner();
+      toast('تم تغيير كلمة السر');
+    }).catch(e => { b.disabled = false; bad((e && e.message) || 'تعذّر تغيير كلمة السر'); });
+    return;
+  }
+  if (act === 'reset-pw') {
+    if (!(USE_CLOUD && window.TFCloud)) { toast('إعادة التعيين متاحة على النسخة السحابية'); return; }
+    const who = b.dataset.name || 'الحساب';
+    if (!confirm('تعمل كلمة سر مؤقتة لـ ' + who + '؟ كلمة السر القديمة هتبقى مش شغالة.')) return;
+    b.disabled = true;
+    TFCloud.adminResetPassword(b.dataset.id).then(tmp => {
+      b.disabled = false;
+      showSecret('كلمة سر مؤقتة', who, tmp);
+    }).catch(e => { b.disabled = false; toast((e && e.message) || 'تعذّر إعادة التعيين'); });
+    return;
+  }
+  if (act === 'secret-copy') {
+    const v = $('#secretVal');
+    if (v && navigator.clipboard) navigator.clipboard.writeText(v.textContent).then(() => toast('تم النسخ'), () => {});
+    return;
+  }
+  if (act === 'secret-close') {
+    const m = $('#secretModal');
+    if (m) { m.hidden = true; m.innerHTML = ''; }
+    return;
+  }
 
   if (act === 'tab' || act === 'go') {
     ui.view = b.dataset.view;
@@ -3347,14 +3466,17 @@ if (bootRetryBtn) bootRetryBtn.addEventListener('click', () => { bootShow('جا�
 /* login */
 $('#loginForm').addEventListener('submit', async ev => {
   ev.preventDefault();
-  const name = $('#lgName').value, code = $('#lgCode').value;
+  const code = ($('#lgCode').value || '').trim();
+  const pass = ($('#lgPass').value || '');
   const err = $('#lgErr');
+
+  if (!code || !pass) { err.textContent = 'اكتب الكود وكلمة السر'; err.hidden = false; return; }
 
   if (USE_CLOUD && window.TFCloud) {
     const btn = $('#loginForm').querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
     try {
-      const who = await TFCloud.signIn(name, code);
+      const who = await TFCloud.signIn(code, pass);
       err.hidden = true;
       session = { role: who.role, id: who.id, as: null };
       saveSession();
@@ -3364,7 +3486,8 @@ $('#loginForm').addEventListener('submit', async ev => {
     } catch (e) {
       const net = !navigator.onLine || (e && e.name === 'TypeError');
       err.textContent = net ? 'أنت غير متصل — محتاج نت عشان تسجّل الدخول'
-        : (e && e.code === 'name-mismatch' ? 'الاسم لا يطابق الكود' : 'الاسم أو الكود غير صحيح');
+        : (e && e.message === 'inactive' ? 'الحساب موقوف — كلّم إدارة المركز'
+        : 'الكود أو كلمة السر غير صحيح');
       err.hidden = false;
     } finally {
       if (btn) btn.disabled = false;
@@ -3381,11 +3504,15 @@ $('#loginForm').addEventListener('submit', async ev => {
 });
 
 $$('.demo-row').forEach(r => r.addEventListener('click', () => {
-  $('#lgName').value = r.dataset.name;
   $('#lgCode').value = r.dataset.code;
+  $('#lgPass').value = r.dataset.code;
   $('#lgErr').hidden = true;
   $('#loginForm').querySelector('button[type="submit"]').focus();
+  toast('دخول: ' + r.dataset.name);
 }));
+
+const forgotBtn = $('#forgotBtn'), forgotBox = $('#forgotBox');
+if (forgotBtn && forgotBox) forgotBtn.addEventListener('click', () => { forgotBox.hidden = !forgotBox.hidden; });
 
 /* التثبيت بيقرا المانيفست من الـservice worker، فلازم يكون شغال قبل التثبيت */
 /* ---------- حالة الاتصال ---------- */

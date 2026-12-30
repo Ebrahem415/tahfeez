@@ -75,7 +75,7 @@ window.TFCloud = (function () {
   }
 
   async function me() {
-    const rows = await call('/rest/v1/profiles?select=id,center_id,role,full_name,phone,code&id=eq.' + auth.user_id);
+    const rows = await call('/rest/v1/profiles?select=id,center_id,role,full_name,phone,code,active,must_change_password,password_changed_at&id=eq.' + auth.user_id);
     return rows && rows[0] ? rows[0] : null;
   }
 
@@ -93,17 +93,28 @@ window.TFCloud = (function () {
     return p.id;
   }
 
-  async function signIn(name, code) {
-    const t = await tokenRequest('password', { email: emailOf(code), password: passOf(code) });
+  async function signIn(code, password) {
+    const t = await tokenRequest('password', { email: emailOf(code), password: String(password) });
     setAuth(t);
     const p = await me();
     if (!p) { auth = null; writeAuth(null); throw new Error('no profile'); }
-    if (name && norm(p.full_name) !== norm(name)) {
-      auth = null; writeAuth(null);
-      const e = new Error('name-mismatch'); e.code = 'name-mismatch'; throw e;
-    }
+    if (p.active === false) { auth = null; writeAuth(null); throw new Error('inactive'); }
     profile = p; centerId = p.center_id;
     return { role: p.role, id: await actorId(p), profile: p };
+  }
+
+  /* تغيير كلمة السر — التحقق من القديمة وتطبيق القواعد على السيرفر */
+  async function changePassword(oldPassword, newPassword) {
+    return await call('/rest/v1/rpc/tf_change_password', {
+      method: 'POST', body: JSON.stringify({ p_old: String(oldPassword), p_new: String(newPassword) })
+    });
+  }
+
+  /* الإدارة بتعمل كلمة سر مؤقتة لحساب تاني — بترجع الكلمة مرة واحدة */
+  async function adminResetPassword(profileId) {
+    return await call('/rest/v1/rpc/tf_admin_reset_password', {
+      method: 'POST', body: JSON.stringify({ p_profile: profileId })
+    });
   }
 
   async function restore() {
@@ -469,7 +480,7 @@ window.TFCloud = (function () {
 
   return {
     url: URL, key: KEY,
-    signIn, signOut, restore, loadAll, sync, loadAudit,
+    signIn, signOut, restore, loadAll, sync, loadAudit, changePassword, adminResetPassword,
     get profile() { return profile; },
     get centerId() { return centerId; },
     isOn: () => !!auth
