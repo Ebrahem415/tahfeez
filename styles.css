@@ -831,3 +831,105 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
 .install-cta .btn{gap:8px}
 .install-steps{margin-top:9px;font-size:12.5px;line-height:1.75;color:var(--muted);background:#FBFBF7;border:1px solid var(--line-2);border-radius:12px;padding:10px 12px}
 .install-steps b{color:var(--ink-2)}
+
+/* ============================================================
+   تحسينات مراجعة الواجهة — تباين أوضح، مسافات أريح،
+   أزرار بأسماء واضحة، شرائح أيام بلا قطع، ومقاسات أفضل للديسكتوب
+   ============================================================ */
+
+:root{
+  --muted:#5B6C64;      /* كان #6E7F77 — تباين 4.2 فقط على الأبيض */
+  --muted-2:#66746C;    /* كان #93A19A — تباين 2.7 */
+  --line:#E1E2D8;
+}
+
+/* نصوص الصفوف: تلف بدل القص */
+.row .title{font-size:14.5px}
+.row .meta{
+  white-space:normal;overflow:visible;text-overflow:clip;
+  line-height:1.55;margin-top:2px;
+}
+.row .main{min-width:0}
+
+/* أزرار الإجراءات داخل الصفوف: أيقونة + اسم */
+.acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.act{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:34px;padding:0 11px;border-radius:11px;
+  border:1px solid var(--line);background:#fff;color:var(--ink-2);
+  font-family:inherit;font-size:12.5px;font-weight:500;line-height:1;
+  cursor:pointer;white-space:nowrap;
+  transition:background .15s,border-color .15s,color .15s,transform .1s;
+}
+.act svg{width:15px;height:15px;flex:none;opacity:.9}
+.act:hover{background:var(--paper-2);border-color:#D7D9CE}
+.act:active{transform:scale(.98)}
+.act.danger{color:var(--red);border-color:#EFD9D3}
+.act.danger:hover{background:var(--red-soft)}
+
+/* الهاتف: الإجراءات في سطر مستقل تحت بيانات الصف، فمافيش قص للأسماء */
+@media (max-width:600px){
+  .row.col .row-top,.row.flat{flex-wrap:wrap}
+  .row.col .trail,.row.flat > .trail{flex:1 0 100%;margin-top:8px;gap:6px}
+  .row.col .trail .act,.row.flat > .trail .act{flex:1 1 0;min-height:36px}
+  .row.col .trail > .badge,.row.flat > .trail > .badge{flex:none}
+  .nav button{min-height:40px}
+  .icon-btn{width:36px;height:36px}
+  .daynav{width:40px;height:40px}
+  .btn.menu-btn{height:40px}
+  .btn.sm{min-height:34px}
+  .qclear{width:30px;height:30px}
+  .search{min-height:46px}
+  .savebar{padding:10px 12px}
+}
+
+/* شرائح الأيام: تلاشي عند الطرف بدل قطع الشريحة */
+.days,.daystrip-scroll{
+  scroll-snap-type:x proximity;
+  -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 16px),transparent 100%);
+  mask-image:linear-gradient(to left,#000 calc(100% - 16px),transparent 100%);
+}
+.days > *,.daystrip-scroll > *{scroll-snap-align:center}
+.day .dh{font-size:10.5px}
+.day-chip b{font-size:15.5px}
+
+/* شاشة الدخول: تدخل في شاشة الهاتف القصيرة */
+@media (max-height:900px){
+  .login-wrap{padding:16px 16px 28px}
+  .login-card{padding:22px 20px 18px;border-radius:22px}
+  .login-brand{margin-bottom:16px}
+  .login-brand h1{font-size:19px;margin-top:10px}
+  .mark.lg{width:52px;height:52px;border-radius:17px}
+  .mark.lg svg{width:28px;height:28px}
+  .demo-box{margin-top:14px;padding:12px 11px 10px}
+  .join{margin-top:12px;padding-top:12px}
+  .install-cta{margin-top:10px}
+  .btn.wide{padding:13px 16px}
+}
+
+/* الديسكتوب: مقاس قراءة أريح بدل تمدد الهاتف */
+@media (min-width:900px){
+  .app{max-width:1120px;padding:22px 28px 56px}
+  .row{padding:13px 15px}
+  .row .title{font-size:15px}
+  .row .meta{font-size:12.5px}
+  .act{min-height:36px;font-size:13px}
+  .kpi .k-value{font-size:30px}
+  .kpis.three .k-value{font-size:25px}
+  .page-head h2{font-size:27px}
+  .page-head p{font-size:13.5px}
+  .nav button{font-size:14px;padding:10px 16px}
+  .sec-head h3{font-size:14.5px}
+  .search{min-height:46px}
+}
+
+/* إشعار النسخة التجريبية: أوضح في التذييل */
+.foot span{
+  display:inline-flex;align-items:center;gap:7px;
+  background:#fff;border:1px solid var(--line);border-radius:999px;
+  padding:7px 14px;font-size:11.5px;color:var(--muted);line-height:1.5;
+}
+.foot span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);flex:none}
+
+/* شريط حفظ الحضور: حد خفيف وسحب آمن من أسفل الشاشة */
+.savebar{bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid rgba(255,255,255,.10)}
