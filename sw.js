@@ -1,5 +1,5 @@
 /* كاش بسيط + مانيفست وأيقونة بيتغيروا مع بيانات المركز على نفس الروابط */
-const CACHE = 'tahfeez-v26';
+const CACHE = 'tahfeez-v27';
 const FILES = ['./', './index.html', './styles.css', './surahs.js', './cloud.js', './app.js', './icon.svg', './icon-maskable.svg'];
 const BRAND_DB = 'tahfeez-brand';
 
@@ -60,7 +60,7 @@ function blobDataUrl(blob) {
 
 async function manifestResponse() {
   const b = await readBrand();
-  const name = (b && b.name) || 'مركز تحفيظ القرآن الكريم';
+  const name = (b && b.name) || 'تحفيظ';
   const words = name.split(/\s+/);
   /* أيقونة المُثبِّت لازم تكون ملف حقيقي على النت — كروم وجوجل بينزّلوها بأنفسهم */
   const pub = (b && b.iconUrl) || '';

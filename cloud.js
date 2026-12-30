@@ -138,6 +138,12 @@ window.TFCloud = (function () {
   async function opsStatus() {
     return await call('/rest/v1/rpc/tf_ops_status', { method: 'POST', body: '{}' });
   }
+  async function sampleStatus() {
+    return await call('/rest/v1/rpc/tf_sample_status', { method: 'POST', body: '{}' });
+  }
+  async function clearSample() {
+    return await call('/rest/v1/rpc/tf_clear_sample_data', { method: 'POST', body: '{}' });
+  }
   async function runBackup() {
     return await call('/rest/v1/rpc/tf_backup_snapshot', { method: 'POST', body: JSON.stringify({ p_source: 'manual' }) });
   }
@@ -214,7 +220,7 @@ window.TFCloud = (function () {
     const guardianOfStudent = {};
     (out.sg || []).forEach(r => { if (!guardianOfStudent[r.student_id]) guardianOfStudent[r.student_id] = guardById[r.guardian_id]; });
 
-    const c = (out.center && out.center[0]) || { name: 'مركز تحفيظ القرآن الكريم', phone: '' };
+    const c = (out.center && out.center[0]) || { name: '', phone: '' };
 
     const teachers = (out.teachers || []).map(t => {
       const p = t.profile_id ? profById[t.profile_id] : null;
@@ -527,7 +533,7 @@ window.TFCloud = (function () {
     url: URL, key: KEY,
     signIn, signOut, restore, loadAll, sync, loadAudit, changePassword, adminResetPassword,
     publicJoin, approveRegistration, rejectRegistration, loadRegistrations,
-    loadArrears, loadMonthStatus, closeMonth, reopenMonth, loadReceipt, opsStatus, runBackup,
+    loadArrears, loadMonthStatus, closeMonth, reopenMonth, loadReceipt, opsStatus, runBackup, sampleStatus, clearSample,
     get profile() { return profile; },
     get centerId() { return centerId; },
     isOn: () => !!auth

@@ -1,7 +1,7 @@
 'use strict';
 
 /* ============================================================
-   نظام إدارة مركز تحفيظ القرآن — نموذج تجريبي
+   نظام إدارة مركز تحفيظ القرآن
    البيانات وهمية ومحفوظة في localStorage على هذا الجهاز فقط.
    ============================================================ */
 
@@ -9,7 +9,7 @@ const LS_DATA = 'tahfeez_demo_v6';
 const LS_SESS = 'tahfeez_session_v6';
 
 /* مفتاح التحويل إلى قاعدة البيانات السحابية:
-   false = البيانات المحلية (النموذج التجريبي كما هو)
+   false = البيانات المحلية
    true  = القراءة والكتابة على Supabase عبر RLS */
 const USE_CLOUD = true;
 let CLOUD_SNAP = null;
@@ -278,10 +278,10 @@ function seed() {
     { id: 'r2', name: 'مروان أشرف', guardian: 'أشرف كمال', phone: '01122334466', phones: ['01122334466'], date: today(), note: 'مبتدئ، يفضّل حصة بعد العصر.' }
   ];
 
-  const admins = [{ id: 'a1', name: 'مدير المركز', phone: '01000000000', phones: ['01000000000'], code: '1000' }];
+  const admins = [{ id: 'a1', name: 'مدير المركز', phone: '', phones: [], code: '1000' }];
 
   return {
-    center: { name: 'مركز تحفيظ القرآن الكريم', photo: null, phone: '01000000000' },
+    center: { name: '', photo: null, phone: '' },
     admins, teachers, students, attendance, sessions, homework, payments, requests,
     seq: { admin: 1000, teacher: 2103, student: 3130 }
   };
@@ -295,8 +295,7 @@ function load() {
   try { DB = JSON.parse(localStorage.getItem(LS_DATA)); } catch (e) { DB = null; }
   if (!DB || !DB.students || !DB.attendance || !DB.admins || !DB.seq || !DB.sessions || !DB.homework || !DB.payments) { DB = seed(); save(); return; }
   /* ترقية البيانات المحفوظة عند جهاز قديم، من غير ما نمسح اللي المستخدم كتبه */
-  if (!DB.center) DB.center = { name: 'مركز تحفيظ القرآن الكريم', photo: null };
-  if (!DB.center.phone) DB.center.phone = '01000000000';
+  if (!DB.center) DB.center = { name: '', photo: null, phone: '' };
   DB.students.forEach((s, i) => {
     if (!Array.isArray(s.days)) s.days = DAY_SETS[i % DAY_SETS.length];
     if (s.studentPhone == null) s.studentPhone = '';
@@ -531,6 +530,7 @@ function viewAdminHome() {
   }).join('');
 
   return '<div class="page-head"><h2>لوحة الإدارة</h2><p>الطلاب والمحفظون وطلبات التسجيل</p></div>' +
+    setupCard() +
     '<div class="kpis three">' +
       kpi('الطلاب', 'users', DB.students.length, 'مسجّلون في المركز') +
       kpi('المحفظون', 'teacher', DB.teachers.length, 'كل طالب تابع لمحفظه') +
@@ -896,7 +896,7 @@ async function commitImport() {
 function importTemplateCsv() {
   const head = ['اسم الطالب', 'المحفظ', 'أيام الحضور', 'الاشتراك', 'كود', 'اسم ولي الأمر', 'رقم ولي الأمر', 'رقم الطالب', 'الجزء'];
   const t = DB.teachers[0];
-  const sample = ['محمد أحمد', t ? t.name : 'اسم المحفظ', 'الأحد، الثلاثاء، الخميس', '350', '', 'أحمد محمد', '01000000000', '', '1'];
+  const sample = ['محمد أحمد', t ? t.name : 'اسم المحفظ', 'الأحد، الثلاثاء، الخميس', '350', '', 'أحمد محمد', '01012345678', '', '1'];
   downloadText('tahfeez-import-template.csv', csvText([head, sample]));
   toast('نزل نموذج CSV — املأه وارفعه تاني');
 }
@@ -1815,10 +1815,10 @@ function viewSettings() {
         '</div>'
       : '') +
     '<button class="btn primary wide" data-act="save-settings">حفظ التغييرات</button>' +
-    '<div class="hint" style="text-align:center;margin-top:10px">الصور بتتحفظ مع بيانات التجربة على نفس الجهاز.</div>' +
+    '<div class="hint" style="text-align:center;margin-top:10px">اسم المركز وهاتفه وصورته بيظهروا في الترويسة والإيصالات والتقارير.</div>' +
     '<div class="sec-head"><h3>التطبيق</h3></div>' + installBlock() +
     passwordCard() +
-    (isAdmin ? opsCard() : '') +
+    (isAdmin ? opsCard() + sampleCard() : '') +
     '<div class="sec-head"><h3>الحساب</h3></div>' +
     '<div class="card">' +
       '<a class="btn ghost wide" href="privacy.html" target="_blank" rel="noopener" style="margin-bottom:8px;text-decoration:none">' + icon('shield') + 'الخصوصية وحماية بيانات الأطفال</a>' +
@@ -1892,7 +1892,7 @@ function applyInstallBrand() {
     window.__defaultApple = a ? a.getAttribute('href') : '';
   }
   const defIcon = new URL('icon.svg', location.href).href;
-  const brand = { name: c.name || 'مركز تحفيظ القرآن الكريم', photo: c.photo || null, iconUrl: c.iconUrl || '' };
+  const brand = { name: c.name || 'تحفيظ', photo: c.photo || null, iconUrl: c.iconUrl || '' };
   /* نسخة للـservice worker (لو حد قرا /manifest.webmanifest من الشبكة) */
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(reg => {
@@ -1963,8 +1963,8 @@ function installBlock() {
 }
 
 function applyBrand() {
-  const c = (DB && DB.center) || { name: 'مركز تحفيظ القرآن الكريم', photo: null, phone: '' };
-  document.title = c.name;
+  const c = (DB && DB.center) || { name: '', photo: null, phone: '' };
+  document.title = c.name || 'تحفيظ';
   /* الآيفون بياخد اسم التطبيق من الميتا دي وقت الإضافة، مش من المانيفست */
   const words = String(c.name || '').trim().split(/\s+/);
   const shortName = words.length > 2 ? words.slice(0, 2).join(' ') : (c.name || 'مركز تحفيظ القرآن');
@@ -1975,9 +1975,11 @@ function applyBrand() {
   if (!tt) { tt = document.createElement('meta'); tt.name = 'application-name'; document.head.appendChild(tt); }
   tt.setAttribute('content', shortName);
   applyInstallBrand();
-  ['#centerNameApp', '#centerNameLogin'].forEach(sel => { const el = $(sel); if (el) el.textContent = c.name; });
+  ['#centerNameApp', '#centerNameLogin'].forEach(sel => { const el = $(sel); if (el) el.textContent = c.name || 'تحفيظ'; });
   const ph = $('#centerPhoneLogin');
   if (ph) { ph.textContent = c.phone ? 'هاتف المركز: ' + c.phone : ''; ph.hidden = !c.phone; }
+  const fl = $('#footLine');
+  if (fl) fl.textContent = c.phone ? 'هاتف المركز: ' + c.phone : '';
   ['#centerMarkApp', '#centerMarkLogin'].forEach(sel => {
     const el = $(sel); if (!el) return;
     el.classList.toggle('photo', !!c.photo);
@@ -2539,7 +2541,7 @@ function viewAdminAudit() {
 
   let body;
   if (a.offline) {
-    body = empty('shield', 'السجل يعمل على النسخة السحابية', 'النسخة التجريبية المحلية ما بتسجّلش تغييرات.');
+    body = empty('shield', 'السجل يعمل على النسخة السحابية', 'السجل بيشتغل على النسخة السحابية بس.');
   } else if (a.loading || (!a.loaded && !a.rows)) {
     body = '<div class="list"><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div></div>';
   } else if (a.err) {
@@ -2569,6 +2571,58 @@ function viewAdminAudit() {
 
   return '<div class="page-head"><h2>سجل التغييرات</h2><p>مين عدّل إيه وامتى — للطلاب والحضور والدفعات والحسابات</p></div>' +
     filters + body;
+}
+
+/* ---------- أول تشغيل: بيانات المركز وخطوات البداية ---------- */
+function setupNeeded() {
+  const c = (DB && DB.center) || {};
+  return !String(c.name || '').trim() || !DB.teachers.length || !DB.students.length;
+}
+
+function setupCard() {
+  if (!setupNeeded()) return '';
+  const c = (DB && DB.center) || {};
+  const photo = draftOf(c.photo, ui.centerDraft);
+  const steps = [];
+  if (!String(c.name || '').trim()) steps.push('اكتب اسم المركز ورقم هاتفه');
+  if (!DB.teachers.length) steps.push('أضف المحفظين من «إدارة المحفظين»');
+  if (!DB.students.length) steps.push('أضف الطلاب من «الطلاب»');
+  steps.push('حدّد الاشتراك الشهري لكل طالب من صفحته');
+  return '<div class="sec-head"><h3>إعداد المركز</h3></div>' +
+    '<div class="card" id="setupCard">' +
+      '<div class="hint">دي أول خطوات المركز، وبعدها الشاشات بتبدأ تمتلئ ببياناتك:</div>' +
+      '<ol class="hint" style="margin:8px 18px 0;padding:0;line-height:2">' + steps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
+      '<div class="set-photo" style="margin-top:14px">' + bigAvatar(c.name || 'المركز', photo, true) +
+        '<div class="set-photo-act"><label class="btn ghost sm file-btn">' + icon('camera') + 'شعار المركز<input type="file" id="phCenter" accept="image/*"></label>' +
+        (photo ? '<button class="btn ghost sm" data-act="rm-center-photo">إزالة</button>' : '') + '</div></div>' +
+      '<label class="field"><span>اسم المركز</span><input id="setCenter" value="' + esc(c.name || '') + '" placeholder="اسم المركز زي ما هيظهر للطلاب وأولياء الأمور"></label>' +
+      '<label class="field"><span>هاتف المركز</span><input id="setCenterPhone" value="' + esc(c.phone || '') + '" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></label>' +
+      '<button class="btn primary wide" data-act="setup-save">حفظ بيانات المركز</button>' +
+    '</div>';
+}
+
+function ensureSample() {
+  const s = ui.sample || (ui.sample = {});
+  if (s.loading || s.data) return;
+  if (!(USE_CLOUD && window.TFCloud) || !TFCloud.sampleStatus) return;
+  s.loading = true;
+  TFCloud.sampleStatus().then(d => { s.data = d || {}; s.loading = false; render(false); })
+    .catch(() => { s.loading = false; });
+}
+
+function sampleCard() {
+  const s = (ui.sample && ui.sample.data) || null;
+  const n = s ? (+s.students || 0) : 0;
+  const busy = !!(ui.sample && ui.sample.loading);
+  const body = n
+    ? '<div class="hint">في المركز دلوقتي <b>' + n + '</b> طالب و<b>' + (+s.payments || 0) + '</b> دفعة و<b>' + (+s.attendance || 0) + '</b> سجل حضور بيانات نموذجية للعرض. لما تسلّم المركز لصاحبه، الزرار ده بيمسحهم كلهم مرة واحدة — الطلاب ودفعاتهم وحضورهم وأولياء أمورهم وطلبات التسجيل — ويسيب الحسابات والمحفظين زي ما هي.</div>' +
+      (ui.confirmSample
+        ? '<div class="row-panel danger-panel" style="margin:12px 0 0"><span class="lbl">المسح نهائي ومش بيرجع. متأكد؟</span>' +
+          '<div class="panel-actions"><button class="btn danger sm" data-act="do-clear-sample" ' + (busy ? 'disabled' : '') + '>' + (busy ? 'جاري المسح…' : 'نعم، امسح') + '</button>' +
+          '<button class="btn ghost sm" data-act="cancel-clear-sample">إلغاء</button></div></div>'
+        : '<button class="btn ghost wide" style="margin-top:12px" data-act="ask-clear-sample">امسح البيانات التجريبية</button>')
+    : '<div class="hint">مفيش بيانات نموذجية في المركز. الشاشات كلها على بيانات المركز الحقيقية.</div>';
+  return '<div class="sec-head"><h3>البيانات النموذجية</h3></div><div class="card">' + body + '</div>';
 }
 
 function ensureOps() {
@@ -2889,7 +2943,7 @@ function render(scroll = true) {
   if (!nav.some(n => n.key === ui.view) && subViews.indexOf(ui.view) < 0) ui.view = nav[0].key;
   if (e.role === 'admin' && ui.view === 'audit') ensureAudit();
   if (e.role === 'admin' && ui.view === 'money') ensureMoney();
-  if (e.role === 'admin' && ui.view === 'settings') ensureOps();
+  if (e.role === 'admin' && ui.view === 'settings') { ensureOps(); ensureSample(); }
   if (e.role === 'admin' && ui.view === 'requests' && ui.reqTab === 'decided') ensureDecided();
   syncOnlineUI();
 
@@ -3801,6 +3855,38 @@ document.addEventListener('click', ev => {
   if (act === 'do-logout') { ui.confirmLogout = false; doLogout(); return; }
   if (act === 'rm-photo') { ui.photoDraft = ''; render(false); return; }
   if (act === 'rm-center-photo') { ui.centerDraft = ''; render(false); return; }
+  if (act === 'setup-save') {
+    const cn = (($('#setCenter') || {}).value || '').trim();
+    const cp = (($('#setCenterPhone') || {}).value || '').trim();
+    if (cn.length < 3) { toast('اكتب اسم المركز'); return; }
+    DB.center.name = cn; DB.center.phone = cp;
+    if (ui.centerDraft !== undefined) DB.center.photo = ui.centerDraft || null;
+    ui.centerDraft = undefined;
+    save(); applyBrand(); render(false);
+    toast('تم حفظ بيانات المركز');
+    return;
+  }
+  if (act === 'ask-clear-sample') { ui.confirmSample = true; render(false); return; }
+  if (act === 'cancel-clear-sample') { ui.confirmSample = false; render(false); return; }
+  if (act === 'do-clear-sample') {
+    if (!(USE_CLOUD && window.TFCloud && TFCloud.clearSample)) { toast('المسح متاح على النسخة السحابية'); return; }
+    ui.sample = { loading: true, data: (ui.sample && ui.sample.data) || null };
+    render(false);
+    TFCloud.clearSample().then(r => {
+      ui.confirmSample = false; ui.sample = null; ui.ops = null;
+      const st = (r && r.students) || 0;
+      return TFCloud.loadAll().then(d => {
+        DB = d; CLOUD_SNAP = JSON.parse(JSON.stringify(DB));
+        render(false);
+        toast('اتمسح ' + st + ' طالب وكل بياناتهم النموذجية');
+      });
+    }).catch(e => {
+      ui.sample = null;
+      render(false);
+      toast((e && e.message) || 'تعذّر مسح البيانات');
+    });
+    return;
+  }
   if (act === 'save-settings') {
     const me = meRecord();
     const nameEl = $('#setName');
@@ -3954,13 +4040,7 @@ $('#loginForm').addEventListener('submit', async ev => {
   enter();
 });
 
-$$('.demo-row').forEach(r => r.addEventListener('click', () => {
-  $('#lgCode').value = r.dataset.code;
-  $('#lgPass').value = r.dataset.code;
-  $('#lgErr').hidden = true;
-  $('#loginForm').querySelector('button[type="submit"]').focus();
-  toast('دخول: ' + r.dataset.name);
-}));
+
 
 const forgotBtn = $('#forgotBtn'), forgotBox = $('#forgotBox');
 if (forgotBtn && forgotBox) forgotBtn.addEventListener('click', () => { forgotBox.hidden = !forgotBox.hidden; });
@@ -4046,12 +4126,7 @@ syncInstallUI();
 syncOnlineUI();
 probeOnline();
 
-const resetDemoBtn = $('#resetDemo');
-if (resetDemoBtn && USE_CLOUD) resetDemoBtn.hidden = true;
-if (resetDemoBtn) resetDemoBtn.addEventListener('click', () => {
-  DB = seed(); save(); doLogout(); applyBrand();
-  toast('تم إعادة ضبط البيانات التجريبية');
-});
+
 
 
 /* طلب انضمام من صفحة الترحيب */
