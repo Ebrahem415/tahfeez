@@ -1031,3 +1031,106 @@ img.avatar.lg{object-fit:cover;display:block;background:#EDEFE9}
   .rcpt-amt b{font-size:22pt}
   .rcpt-sign{margin-top:26mm}
 }
+
+/* ============================================================
+   طبقة تنقية الواجهة (UI refinement) — نفس الهوية، تنفّس أفضل
+   ============================================================ */
+
+/* 1) إيقاع الصفحة */
+main{padding:0 20px 44px}
+.page-head{margin:6px 0 22px}
+.page-head h2{font-size:26px;font-weight:600;letter-spacing:-.5px;line-height:1.25}
+.page-head p{font-size:13.5px;color:var(--muted);margin-top:5px}
+
+/* 2) عناوين الأقسام: أوضح وأبعد عن الكارت اللي قبلها */
+.sec-head{align-items:center;margin:26px 2px 12px}
+.sec-head:first-child{margin-top:0}
+.sec-head h3{font-size:15px;font-weight:600;letter-spacing:-.15px;color:var(--ink)}
+.sec-head .hint{font-size:12px;color:var(--muted)}
+.sec-head button{font-size:12.5px;font-weight:500;color:var(--accent);padding:4px 2px;border-radius:8px}
+.sec-head button:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* 3) الكروت */
+.card{padding:20px;border-radius:18px;border-color:var(--line-2);box-shadow:var(--shadow-1)}
+.card + .card{margin-top:12px}
+.card.tight{padding:14px}
+
+/* 4) الحقول: نفس الارتفاع، تسمية أوضح، وفوكس ظاهر */
+.field{margin-bottom:16px}
+.field:last-child{margin-bottom:0}
+.field > span{font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:7px;letter-spacing:.01em}
+.field input,.field select,.field textarea{
+  border:1.5px solid var(--line);background:#fff;border-radius:12px;
+  padding:13px 14px;font-size:15px;line-height:1.4;min-height:48px;
+}
+.field input:hover,.field select:hover,.field textarea:hover{border-color:#D8DACF}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,84,69,.12);
+}
+.field input:disabled,.field input[readonly]{background:var(--paper);color:var(--muted)}
+.field-row{gap:12px}
+
+/* 5) الأزرار: مقاسات ثابتة وسلّم واحد */
+.btn{border-radius:12px;padding:11px 16px;font-size:14px;font-weight:600;line-height:1.2;min-height:44px}
+.btn.sm{min-height:34px;padding:7px 12px;font-size:12.5px;border-radius:10px}
+.btn.wide{min-height:48px;padding:14px 16px;font-size:15px}
+.btn.ghost{background:#fff;border-color:var(--line);color:var(--ink-2)}
+.btn.ghost:hover{background:var(--paper);border-color:#D7D9CE}
+.btn.primary{box-shadow:0 1px 2px rgba(11,84,69,.18),0 10px 24px -18px rgba(11,84,69,.6)}
+.btn:focus-visible,.act:focus-visible,.icon-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:disabled{opacity:.55;box-shadow:none;cursor:not-allowed}
+.btn:disabled:active{transform:none}
+
+/* 6) صفوف القوائم: كثافة أوضح وتفاعل هادي */
+.row{padding:13px 14px;border-radius:14px;gap:12px;border-color:var(--line-2)}
+.row .title{font-size:14.5px;font-weight:600}
+.row .meta{font-size:12px;margin-top:2px;color:var(--muted)}
+.row.col .row-top{padding-bottom:2px}
+.acts{gap:6px;margin-top:10px}
+.act{min-height:32px;padding:0 10px;font-size:12px;border-radius:10px;border-color:var(--line-2);color:var(--muted)}
+.act:hover{color:var(--ink);background:var(--paper);border-color:#D7D9CE}
+.act.danger{color:var(--red)}
+
+/* 7) المؤشرات */
+.kpis{gap:12px}
+.kpi{padding:16px;border-radius:16px;border-color:var(--line-2)}
+.kpi .k-label{font-size:12px;color:var(--muted);gap:7px}
+.kpi .k-value{font-size:28px;margin-top:8px;letter-spacing:-.9px}
+.kpi .k-hint{font-size:11.5px;margin-top:4px}
+.kpis.three .kpi{padding:15px 14px}
+.kpis.three .k-value{font-size:24px}
+.kpis.three .k-hint{font-size:11px}
+
+/* 8) الشارات */
+.badge{font-size:11px;font-weight:600;padding:3px 9px;letter-spacing:.01em}
+
+/* 9) الحالات: فراغ، تحميل، خطأ */
+.empty{padding:32px 18px;gap:8px;background:#FAFAF6;border-color:#DFE1D6;border-radius:16px}
+.empty .ic{width:42px;height:42px;border-radius:14px}
+.hint{font-size:12.5px;line-height:1.75;color:var(--muted)}
+.err{padding:11px 14px;border-radius:12px;font-size:13px;line-height:1.6}
+.sk{border-radius:12px}
+
+/* 10) التنقل */
+.nav{gap:6px;padding-bottom:12px;margin-bottom:14px}
+.nav button{min-height:38px;padding:8px 14px;border-radius:11px;font-size:13.5px}
+.nav button[aria-current="page"]{box-shadow:inset 0 0 0 1px rgba(11,84,69,.10)}
+
+/* 11) التبويبات والأزرار المقسّمة */
+.seg3 button{min-height:34px;border-radius:10px;font-weight:600}
+.seg3.wide button{min-height:44px}
+
+/* 12) الجداول: كثافة قراءة أحسن */
+.doc-table-wrap{border-radius:14px;border-color:var(--line-2);padding:0}
+.doc-table-wrap .doc-table{font-size:12px}
+.doc-table-wrap .doc-table th{padding:9px 10px;font-weight:600}
+.doc-table-wrap .doc-table td{padding:9px 10px}
+
+/* 13) الهاتف */
+@media (max-width:600px){
+  main{padding:0 14px 40px}
+  .page-head h2{font-size:22px}
+  .card{padding:16px;border-radius:16px}
+  .kpi{padding:14px}
+  .kpi .k-value{font-size:24px}
+}

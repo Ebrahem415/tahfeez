@@ -1785,7 +1785,7 @@ function viewSettings() {
   const isAdmin = e.role === 'admin';
   const cPhoto = isAdmin ? draftOf(DB.center.photo, ui.centerDraft) : null;
 
-  return '<div class="page-head"><h2>الإعدادات</h2><p>بياناتك الشخصية والصورة</p></div>' +
+  return '<div class="page-head"><h2>الإعدادات</h2><p>بياناتك وبيانات المركز والتطبيق</p></div>' +
     '<div class="card">' +
       '<div class="set-photo">' + bigAvatar(me.name, myPhoto, false) +
         '<div class="set-photo-act">' +
