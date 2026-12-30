@@ -25,7 +25,14 @@ window.TFCloud = (function () {
       'Content-Type': 'application/json'
     }, opts.headers || {});
     if (auth && auth.access_token) headers.Authorization = 'Bearer ' + auth.access_token;
-    const res = await fetch(URL + path, Object.assign({}, opts, { headers }));
+    let res;
+    try {
+      res = await fetch(URL + path, Object.assign({}, opts, { headers }));
+    } catch (netErr) {
+      window.__tfOffline = true;
+      try { window.dispatchEvent(new Event('tf-offline')); } catch (e) {}
+      throw netErr;
+    }
     const text = await res.text();
     let body = null;
     try { body = text ? JSON.parse(text) : null; } catch (e) { body = text; }
