@@ -436,7 +436,10 @@ const NAV = {
 
 function renderNav() {
   const items = NAV[eff().role];
-  $('#nav').innerHTML = items.map(it =>
+  const nav = $('#nav');
+  if (nav) nav.hidden = items.length < 2;
+  if (items.length < 2) { if (nav) nav.innerHTML = ''; return; }
+  nav.innerHTML = items.map(it =>
     '<button data-act="tab" data-view="' + it.key + '" aria-current="' + (ui.view === it.key ? 'page' : 'false') + '">' +
     icon(it.ic) + '<span>' + it.label + '</span></button>'
   ).join('');
