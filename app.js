@@ -451,6 +451,9 @@ function renderNav() {
 /* ---------- header menu (⋮) ---------- */
 const MENU_BY_ROLE = {
   admin: [
+    { key: 'home', label: 'الرئيسية', ic: 'home' },
+    { key: 'requests', label: 'الطلبات', ic: 'inbox' },
+    { key: 'reports', label: 'التقارير', ic: 'chart' },
     { key: 'students', label: 'الطلاب', ic: 'users', count: () => DB.students.length },
     { key: 'teachers', label: 'المحفظون', ic: 'teacher', count: () => DB.teachers.length },
     { key: 'admins', label: 'الإداريون', ic: 'shield', count: () => DB.admins.length },
@@ -459,6 +462,7 @@ const MENU_BY_ROLE = {
     { key: 'settings', label: 'الإعدادات', ic: 'gear' }
   ],
   teacher: [
+    { key: 'home', label: 'الرئيسية', ic: 'home' },
     { key: 'students', label: 'طلبتي', ic: 'users', count: () => studentsOf(eff().id).length },
     { key: 'settings', label: 'الإعدادات', ic: 'gear' }
   ],
@@ -479,9 +483,11 @@ function renderMenu() {
   if (!box) return;
   if (!open) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
+  /* الصفحة اللي انت فيها مش بتتعرض كرابط لنفسها */
+  const links = items.filter(it => it.key !== ui.view);
   box.innerHTML = '<button class="menu-scrim" data-act="menu-close" aria-label="إغلاق القائمة" tabindex="-1"></button>' +
     '<div class="menu-panel" role="menu" aria-label="قوائم المركز">' +
-    items.map(it =>
+    links.map(it =>
       '<button class="menu-row" role="menuitem" data-act="menu-go" data-view="' + it.key + '">' +
         icon(it.ic) + '<span>' + it.label + '</span>' +
         (it.count ? '<span class="mcount">' + it.count() + '</span>' : '') +
