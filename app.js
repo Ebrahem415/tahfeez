@@ -421,6 +421,9 @@ const NAV = {
   student: [
     { key: 'card', label: 'بطاقتي', ic: 'card' },
     { key: 'settings', label: 'الإعدادات', ic: 'gear' }
+  ],
+  parent: [
+    { key: 'child', label: 'ابني', ic: 'users' }
   ]
 };
 
@@ -443,7 +446,8 @@ const MENU_BY_ROLE = {
   teacher: [
     { key: 'students', label: 'طلبتي', ic: 'users', count: () => studentsOf(eff().id).length },
     { key: 'settings', label: 'الإعدادات', ic: 'gear' }
-  ]
+  ],
+  parent: []
 };
 
 function renderMenu() {
@@ -1127,6 +1131,108 @@ function viewStudentCard() {
       panel +
     '</div>' +
     hwSection;
+}
+
+/* ---------- parent: my child (read only) ---------- */
+function parentChild() {
+  if (!DB || !DB.students || !DB.students.length) return null;
+  return DB.students[0];
+}
+
+function viewParentChild() {
+  const s = parentChild();
+  if (!s) {
+    return '<div class="page-head"><h2>ابني</h2><p>حساب ولي الأمر</p></div>' +
+      empty('users', 'لا يوجد طالب مرتبط بحسابك', 'تواصل مع إدارة المركز لربط حسابك بالطالب.');
+  }
+  const t = teacherOf(s.teacherId);
+  const days = studentDays(s.id);
+  const sel = ui.day && days.indexOf(ui.day) > -1 ? ui.day : days[0];
+  const pos = days.indexOf(sel);
+  const att = attendanceOf(s.id, sel);
+  const ses = sessionOf(s.id, sel);
+  const absent = att && att.status === 'absent';
+
+  const chips = days.map(d => {
+    const dt = utcDate(d);
+    const a = attendanceOf(s.id, d);
+    return '<button class="day' + (a && a.status === 'absent' ? ' miss' : '') + '" data-act="day" data-date="' + d + '" aria-pressed="' + (d === sel) + '">' +
+      '<span class="dw">' + DAYS[dow(d)] + '</span>' +
+      '<span class="dd">' + dt.getUTCDate() + '</span>' +
+      '<span class="dh">' + fmtHijriShort(d) + '</span>' +
+    '</button>';
+  }).join('');
+
+  let panel = '';
+  if (!absent) {
+    if (ses && ses.recitations.length) {
+      panel = '<div class="rec-list">' + ses.recitations.map(r =>
+        '<div class="rec-item"><div class="t">' + esc(r.text) + '</div><span class="badge ok">' + esc(gradeText(r)) + '</span></div>'
+      ).join('') + '</div>' +
+      (ses.notes ? '<div class="me-box" style="margin-top:10px"><div class="l">ملاحظات المحفظ</div><div class="v" style="font-size:13px">' + esc(ses.notes) + '</div></div>' : '');
+    } else {
+      panel = '<p class="log-empty">' + (att ? 'لا يوجد تسميع مسجّل لهذا اليوم.' : 'لم يُسجَّل هذا اليوم بعد.') + '</p>';
+    }
+  }
+
+  const marked = DB.attendance.filter(a => a.studentId === s.id);
+  const present = marked.filter(a => a.status === 'present').length;
+  const rate = marked.length ? Math.round((present / marked.length) * 100) : 0;
+  const months = recentMonths(3);
+  const monthNow = monthKey(today());
+  const dueNow = dueFor(s, monthNow);
+  const payRows = months.map(m => {
+    const paid = paidFor(s.id, m);
+    const due = dueFor(s, m);
+    return '<div class="row flat" style="padding:9px 11px">' +
+      '<div class="main"><div class="title" style="font-weight:500">' + monthLabel(m) + '</div>' +
+      '<div class="meta">الاشتراك ' + (s.fee || 0) + ' ج.م · مدفوع ' + paid + ' ج.م' + (due ? ' · متبقي ' + due + ' ج.م' : '') + '</div></div>' +
+      '<div class="trail">' + (paid <= 0 ? '<span class="badge">لم يُدفع</span>' : due > 0 ? '<span class="badge due">متبقي ' + due + '</span>' : '<span class="badge ok">مكتمل</span>') + '</div>' +
+    '</div>';
+  }).join('');
+
+  const hws = homeworkOf(s.id).slice(0, 4);
+
+  return '<div class="card">' +
+      '<div class="me-head">' + av(s) +
+        '<div class="main" style="flex:1"><div class="name">' + esc(s.name) + '</div>' +
+        '<div class="sub">' + (t ? esc(t.name) : '') + ' · أيام الحضور: ' + esc(daysLabel(s.days)) + '</div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="kpis three" style="margin:14px 0">' +
+      kpi('الجزء', 'book', s.juz || '—', 'آخر موضع') +
+      kpi('الحضور', 'check', rate + '%', present + ' من ' + marked.length + ' يوم') +
+      kpi('المتبقي', 'card', (dueNow ? dueNow : 0) + ' ج.م', dueNow ? 'اشتراك ' + monthLabel(monthNow) : 'مدفوع بالكامل', dueNow ? 'warn' : '') +
+    '</div>' +
+    '<div class="daybar">' +
+      '<button class="daynav" data-act="day-step" data-step="-1" aria-label="يوم أحدث" title="يوم أحدث"' + (pos <= 0 ? ' disabled' : '') + '>' + icon('chevR') + '</button>' +
+      '<div class="days" id="days">' + chips + '</div>' +
+      '<button class="daynav" data-act="day-step" data-step="1" aria-label="يوم أقدم" title="يوم أقدم"' + (pos >= days.length - 1 ? ' disabled' : '') + '>' + icon('chevL') + '</button>' +
+    '</div>' +
+    '<div class="card daypanel">' +
+      '<div class="day-head">' +
+        '<div><div class="d-hijri">' + fmtHijri(sel) + '</div><div class="d-greg">' + fmtLong(sel) + '</div></div>' +
+        attBadge(att ? att.status : null) +
+      '</div>' +
+      panel +
+    '</div>' +
+    '<div class="sec" style="margin-top:18px">' +
+      '<div class="sec-head"><h3>الواجب</h3><span class="hint">' + hws.filter(h => h.status === 'open').length + ' مطلوب</span></div>' +
+      '<div class="list">' + (hws.length ? hws.map(h =>
+        '<div class="card tight hw-card">' +
+          '<div class="hw-text">' + esc(h.text) + '</div>' +
+          '<div class="hw-meta">أُسند في ' + fmtShort(h.date) + '</div>' +
+          (h.status === 'done' && h.submission
+            ? '<div class="hw-sub">سلّمه في ' + fmtShort(h.submission.date) + ' — ' + esc(gradeText(h.submission)) + '</div>'
+            : h.status === 'carried'
+              ? '<span class="badge">انتقل للمراجعة في ' + fmtShort(h.carriedTo || h.date) + '</span>'
+              : '<span class="badge due">لم يُسلَّم بعد</span>') +
+        '</div>').join('') : empty('check', 'لا يوجد واجب', 'المحفظ لم يُسند واجبًا بعد.')) + '</div>' +
+    '</div>' +
+    '<div class="sec" style="margin-top:18px">' +
+      '<div class="sec-head"><h3>المدفوعات</h3><span class="hint">آخر ٣ شهور</span></div>' +
+      '<div class="list">' + payRows + '</div>' +
+    '</div>';
 }
 
 /* ---------- teacher: homework ---------- */
@@ -1853,7 +1959,7 @@ function render(scroll = true) {
   if (!nav.some(n => n.key === ui.view) && subViews.indexOf(ui.view) < 0) ui.view = nav[0].key;
 
   $('#todayLine').innerHTML = '<span class="tl-h">' + fmtHijri(today()) + '</span><span class="tl-g">' + fmtLong(today()) + '</span>';
-  $('#whoTag').textContent = e.role === 'admin' ? 'الإدارة' : e.role === 'teacher' ? 'المحفظ' : 'الطالب';
+  $('#whoTag').textContent = e.role === 'admin' ? 'الإدارة' : e.role === 'teacher' ? 'المحفظ' : e.role === 'parent' ? 'ولي الأمر' : 'الطالب';
   const whoTag = $('#whoTag');
   if (whoTag) whoTag.hidden = e.role === 'admin';
 
@@ -1885,6 +1991,8 @@ function render(scroll = true) {
       : ui.view === 'report' ? viewTeacherReport()
       : ui.view === 'settings' ? viewSettings()
       : viewTeacherHome();
+  } else if (e.role === 'parent') {
+    html = viewParentChild();
   } else {
     html = ui.view === 'settings' ? viewSettings() : viewStudentCard();
   }
@@ -2625,12 +2733,6 @@ $('#loginForm').addEventListener('submit', async ev => {
     if (btn) btn.disabled = true;
     try {
       const who = await TFCloud.signIn(name, code);
-      if (who.role === 'parent') {
-        await TFCloud.signOut();
-        err.textContent = 'واجهة ولي الأمر لسه مش جاهزة في النسخة دي';
-        err.hidden = false;
-        return;
-      }
       err.hidden = true;
       session = { role: who.role, id: who.id, as: null };
       saveSession();
