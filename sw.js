@@ -1,5 +1,5 @@
 /* كاش بسيط + مانيفست وأيقونة بيتغيروا مع بيانات المركز على نفس الروابط */
-const CACHE = 'tahfeez-v10';
+const CACHE = 'tahfeez-v11';
 const FILES = ['./', './index.html', './styles.css', './surahs.js', './app.js', './icon.svg'];
 const BRAND_DB = 'tahfeez-brand';
 
