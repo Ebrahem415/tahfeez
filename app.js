@@ -705,6 +705,7 @@ function viewAdminStudentPage() {
       ? '<div class="row-actions" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
           '<button class="btn ghost sm" data-act="edit-record" data-id="' + s.id + '" data-date="' + today() + '">' + icon('plus') + 'تسجيل أو تعديل يوم</button>' +
           '<button class="btn ghost sm" data-act="edit-person" data-role="student" data-id="' + s.id + '">' + icon('gear') + 'تعديل البيانات</button>' +
+          '<button class="btn ghost sm" data-act="pdf" data-kind="student" data-id="' + s.id + '">' + icon('chart') + 'تقرير PDF</button>' +
         '</div>'
       : '') +
     '<div class="kpis three" style="margin:14px 0">' +
@@ -1041,6 +1042,8 @@ function viewTeacherReport() {
       '<button class="btn primary" data-act="copy-report">نسخ التقرير</button>' +
       '<a class="btn ghost" id="repWa" href="https://wa.me/?text=' + encodeURIComponent(text) + '" target="_blank" rel="noopener">فتح واتساب</a>' +
       '<button class="btn ghost" data-act="reset-report">استعادة النص</button>' +
+      '<button class="btn ghost" data-act="pdf" data-kind="student" data-id="' + s.id + '">' + icon('chart') + 'تقرير الطالب PDF</button>' +
+      '<button class="btn ghost" data-act="pdf" data-kind="teacher" data-id="' + eff().id + '">' + icon('users') + 'تقرير المجموعة PDF</button>' +
     '</div>';
 }
 
@@ -1198,6 +1201,7 @@ function viewParentChild() {
         '<div class="main" style="flex:1"><div class="name">' + esc(s.name) + '</div>' +
         '<div class="sub">' + (t ? esc(t.name) : '') + ' · أيام الحضور: ' + esc(daysLabel(s.days)) + '</div></div>' +
       '</div>' +
+      '<button class="btn ghost wide" style="margin-top:12px" data-act="pdf" data-kind="student" data-id="' + s.id + '">' + icon('chart') + 'تحميل تقرير التقدم PDF</button>' +
     '</div>' +
     '<div class="kpis three" style="margin:14px 0">' +
       kpi('الجزء', 'book', s.juz || '—', 'آخر موضع') +
@@ -1246,11 +1250,12 @@ function viewAdminReports() {
   const pdfBar = '<div class="pdf-bar">' +
     [['pay', 'تقرير المدفوعات', 'شهر ' + monthLabel(m), 'card'],
      ['att', 'تقرير الحضور', 'باختيار المحفظ والطلاب والفترة', 'clipboard'],
-     ['all', 'التقرير الشامل', 'كل بيانات الشهر', 'chart']].map(x =>
+     ['all', 'التقرير الشامل', 'كل بيانات الشهر', 'chart'],
+     ['teacher-all', 'تقارير المحفظين', 'تقدم كل مجموعة على حدة', 'teacher']].map(x =>
       '<div class="pdf-card">' +
         '<span class="pdf-ic">' + icon(x[3]) + '</span>' +
         '<div class="pdf-t"><b>' + x[1] + '</b><span>' + x[2] + '</span></div>' +
-        '<button class="btn primary sm" data-act="' + (x[0] === 'att' ? 'att-filter' : 'pdf') + '" data-kind="' + x[0] + '">تحميل PDF</button>' +
+        '<button class="btn primary sm" data-act="' + (x[0] === 'att' ? 'att-filter' : 'pdf') + '" data-kind="' + (x[0] === 'teacher-all' ? 'teacher' : x[0]) + '" data-id="' + (x[0] === 'teacher-all' ? 'all' : '') + '">تحميل PDF</button>' +
       '</div>').join('') +
   '</div>' +
   '<p class="hint" style="margin:-8px 2px 14px">كل تقرير يفتح نافذة الطباعة، اختر منها «حفظ كـ PDF».</p>';
@@ -1930,6 +1935,84 @@ function pdfAllBody(month) {
     DB.teachers.map(t => [esc(t.name), esc(phonesLabel(personPhones(t, 'teacher'))), esc(t.code), String(studentsOf(t.id).length)])));
 }
 
+/* ---------- تقارير التقدم: طالب / محفظ ---------- */
+function progressRange() {
+  return { from: daysAgo(29), to: today() };
+}
+
+function studentProgress(s, from, to) {
+  const att = DB.attendance.filter(a => a.studentId === s.id && a.date >= from && a.date <= to);
+  const ses = DB.sessions.filter(x => x.studentId === s.id && x.date >= from && x.date <= to);
+  const recs = ses.reduce((arr, x) => arr.concat(x.recitations || []), []);
+  const hws = homeworkOf(s.id).filter(h => h.date >= from && h.date <= to);
+  const present = att.filter(a => a.status === 'present').length;
+  const absent = att.filter(a => a.status === 'absent').length;
+  const total = att.length;
+  return {
+    att, ses, recs, hws, present, absent, total,
+    rate: total ? Math.round(present * 100 / total) : 0,
+    openHw: hws.filter(h => h.status === 'open').length,
+    doneHw: hws.filter(h => h.status === 'done').length
+  };
+}
+
+function pdfStudentBody(sid, from, to) {
+  const s = studentOf(sid);
+  if (!s) return docSection('لا بيانات', '<p class="log-empty">لم يُعثر على الطالب.</p>');
+  const t = teacherOf(s.teacherId);
+  const st = studentProgress(s, from, to);
+  const dayRows = st.ses.slice().sort((a, b) => b.date.localeCompare(a.date)).map(x => {
+    const a = attendanceOf(s.id, x.date);
+    const recText = (x.recitations || []).map(r => (r.text ? r.text + ' — ' : '') + gradeText(r)).join(' / ') || '—';
+    return [fmtHijriShort(x.date), DAYS[dow(x.date)], fmtShort(x.date),
+      a && a.status === 'absent' ? '<span class="dno">غائب</span>' : a ? '<span class="dok">حاضر</span>' : '—',
+      esc(recText), esc(x.notes || '—')];
+  });
+  const grades = ['ممتاز', 'جيد جدًا', 'جيد', 'ضعيف'].map(g => [g, String(st.recs.filter(r => gradeText(r) === g).length)]);
+  const months = recentMonths(3);
+  const payRows = months.map(m => [monthLabel(m), (s.fee || 0) + ' ج.م', paidFor(s.id, m) + ' ج.م', dueFor(s.id, m) + ' ج.م',
+    dueFor(s.id, m) <= 0 ? '<span class="dok">مكتمل</span>' : '<span class="dno">متبقي</span>']);
+  return docSection('بيانات الطالب', docTable(['الطالب', 'المحفظ', 'كود الدخول', 'أيام الحضور', 'آخر موضع'],
+      [[esc(s.name), esc(t ? t.name : '—'), esc(s.code || '—'), esc(daysLabel(s.days)),
+        'الجزء ' + (s.juz || '—') + ' · ' + (window.SURAH_NAME ? SURAH_NAME(s.surahId) : '') + ' ' + (s.ayah || '')]])) +
+    docSection('ملخص الفترة', docStats([
+      ['أيام مسجّلة', String(st.total)],
+      ['حضور', String(st.present)],
+      ['غياب', String(st.absent)],
+      ['نسبة الحضور', st.rate + '%'],
+      ['تسميعات', String(st.recs.length)],
+      ['واجبات مفتوحة', String(st.openHw)]
+    ]), 'من ' + fmtShort(from) + ' إلى ' + fmtShort(to)) +
+    docSection('توزيع التقديرات', docTable(['التقدير', 'العدد'], grades)) +
+    docSection('المدفوعات', docTable(['الشهر', 'الاشتراك', 'المدفوع', 'المتبقي', 'الحالة'], payRows)) +
+    docSection('يوم بيوم', dayRows.length ? docTable(['التاريخ الهجري', 'اليوم', 'التاريخ الميلادي', 'الحضور', 'التسميع', 'ملاحظات'], dayRows)
+      : '<p class="log-empty">لا توجد حصص مسجّلة في هذه الفترة.</p>');
+}
+
+function pdfTeacherBody(tid, from, to) {
+  const teachers = tid === 'all' ? DB.teachers : DB.teachers.filter(t => t.id === tid);
+  if (!teachers.length) return docSection('لا بيانات', '<p class="log-empty">لا يوجد محفظون.</p>');
+  return teachers.map(t => {
+    const mine = studentsOf(t.id).slice().sort(byName);
+    const rows = mine.map((s, i) => {
+      const st = studentProgress(s, from, to);
+      return [String(i + 1), esc(s.name), esc(s.code || '—'), String(st.total), String(st.present), st.rate + '%',
+        String(st.recs.length), 'الجزء ' + (s.juz || '—'), String(st.openHw)];
+    });
+    const all = mine.map(s => studentProgress(s, from, to));
+    const totalRec = all.reduce((a, b) => a + b.recs.length, 0);
+    const totalAtt = all.reduce((a, b) => a + b.total, 0);
+    const totalPresent = all.reduce((a, b) => a + b.present, 0);
+    return docSection(t.name, docStats([
+      ['الطلاب', String(mine.length)],
+      ['أيام مسجّلة', String(totalAtt)],
+      ['نسبة الحضور', totalAtt ? Math.round(totalPresent * 100 / totalAtt) + '%' : '—'],
+      ['تسميعات', String(totalRec)]
+    ]) + docTable(['#', 'الطالب', 'الكود', 'أيام', 'حضور', 'النسبة', 'تسميعات', 'آخر موضع', 'واجبات مفتوحة'], rows),
+      'من ' + fmtShort(from) + ' إلى ' + fmtShort(to));
+  }).join('');
+}
+
 function printReport(kind, filter) {
   const month = ui.month || monthKey(today());
   const box = $('#printDoc');
@@ -1938,6 +2021,16 @@ function printReport(kind, filter) {
   else if (kind === 'att') {
     const f = filter || attFilterDefault();
     box.innerHTML = docShell('تقرير الحضور', attPeriodLabel(f), pdfAttBody(f), attFilterLabel(f));
+  } else if (kind === 'student') {
+    const r = progressRange();
+    const s = studentOf(filter);
+    box.innerHTML = docShell('تقرير تقدم الطالب', 'من ' + fmtShort(r.from) + ' إلى ' + fmtShort(r.to),
+      pdfStudentBody(filter, r.from, r.to), s ? s.name : '');
+  } else if (kind === 'teacher') {
+    const r = progressRange();
+    const t = filter === 'all' ? null : teacherOf(filter);
+    box.innerHTML = docShell(filter === 'all' ? 'تقارير المحفظين' : 'تقرير تقدم المجموعة',
+      'من ' + fmtShort(r.from) + ' إلى ' + fmtShort(r.to), pdfTeacherBody(filter, r.from, r.to), t ? t.name : 'كل المحفظين');
   } else box.innerHTML = docShell('التقرير الشامل', 'شهر ' + monthLabel(month), pdfAllBody(month));
   document.body.classList.add('printing');
   toast('اختر «حفظ كـ PDF» من نافذة الطباعة');
@@ -2586,7 +2679,7 @@ document.addEventListener('click', ev => {
     }
     return;
   }
-  if (act === 'pdf') { printReport(b.dataset.kind); return; }
+  if (act === 'pdf') { printReport(b.dataset.kind, b.dataset.id || null); return; }
   if (act === 'att-filter') { attFilterDefault(); openSheet({ kind: 'attfilter' }); return; }
   if (act === 'af-mode') {
     captureAttSheet();
