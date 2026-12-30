@@ -109,6 +109,7 @@ const I = {
   alert: '<path d="M12 4.6 21 19.4H3z"/><path d="M12 10v4"/><path d="M12 16.6v.4"/>',
   x: '<path d="M6 6l12 12"/><path d="M18 6 6 18"/>',
   gear: '<circle cx="12" cy="12" r="3.1"/><path d="M19.2 14.4a1.6 1.6 0 0 0 .3 1.8l.1.1a1.9 1.9 0 1 1-2.7 2.7l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a1.9 1.9 0 1 1-3.8 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a1.9 1.9 0 1 1-2.7-2.7l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a1.9 1.9 0 1 1 0-3.8h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a1.9 1.9 0 1 1 2.7-2.7l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a1.9 1.9 0 1 1 3.8 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a1.9 1.9 0 1 1 2.7 2.7l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a1.9 1.9 0 1 1 0 3.8h-.1a1.6 1.6 0 0 0-1.5 1Z"/>',
+  download: '<path d="M12 4v10"/><path d="M8.2 10.4 12 14.2l3.8-3.8"/><path d="M5 17.6v1.4a1.8 1.8 0 0 0 1.8 1.8h10.4a1.8 1.8 0 0 0 1.8-1.8v-1.4"/>',
   camera: '<path d="M4 8.4h2.8l1.4-2h7.6l1.4 2H20a1.6 1.6 0 0 1 1.6 1.6v8a1.6 1.6 0 0 1-1.6 1.6H4a1.6 1.6 0 0 1-1.6-1.6v-8A1.6 1.6 0 0 1 4 8.4Z"/><circle cx="12" cy="13.8" r="3.2"/>'
 };
 const icon = (k, cls = '') => '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[k] || '') + '</svg>';
@@ -582,14 +583,342 @@ function viewAdminStudents() {
     '</div>'
   ) : '';
 
+  const impBar = '<div class="tool-row">' +
+    '<button class="btn ghost sm" data-act="exp-students">' + icon('download') + 'تصدير CSV</button>' +
+    '<button class="btn ghost sm" data-act="imp-open">' + icon('plus') + 'استيراد من ملف</button>' +
+  '</div>';
   return '<div class="page-head"><h2>الطلاب</h2><p>' + DB.students.length + ' طالب مسجّل في المركز</p></div>' +
     '<button class="add-toggle" data-act="toggle-add">' + icon('plus') + 'إضافة طالب</button>' +
+    impBar +
+    (ui.impOpen ? importPanel() : '') +
     form +
     searchBox('students', 'ابحث بالاسم أو المحفظ أو الكود') +
     '<div class="list">' + (rows || (q ? empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')
       : empty('users', 'لا يوجد طلاب بعد', 'اضغط «إضافة طالب» فوق لتسجيل أول طالب في المركز.'))) + '</div>';
 }
 
+
+/* ---------- CSV / Excel: تصدير واستيراد ---------- */
+const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+function csvCell(v) {
+  const s = v == null ? '' : String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function csvText(rows) {
+  return '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+function downloadText(name, text) {
+  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+const csvCode = s => parseInt(s.code, 10) || 0;
+function exportStudentsCsv() {
+  const head = ['الكود', 'اسم الطالب', 'المحفظ', 'أيام الحضور', 'الاشتراك', 'الجزء', 'اسم ولي الأمر', 'رقم ولي الأمر', 'رقم الطالب'];
+  const rows = DB.students.slice().sort((a, b) => csvCode(a) - csvCode(b)).map(s => {
+    const t = teacherOf(s.teacherId);
+    return [s.code || '', s.name, t ? t.name : '',
+      (s.days || []).map(d => DAY_NAMES[d]).join('، '), s.fee || 0, s.juz || '',
+      s.guardian || '', (s.guardianPhones || []).join(' / '), (s.studentPhones || []).join(' / ')];
+  });
+  downloadText('tahfeez-students-' + today() + '.csv', csvText([head].concat(rows)));
+  toast('تم تصدير ' + DB.students.length + ' طالب');
+}
+function exportPaymentsCsv() {
+  const head = ['الشهر', 'الكود', 'اسم الطالب', 'المحفظ', 'المبلغ', 'تاريخ الدفع'];
+  const rows = DB.payments.slice().sort((a, b) => (b.month || '').localeCompare(a.month || '')).map(p => {
+    const s = studentOf(p.studentId);
+    const t = s ? teacherOf(s.teacherId) : null;
+    return [p.month || '', s ? s.code : '', s ? s.name : '', t ? t.name : '', p.amount || 0, p.date || ''];
+  });
+  downloadText('tahfeez-payments-' + today() + '.csv', csvText([head].concat(rows)));
+  toast('تم تصدير ' + DB.payments.length + ' دفعة');
+}
+function parseCsv(text) {
+  text = String(text || '').replace(/^\uFEFF/, '');
+  const first = (text.split(/\r?\n/)[0] || '');
+  const count = ch => first.split(ch).length;
+  const delim = count('\t') > count(',') ? '\t' : (count(';') > count(',') ? ';' : ',');
+  const rows = [];
+  let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => String(x).trim() !== ''));
+}
+async function inflateRaw(bytes) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('no-inflate');
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function unzip(buf) {
+  const b = new Uint8Array(buf);
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let eocd = -1;
+  for (let i = b.length - 22; i >= Math.max(0, b.length - 66000); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('bad-zip');
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const out = {};
+  const dec = new TextDecoder();
+  for (let n = 0; n < count; n++) {
+    if (off + 46 > b.length || dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const csize = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const cmtLen = dv.getUint16(off + 32, true);
+    const lho = dv.getUint32(off + 42, true);
+    const name = dec.decode(b.subarray(off + 46, off + 46 + nameLen));
+    const lNameLen = dv.getUint16(lho + 26, true);
+    const lExtraLen = dv.getUint16(lho + 28, true);
+    const start = lho + 30 + lNameLen + lExtraLen;
+    const raw = b.subarray(start, start + csize);
+    out[name] = method === 0 ? raw : await inflateRaw(raw);
+    off += 46 + nameLen + extraLen + cmtLen;
+  }
+  return out;
+}
+const xmlUnesc = s => String(s || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+function xlsxRows(files) {
+  const sheet = Object.keys(files).find(n => /^xl\/worksheets\/sheet1\.xml$/.test(n)) || Object.keys(files).find(n => /^xl\/worksheets\/.*\.xml$/.test(n));
+  if (!sheet) throw new Error('no-sheet');
+  const dec = new TextDecoder();
+  const shared = [];
+  if (files['xl/sharedStrings.xml']) {
+    const xml = dec.decode(files['xl/sharedStrings.xml']);
+    const si = /<si[\s\S]*?<\/si>/g;
+    let m;
+    while ((m = si.exec(xml))) {
+      shared.push(xmlUnesc([...m[0].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join('')));
+    }
+  }
+  const xml = dec.decode(files[sheet]);
+  const rows = [];
+  const rowRe = /<row[^>]*>([\s\S]*?)<\/row>/g;
+  let rm;
+  while ((rm = rowRe.exec(xml))) {
+    const cells = [];
+    const cRe = /<c([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+    let cm;
+    while ((cm = cRe.exec(rm[1]))) {
+      const attrs = cm[1] || '', inner = cm[2] || '';
+      const ref = (attrs.match(/r="([A-Z]+)\d+"/) || [])[1] || '';
+      let col = 0;
+      for (const ch of ref) col = col * 26 + (ch.charCodeAt(0) - 64);
+      col = col ? col - 1 : cells.length;
+      const t = (attrs.match(/t="([^"]+)"/) || [])[1];
+      let val = '';
+      if (t === 's') { const v = (inner.match(/<v>([\s\S]*?)<\/v>/) || [])[1]; val = shared[Number(v)] || ''; }
+      else if (t === 'inlineStr') val = xmlUnesc([...inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join(''));
+      else { const v = (inner.match(/<v>([\s\S]*?)<\/v>/) || [])[1]; val = v == null ? '' : xmlUnesc(v); }
+      cells[col] = val;
+    }
+    rows.push(cells.map(x => (x == null ? '' : String(x))));
+  }
+  return rows.filter(r => r.some(x => String(x).trim() !== ''));
+}
+const normHead = h => String(h == null ? '' : h).trim().toLowerCase()
+  .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+  .replace(/[\u064B-\u0652\u0640]/g, '').replace(/[^\w\u0600-\u06FF ]/g, ' ').replace(/\s+/g, ' ').trim();
+const IMPORT_COLS = {
+  name: ['اسم الطالب', 'الاسم', 'name', 'student name', 'student'],
+  teacher: ['المحفظ', 'المعلم', 'teacher'],
+  code: ['الكود', 'كود', 'كود الدخول', 'code'],
+  days: ['أيام الحضور', 'الايام', 'ايام الحضور', 'days'],
+  fee: ['الاشتراك', 'الاشتراك الشهري', 'fee'],
+  juz: ['الجزء', 'juz'],
+  guardian: ['اسم ولي الامر', 'ولي الامر', 'guardian'],
+  gphone: ['رقم ولي الامر', 'ارقام ولي الامر', 'جوال ولي الامر', 'guardian phone'],
+  sphone: ['رقم الطالب', 'ارقام الطالب', 'جوال الطالب', 'student phone']
+};
+function parseDaysCell(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return null;
+  if (/^[0-6](\s*[,،\-/ ]\s*[0-6])*$/.test(s)) {
+    return [...new Set(s.split(/[^0-6]/).filter(x => x !== '').map(Number))].sort();
+  }
+  const map = { 'الاحد': 0, 'احد': 0, 'الاثنين': 1, 'الاتنين': 1, 'اثنين': 1, 'الثلاثاء': 2, 'ثلاثاء': 2, 'الاربعاء': 3, 'اربعاء': 3, 'الخميس': 4, 'خميس': 4, 'الجمعه': 5, 'جمعه': 5, 'السبت': 6, 'سبت': 6 };
+  const out = [];
+  s.split(/[,،/]+|\s+و\s*|\s+/).map(normHead).filter(Boolean).forEach(x => {
+    if (x in map && out.indexOf(map[x]) < 0) out.push(map[x]);
+  });
+  return out.length ? out.sort() : null;
+}
+function buildImport(rows) {
+  const header = rows[0] || [];
+  const map = {};
+  header.forEach((h, i) => {
+    const n = normHead(h);
+    Object.keys(IMPORT_COLS).forEach(k => {
+      if (map[k] == null && IMPORT_COLS[k].some(a => normHead(a) === n)) map[k] = i;
+    });
+  });
+  const teachers = {};
+  DB.teachers.forEach(t => { teachers[normHead(t.name)] = t; });
+  const usedCodes = new Set(DB.students.map(s => String(s.code)));
+  const usedNames = new Set(DB.students.map(s => normHead(s.name) + '|' + String(s.teacherId)));
+  const recs = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const get = k => (map[k] == null || r[map[k]] == null) ? '' : String(r[map[k]]).trim();
+    const rec = {
+      line: i + 1, name: get('name'), teacherName: get('teacher'), code: get('code'),
+      days: parseDaysCell(get('days')), fee: Math.max(0, Number(get('fee')) || 350),
+      juz: Math.max(1, Number(get('juz')) || 1), guardian: get('guardian'),
+      gphone: get('gphone'), sphone: get('sphone'), problems: [], note: ''
+    };
+    if (rec.name.length < 3) rec.problems.push('الاسم ناقص');
+    const t = rec.teacherName ? teachers[normHead(rec.teacherName)] : (DB.teachers.length === 1 ? DB.teachers[0] : null);
+    if (!t) rec.problems.push(rec.teacherName ? 'المحفظ «' + rec.teacherName + '» غير موجود' : 'المحفظ غير محدد');
+    else rec.teacherId = t.id;
+    if (rec.code && usedCodes.has(rec.code)) rec.problems.push('الكود مستخدم بالفعل');
+    if (rec.name.length >= 3 && t && usedNames.has(normHead(rec.name) + '|' + String(t.id))) rec.problems.push('الطالب مسجّل بالفعل مع نفس المحفظ');
+    if (!rec.days) {
+      rec.days = [0, 2, 4];
+      if (get('days')) rec.note = 'أيام غير مفهومة — استخدمنا الافتراضي';
+    }
+    recs.push(rec);
+  }
+  let next = Number(nextCode('student'));
+  recs.forEach(rec => {
+    if (rec.problems.length) return;
+    if (!rec.code) {
+      while (usedCodes.has(String(next))) next += 1;
+      rec.code = String(next);
+      next += 1;
+    }
+    usedCodes.add(String(rec.code));
+    usedNames.add(normHead(rec.name) + '|' + String(rec.teacherId));
+  });
+  const ready = recs.filter(r => !r.problems.length).length;
+  return { header: header.map(h => String(h)), mapped: map, recs: recs, ready: ready, skipped: recs.length - ready };
+}
+async function handleImportFile(file) {
+  const nm = String(file.name || '').toLowerCase();
+  try {
+    let rows;
+    if (nm.endsWith('.xlsx')) rows = xlsxRows(await unzip(await file.arrayBuffer()));
+    else if (nm.endsWith('.xls')) { toast('صيغة xls القديمة غير مدعومة — احفظ الملف xlsx أو csv'); return; }
+    else rows = parseCsv(await file.text());
+    if (rows.length < 2) { toast('الملف فاضي أو فيه سطر عناوين بس'); return; }
+    const built = buildImport(rows);
+    if (built.mapped.name == null) { toast('مفيش عمود «اسم الطالب» في الملف'); return; }
+    ui.imp = { file: file.name, built: built };
+    ui.impOpen = true;
+    render(false);
+  } catch (e) {
+    console.error(e);
+    toast('تعذّر قراءة الملف — تأكد إنه CSV أو Excel سليم');
+  }
+}
+async function commitImport() {
+  const built = ui.imp && ui.imp.built;
+  if (!built) return;
+  const ready = built.recs.filter(r => !r.problems.length);
+  if (!ready.length) { toast('مفيش صفوف جاهزة للإضافة'); return; }
+  const stamp = Date.now().toString(36).slice(-4);
+  ready.forEach((r, i) => {
+    const id = 's' + (DB.students.length + 1) + '_' + stamp + i.toString(36);
+    DB.students.push({
+      id: id, name: r.name, teacherId: r.teacherId, juz: r.juz, surahId: 1, ayah: 1, code: r.code,
+      guardian: r.guardian || 'ولي الأمر', phone: r.gphone || '',
+      guardianPhones: r.gphone ? [r.gphone] : [], studentPhone: r.sphone || '',
+      studentPhones: r.sphone ? [r.sphone] : [], days: r.days, fee: r.fee
+    });
+  });
+  const want = ready.map(r => String(r.code));
+  ui.imp = null; ui.impOpen = false;
+  if (USE_CLOUD && window.TFCloud && TFCloud.isOn()) {
+    toast('جاري إضافة ' + ready.length + ' طالب على الخادم...');
+    const prev = CLOUD_SNAP;
+    try {
+      await TFCloud.sync(prev, DB);
+      DB = await TFCloud.loadAll();
+      CLOUD_SNAP = JSON.parse(JSON.stringify(DB));
+      render(false);
+      const have = new Set(DB.students.map(s => String(s.code)));
+      const missed = want.filter(c => !have.has(c)).length;
+      toast(missed ? 'أُضيف ' + (want.length - missed) + ' من ' + want.length + ' — ' + missed + ' لم يُضف' : 'تمت إضافة ' + want.length + ' طالب');
+    } catch (e) {
+      console.error(e);
+      DB = await TFCloud.loadAll().catch(() => DB);
+      CLOUD_SNAP = JSON.parse(JSON.stringify(DB));
+      render(false);
+      toast('تعذّر الاستيراد على الخادم — راجع القائمة');
+    }
+    return;
+  }
+  save(); render(false);
+  toast('تمت إضافة ' + ready.length + ' طالب');
+}
+function importTemplateCsv() {
+  const head = ['اسم الطالب', 'المحفظ', 'أيام الحضور', 'الاشتراك', 'كود', 'اسم ولي الأمر', 'رقم ولي الأمر', 'رقم الطالب', 'الجزء'];
+  const t = DB.teachers[0];
+  const sample = ['محمد أحمد', t ? t.name : 'اسم المحفظ', 'الأحد، الثلاثاء، الخميس', '350', '', 'أحمد محمد', '01000000000', '', '1'];
+  downloadText('tahfeez-import-template.csv', csvText([head, sample]));
+  toast('نزل نموذج CSV — املأه وارفعه تاني');
+}
+function importPanel() {
+  const st = ui.imp;
+  if (!st) {
+    return '<div class="form-card">' +
+      '<h3>استيراد طلاب من ملف</h3>' +
+      '<p class="demo-note">CSV أو Excel (xlsx). الأعمدة المطلوبة: «اسم الطالب» و«المحفظ». الاختياري: أيام الحضور، الاشتراك، الكود، اسم ولي الأمر، رقم ولي الأمر، رقم الطالب، الجزء. الكود الفاضي بيتولّد تلقائيًا.</p>' +
+      '<label class="field"><span>الملف</span><input id="impFile" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>' +
+      '<div class="form-actions">' +
+        '<button class="btn ghost" data-act="imp-template">تنزيل نموذج CSV</button>' +
+        '<button class="btn ghost" data-act="imp-close">إلغاء</button>' +
+      '</div>' +
+      '<p class="demo-note">مفيش أي حاجة بتتحفظ قبل ما تراجع الصفوف وتأكد.</p>' +
+    '</div>';
+  }
+  const b = st.built;
+  const ready = b.recs.filter(r => !r.problems.length);
+  const skipped = b.recs.filter(r => r.problems.length);
+  const cap = 60;
+  const cell = (v) => '<td>' + esc(v == null || v === '' ? '—' : v) + '</td>';
+  const readyTable = ready.length ? '<div class="doc-table-wrap"><table class="doc-table"><thead><tr>' +
+      '<th>السطر</th><th>الطالب</th><th>المحفظ</th><th>الأيام</th><th>الاشتراك</th><th>الكود</th></tr></thead><tbody>' +
+      ready.slice(0, cap).map(r => '<tr><td>' + r.line + '</td>' + cell(r.name) + cell((teacherOf(r.teacherId) || {}).name) +
+        cell(r.days.map(d => DAY_NAMES[d]).join('، ')) + cell(r.fee) + cell(r.code) + '</tr>').join('') +
+      '</tbody></table></div>' + (ready.length > cap ? '<p class="demo-note">معروض أول ' + cap + ' صف من ' + ready.length + '.</p>' : '')
+    : '<p class="demo-note">مفيش صفوف جاهزة.</p>';
+  const skippedTable = skipped.length ? '<h4 style="margin:14px 0 6px">صفوف هتتخطى</h4><div class="doc-table-wrap"><table class="doc-table"><thead><tr>' +
+      '<th>السطر</th><th>الطالب</th><th>السبب</th></tr></thead><tbody>' +
+      skipped.slice(0, cap).map(r => '<tr><td>' + r.line + '</td>' + cell(r.name) + '<td>' + esc(r.problems.join(' · ')) + '</td></tr>').join('') +
+      '</tbody></table></div>' + (skipped.length > cap ? '<p class="demo-note">معروض أول ' + cap + ' صف من ' + skipped.length + '.</p>' : '')
+    : '';
+  const notes = b.recs.filter(r => r.note).length;
+  return '<div class="form-card">' +
+    '<h3>مراجعة الاستيراد — ' + esc(st.file) + '</h3>' +
+    '<div class="kpis" style="margin:10px 0 12px">' +
+      kpi('جاهز للإضافة', 'check', String(ready.length), 'صف سليم') +
+      kpi('هيتخطى', 'alert', String(skipped.length), 'فيه مشكلة', skipped.length ? 'warn' : '') +
+    '</div>' +
+    (notes ? '<p class="demo-note">' + notes + ' صف فيه ملاحظة (زي أيام غير مفهومة) — هنستخدم القيمة الافتراضية.</p>' : '') +
+    readyTable + skippedTable +
+    '<div class="form-actions" style="margin-top:12px">' +
+      '<button class="btn primary" data-act="imp-confirm"' + (ready.length ? '' : ' disabled') + '>تأكيد إضافة ' + ready.length + ' طالب</button>' +
+      '<button class="btn ghost" data-act="imp-close">إلغاء</button>' +
+    '</div>' +
+    '<p class="demo-note">مفيش حاجة اتسجلت لحد دلوقتي — التأكيد هو اللي بيكتب.</p>' +
+  '</div>';
+}
 
 /* ---------- admin: one student page ---------- */
 function recentMonths(n) {
@@ -1354,6 +1683,7 @@ function viewAdminPayments() {
       kpi('متبقّي', 'clock', remaining + ' ج.م', 'لم يُحصَّل بعد', remaining ? 'warn' : '') +
       kpi('لم يُدفع', 'alert', DB.students.length - paid.length, 'بدون أي دفعة', (DB.students.length - paid.length) ? 'warn' : '') +
     '</div>' +
+    '<div class="tool-row"><button class="btn ghost sm" data-act="exp-payments">' + icon('download') + 'تصدير المدفوعات CSV</button></div>' +
     searchBox('payments', 'ابحث باسم الطالب أو المحفظ') +
     '<div class="list">' + (rows || (qp ? empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')
       : empty('users', 'لا يوجد طلاب بعد', 'سجّل طالبًا أولًا لتتابع مدفوعاته.'))) + '</div>';
@@ -2272,6 +2602,12 @@ document.addEventListener('click', ev => {
     toast('تمت إضافة ' + name + ' — كود الدخول ' + code);
     return;
   }
+  if (act === 'exp-students') { exportStudentsCsv(); return; }
+  if (act === 'exp-payments') { exportPaymentsCsv(); return; }
+  if (act === 'imp-open') { ui.imp = null; ui.impOpen = true; ui.addOpen = false; render(false); return; }
+  if (act === 'imp-close') { ui.imp = null; ui.impOpen = false; render(false); return; }
+  if (act === 'imp-template') { importTemplateCsv(); return; }
+  if (act === 'imp-confirm') { commitImport(); return; }
   if (act === 'add-student') {
     const name = $('#nsName').value.trim();
     const tid = $('#nsTeacher').value;
@@ -2808,6 +3144,11 @@ document.addEventListener('input', ev => {
 
 const logoutBtn = $('#logoutBtn');
 if (logoutBtn) logoutBtn.addEventListener('click', doLogout);
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t && t.id === 'impFile' && t.files && t.files[0]) handleImportFile(t.files[0]);
+});
+
 $('#impBack').addEventListener('click', () => {
   session.as = null;
   saveSession();
