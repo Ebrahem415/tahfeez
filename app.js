@@ -527,11 +527,11 @@ function viewAdminStudents() {
         '<div class="main"><div class="title">' + esc(s.name) + '</div>' +
         '<div class="meta">' + esc(teacherOf(s.teacherId).name) + ' · كود ' + esc(s.code) + '</div>' +
         '<div class="meta">أيام الحضور: ' + esc(daysLabel(s.days)) + '</div></div>' +
-        '<div class="trail">' +
-          '<button class="icon-btn" data-act="edit-person" data-role="student" data-id="' + s.id + '" title="تعديل بيانات الطالب" aria-label="تعديل بيانات الطالب">' + icon('gear') + '</button>' +
-          '<button class="icon-btn" data-act="open-student" data-id="' + s.id + '" title="فتح واجهة الطالب" aria-label="فتح واجهة الطالب">' + icon('external') + '</button>' +
-          '<button class="icon-btn" data-act="ask-move" data-id="' + s.id + '" title="نقل إلى محفظ آخر" aria-label="نقل إلى محفظ آخر">' + icon('swap') + '</button>' +
-          '<button class="icon-btn danger" data-act="ask-del" data-kind="student" data-id="' + s.id + '" title="حذف الطالب" aria-label="حذف الطالب">' + icon('trash') + '</button>' +
+        '<div class="trail acts">' +
+          '<button class="act" data-act="edit-person" data-role="student" data-id="' + s.id + '" title="تعديل بيانات الطالب">' + icon('gear') + '<span>تعديل</span></button>' +
+          '<button class="act" data-act="open-student" data-id="' + s.id + '" title="فتح واجهة الطالب">' + icon('external') + '<span>فتح</span></button>' +
+          '<button class="act" data-act="ask-move" data-id="' + s.id + '" title="نقل إلى محفظ آخر">' + icon('swap') + '<span>نقل</span></button>' +
+          '<button class="act danger" data-act="ask-del" data-kind="student" data-id="' + s.id + '" title="حذف الطالب">' + icon('trash') + '<span>حذف</span></button>' +
         '</div>' +
       '</div>' +
       (moving ? '<div class="row-panel">' +
@@ -567,7 +567,8 @@ function viewAdminStudents() {
     '<button class="add-toggle" data-act="toggle-add">' + icon('plus') + 'إضافة طالب</button>' +
     form +
     searchBox('students', 'ابحث بالاسم أو المحفظ أو الكود') +
-    '<div class="list">' + (rows || empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
+    '<div class="list">' + (rows || (q ? empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')
+      : empty('users', 'لا يوجد طلاب بعد', 'اضغط «إضافة طالب» فوق لتسجيل أول طالب في المركز.'))) + '</div>';
 }
 
 
@@ -661,7 +662,7 @@ function viewAdminStudentPage() {
       '<div class="main"><div class="title" style="font-weight:500">' + monthLabel(m) + '</div>' +
       '<div class="meta">' + (s.fee || 0) + ' ج.م · مدفوع ' + paid + ' ج.م · متبقي ' + due + ' ج.م' + (p ? ' · ' + fmtShort(p.date) : '') + '</div></div>' +
       '<div class="trail">' + (paid > 0 ? (due > 0 ? '<span class="badge due">متبقي ' + due + '</span>' : '<span class="badge ok">مكتمل</span>') : '<span class="badge">لم يُدفع</span>') +
-        (canEdit ? '<button class="icon-btn" data-act="edit-payment" data-id="' + s.id + '" data-month="' + m + '" title="تعديل الدفع" aria-label="تعديل الدفع">' + icon('gear') + '</button>' : '') +
+        (canEdit ? '<button class="act" data-act="edit-payment" data-id="' + s.id + '" data-month="' + m + '" title="تعديل الدفع">' + icon('gear') + '<span>تعديل</span></button>' : '') +
       '</div>' +
     '</div>';
   }).join('');
@@ -675,9 +676,9 @@ function viewAdminStudentPage() {
         '<div class="meta" style="margin-top:3px">أيام الحضور: ' + esc(daysLabel(s.days)) + '</div>' +
         '<div class="meta" style="margin-top:3px">ولي الأمر: ' + esc(s.guardian || '—') + ' · ' + esc(phonesLabel(s.guardianPhones)) + '</div>' +
         '<div class="meta" style="margin-top:3px">كود الدخول ' + esc(s.code) + ' · هاتف الطالب: ' + esc(phonesLabel(s.studentPhones)) + '</div></div>' +
-        '<div class="trail">' +
-          (canEdit ? '<button class="icon-btn" data-act="edit-person" data-role="student" data-id="' + s.id + '" title="تعديل بيانات الطالب" aria-label="تعديل بيانات الطالب">' + icon('gear') + '</button>' : '') +
-          (isTeacher ? '' : '<button class="icon-btn" data-act="open-student" data-id="' + s.id + '" title="فتح واجهة الطالب" aria-label="فتح واجهة الطالب">' + icon('external') + '</button>') +
+        '<div class="trail acts">' +
+          (canEdit ? '<button class="act" data-act="edit-person" data-role="student" data-id="' + s.id + '" title="تعديل بيانات الطالب">' + icon('gear') + '<span>تعديل</span></button>' : '') +
+          (isTeacher ? '' : '<button class="act" data-act="open-student" data-id="' + s.id + '" title="فتح واجهة الطالب">' + icon('external') + '<span>فتح</span></button>') +
         '</div>' +
       '</div>' +
     '</div>' +
@@ -710,10 +711,10 @@ function viewAdminTeachers() {
         av(t) +
         '<div class="main"><div class="title">' + esc(t.name) + '</div>' +
         '<div class="meta">' + esc(phonesLabel(personPhones(t, 'teacher'))) + ' · ' + st.length + ' طالب · كود الدخول ' + esc(t.code) + '</div></div>' +
-        '<div class="trail">' + codeBadge(t.code) +
-          '<button class="icon-btn" data-act="edit-person" data-role="teacher" data-id="' + t.id + '" title="تعديل بيانات المحفظ" aria-label="تعديل بيانات المحفظ">' + icon('gear') + '</button>' +
-          '<button class="btn ghost sm" data-act="open-teacher" data-id="' + t.id + '">فتح واجهته</button>' +
-          '<button class="icon-btn danger" data-act="ask-del" data-kind="teacher" data-id="' + t.id + '" title="حذف المحفظ" aria-label="حذف المحفظ">' + icon('trash') + '</button>' +
+        '<div class="trail acts">' +
+          '<button class="act" data-act="edit-person" data-role="teacher" data-id="' + t.id + '" title="تعديل بيانات المحفظ">' + icon('gear') + '<span>تعديل</span></button>' +
+          '<button class="act" data-act="open-teacher" data-id="' + t.id + '" title="فتح واجهة المحفظ">' + icon('external') + '<span>فتح الواجهة</span></button>' +
+          '<button class="act danger" data-act="ask-del" data-kind="teacher" data-id="' + t.id + '" title="حذف المحفظ">' + icon('trash') + '<span>حذف</span></button>' +
         '</div>' +
       '</div>' +
       (ui.delId === t.id ? confirmBar('teacher', t.id) : '') +
@@ -738,7 +739,8 @@ function viewAdminTeachers() {
     '<button class="add-toggle" data-act="toggle-add">' + icon('plus') + 'إضافة محفظ</button>' +
     form +
     searchBox('teachers', 'ابحث باسم المحفظ أو رقمه أو كوده') +
-    '<div class="list">' + (cards || empty('search', 'لا يوجد محفظ بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
+    '<div class="list">' + (cards || (q ? empty('search', 'لا يوجد محفظ بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')
+      : empty('teacher', 'لا يوجد محفظون بعد', 'اضغط «إضافة محفظ» فوق لتبدأ.'))) + '</div>';
 }
 
 /* ---------- admin: admins ---------- */
@@ -752,8 +754,8 @@ function viewAdminAdmins() {
         '<div class="main"><div class="title">' + esc(a.name) + (me ? ' <span class="badge info">أنت</span>' : '') + '</div>' +
         '<div class="meta">' + esc(phonesLabel(personPhones(a, 'admin')) || 'إداري') + '</div></div>' +
         '<div class="trail">' + codeBadge(a.code) +
-          '<button class="icon-btn" data-act="edit-person" data-role="admin" data-id="' + a.id + '" title="تعديل بيانات الإداري" aria-label="تعديل بيانات الإداري">' + icon('gear') + '</button>' +
-          (me ? '' : '<button class="icon-btn danger" data-act="ask-del" data-kind="admin" data-id="' + a.id + '" title="حذف الإداري" aria-label="حذف الإداري">' + icon('trash') + '</button>') +
+          '<button class="act" data-act="edit-person" data-role="admin" data-id="' + a.id + '" title="تعديل بيانات الإداري">' + icon('gear') + '<span>تعديل</span></button>' +
+          (me ? '' : '<button class="act danger" data-act="ask-del" data-kind="admin" data-id="' + a.id + '" title="حذف الإداري">' + icon('trash') + '<span>حذف</span></button>') +
         '</div>' +
       '</div>' +
       (ui.delId === a.id ? confirmBar('admin', a.id) : '') +
@@ -777,7 +779,8 @@ function viewAdminAdmins() {
     '<button class="add-toggle" data-act="toggle-add-admin">' + icon('plus') + 'إضافة إداري</button>' +
     form +
     searchBox('admins', 'ابحث باسم الإداري أو رقمه') +
-    '<div class="list">' + (rows || empty('search', 'لا يوجد إداري بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
+    '<div class="list">' + (rows || (q ? empty('search', 'لا يوجد إداري بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')
+      : empty('shield', 'لا يوجد إداريون غيرك', 'اضغط «إضافة إداري» فوق لإضافة حساب إدارة آخر.'))) + '</div>';
 }
 
 /* ---------- admin: requests ---------- */
@@ -808,7 +811,7 @@ function viewAdminRequests() {
       '<div style="display:flex;gap:8px;margin-top:12px">' +
         '<button class="btn primary sm" data-act="accept-req" data-id="' + r.id + '">قبول الطالب</button>' +
         '<button class="btn ghost sm" data-act="dismiss-req" data-id="' + r.id + '">تجاهل</button>' +
-        '<button class="icon-btn" data-act="edit-request" data-id="' + r.id + '" title="تعديل الطلب" aria-label="تعديل الطلب">' + icon('gear') + '</button>' +
+        '<button class="act" data-act="edit-request" data-id="' + r.id + '" title="تعديل الطلب">' + icon('gear') + '<span>تعديل الطلب</span></button>' +
       '</div>' +
     '</div>'
   ).join('');
@@ -1226,7 +1229,8 @@ function viewAdminPayments() {
       kpi('لم يُدفع', 'alert', DB.students.length - paid.length, 'بدون أي دفعة', (DB.students.length - paid.length) ? 'warn' : '') +
     '</div>' +
     searchBox('payments', 'ابحث باسم الطالب أو المحفظ') +
-    '<div class="list">' + (rows || empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
+    '<div class="list">' + (rows || (qp ? empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')
+      : empty('users', 'لا يوجد طلاب بعد', 'سجّل طالبًا أولًا لتتابع مدفوعاته.'))) + '</div>';
 }
 
 /* ---------- settings ---------- */
@@ -1826,6 +1830,7 @@ window.addEventListener('afterprint', () => {
 
 /* ---------- render ---------- */
 function render(scroll = true) {
+  if (!session) return;
   const e = eff();
   const nav = NAV[e.role];
   const subViews = e.role === 'admin' ? ['spage', 'students', 'teachers', 'admins', 'settings']
