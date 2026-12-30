@@ -1636,7 +1636,11 @@ function viewStudentCard() {
 
 /* ---------- parent: my child (read only) ---------- */
 function parentChildren() {
-  return (DB && DB.students) ? DB.students : [];
+  if (!DB || !DB.students) return [];
+  const e = eff();
+  const list = DB.parents || [];
+  const p = list.find(x => x.profileId && x.profileId === e.id) || list.find(x => x.id === e.id);
+  return p ? kidsOfParent(p) : [];
 }
 function parentChild() {
   const list = parentChildren();
