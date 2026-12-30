@@ -250,9 +250,10 @@ window.TFCloud = (function () {
 
     const recOf = {};
     const pushRec = (r, kind) => {
-      const text = r.text || (window.SURAH_NAME && r.surah_id ? window.SURAH_NAME(r.surah_id) + ' من ' + r.from_ayah + ' إلى ' + r.to_ayah : '');
+      const sn = (typeof SURAH_NAME === 'function') ? SURAH_NAME : (window.SURAH_NAME || null);
+      const text = r.text || (sn && r.surah_id ? sn(r.surah_id) + ' من ' + r.from_ayah + ' إلى ' + r.to_ayah : '');
       (recOf[r.session_id] = recOf[r.session_id] || []).push({
-        text, mode: r.mode || (r.mistakes ? 'mistakes' : 'rating'),
+        text, mode: r.mode || 'rating',
         grade: r.grade || 'ممتاز', mistakes: r.mistakes || 0, _id: r.id, _kind: kind
       });
     };

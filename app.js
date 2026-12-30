@@ -351,7 +351,7 @@ const mistakesLabel = n => {
   if (n <= 10) return n + ' أخطاء';
   return n + ' خطأً';
 };
-const gradeText = r => !r ? '' : (r.mode === 'mistakes' ? mistakesLabel(r.mistakes) : (r.grade || 'ممتاز'));
+const gradeText = r => !r ? '' : (r.grade || (r.mode === 'mistakes' ? mistakesLabel(r.mistakes) : 'ممتاز'));
 const monthKey = d => d.slice(0, 7);
 const shiftMonthKey = (key, delta) => {
   const p = key.split('-').map(Number);
