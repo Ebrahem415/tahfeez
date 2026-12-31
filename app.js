@@ -452,29 +452,49 @@ const NAV = {
   ]
 };
 
+function navItems() {
+  const role = eff().role;
+  return MENU_BY_ROLE[role] || NAV[role] || [];
+}
+function isNavActive(key) {
+  if (ui.view === key) return true;
+  if (key === 'students' && ui.view === 'spage') return true;
+  if (key === 'parents' && ui.view === 'ppage') return true;
+  return false;
+}
 function renderNav() {
-  const items = NAV[eff().role];
   const nav = $('#nav');
-  /* الإعدادات: مفيش أيقونات فوق — الرجوع بس */
-  if (nav && ui.view === 'settings') { nav.hidden = true; nav.innerHTML = ''; return; }
-  if (nav) nav.hidden = items.length < 2;
-  if (items.length < 2) { if (nav) nav.innerHTML = ''; return; }
-  nav.innerHTML = items.map(it =>
-    '<button data-act="tab" data-view="' + it.key + '" aria-current="' + (ui.view === it.key ? 'page' : 'false') + '">' +
-    icon(it.ic) + '<span>' + it.label + '</span></button>'
+  if (!nav) return;
+  const items = navItems();
+  nav.innerHTML = '<span class="nav-pill" aria-hidden="true"></span>' + items.map(it =>
+    '<button type="button" data-act="tab" data-view="' + it.key + '" aria-current="' + (isNavActive(it.key) ? 'page' : 'false') + '">' +
+      icon(it.ic) + '<span class="nlabel">' + it.label + '</span>' +
+      (it.count ? '<span class="mcount">' + it.count() + '</span>' : '') +
+    '</button>'
   ).join('');
+  requestAnimationFrame(positionNavPill);
+}
+function positionNavPill() {
+  const nav = $('#nav'); if (!nav) return;
+  const pill = nav.querySelector('.nav-pill');
+  const cur = nav.querySelector('button[aria-current="page"]');
+  if (!pill) return;
+  if (!cur) { pill.style.opacity = 0; return; }
+  pill.style.opacity = 1;
+  pill.style.height = cur.offsetHeight + 'px';
+  pill.style.transform = 'translateY(' + cur.offsetTop + 'px)';
 }
 
 /* ---------- header menu (⋮) ---------- */
 const MENU_BY_ROLE = {
   admin: [
     { key: 'home', label: 'الرئيسية', ic: 'home' },
-    { key: 'requests', label: 'الطلبات', ic: 'inbox' },
-    { key: 'reports', label: 'التقارير', ic: 'chart' },
     { key: 'students', label: 'الطلاب', ic: 'users', count: () => DB.students.length },
     { key: 'teachers', label: 'المحفظون', ic: 'teacher', count: () => DB.teachers.length },
     { key: 'parents', label: 'أولياء الأمور', ic: 'users', count: () => (DB.parents || []).length },
     { key: 'admins', label: 'الإداريون', ic: 'shield', count: () => DB.admins.length },
+    { key: 'requests', label: 'الطلبات', ic: 'inbox' },
+    { key: 'reports', label: 'التقارير', ic: 'chart' },
     { key: 'money', label: 'الفلوس والمتأخرات', ic: 'card' },
     { key: 'audit', label: 'سجل التغييرات', ic: 'clock' },
     { key: 'settings', label: 'الإعدادات', ic: 'gear' }
@@ -482,54 +502,29 @@ const MENU_BY_ROLE = {
   teacher: [
     { key: 'home', label: 'الرئيسية', ic: 'home' },
     { key: 'students', label: 'طلبتي', ic: 'users', count: () => studentsOf(eff().id).length },
+    { key: 'attendance', label: 'الحضور', ic: 'clipboard' },
+    { key: 'followup', label: 'المتابعة', ic: 'book' },
+    { key: 'report', label: 'التقرير', ic: 'chat' },
     { key: 'settings', label: 'الإعدادات', ic: 'gear' }
   ],
-  parent: []
+  parent: [
+    { key: 'child', label: 'ابني', ic: 'users' },
+    { key: 'settings', label: 'الإعدادات', ic: 'gear' }
+  ],
+  student: [
+    { key: 'card', label: 'بطاقتي', ic: 'card' },
+    { key: 'settings', label: 'الإعدادات', ic: 'gear' }
+  ]
 };
 
 function renderMenu() {
-  const role = eff().role;
-  const items = MENU_BY_ROLE[role] || [];
-  const hasMenu = items.length > 0;
-  const btn = $('#menuBtn'), box = $('#adminMenu');
-  const open = !!(hasMenu && ui.menuOpen);
-  if (btn) {
-    btn.hidden = !hasMenu;
-    btn.setAttribute('aria-expanded', String(open));
-    btn.classList.toggle('on', open || (hasMenu && items.some(it => it.key === ui.view) ) || (hasMenu && (ui.view === 'spage' || ui.view === 'ppage')));
-  }
-  if (!box) return;
-  if (!open) { box.hidden = true; box.innerHTML = ''; return; }
-  box.hidden = false;
-  /* الصفحة اللي انت فيها مش بتتعرض كرابط لنفسها */
-  const links = items.filter(it => it.key !== ui.view);
-  box.innerHTML = '<button class="menu-scrim" data-act="menu-close" aria-label="إغلاق القائمة" tabindex="-1"></button>' +
-    '<div class="menu-panel" role="menu" aria-label="قوائم المركز">' +
-    links.map(it =>
-      '<button class="menu-row" role="menuitem" data-act="menu-go" data-view="' + it.key + '">' +
-        icon(it.ic) + '<span>' + it.label + '</span>' +
-        (it.count ? '<span class="mcount">' + it.count() + '</span>' : '') +
-      '</button>').join('') +
-    '</div>';
-  /* القائمة بتطلع من الزرار اللي فتحتها — بعد ما المحتوى اترسم */
-  const panel = box.querySelector('.menu-panel');
-  if (panel && btn) {
-    if (window.innerWidth > 560) {
-      panel.style.top = Math.round(btn.getBoundingClientRect().bottom + 6) + 'px';
-      const setOrigin = () => {
-        const bb = btn.getBoundingClientRect();
-        const pb = panel.getBoundingClientRect();
-        const ox = Math.max(12, Math.min(pb.width - 12, bb.left + bb.width / 2 - pb.left));
-        panel.style.setProperty('--menu-origin', Math.round(ox) + 'px 0px');
-      };
-      requestAnimationFrame(setOrigin);
-      /* بعد ما الحركة تخلص نعيد الضبط على مكان الزرار النهائي */
-      setTimeout(setOrigin, 200);
-    } else {
-      panel.style.top = '';
-      panel.style.setProperty('--menu-origin', 'center bottom');
-    }
-  }
+  const side = $('#side'), scrim = $('#sideScrim'), btn = $('#menuBtn');
+  const open = !!ui.menuOpen;
+  if (side) side.classList.toggle('open', open);
+  if (scrim) scrim.classList.toggle('on', open);
+  if (btn) { btn.hidden = false; btn.setAttribute('aria-expanded', String(open)); }
+  document.body.classList.toggle('nav-open', open);
+  if (open) requestAnimationFrame(positionNavPill);
 }
 
 /* ---------- small pieces ---------- */
@@ -2101,48 +2096,16 @@ function applyInstallBrand() {
       if (target) target.postMessage({ type: 'brand', brand: brand });
     }).catch(() => {});
   }
-  /* المانيفست اللي المُثبِّت بيقراه: بيتبني هنا في الصفحة بنفس اسم المركز.
-     الأيقونة لازم تكون ملف حقيقي على السيرفر — كروم وجوجل بينزّلوها بأنفسهم،
-     فالرابط العام اللي بيحطه المدير هو اللي بيتحط هنا. */
-  const writeManifest = () => {
-    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
-    const words = String(brand.name).trim().split(/\s+/);
-    const pub = (c.iconUrl || '').trim();
-    const icons = pub
-      ? [
-          { src: pub, sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: pub, sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: pub, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-        ]
-      : [{ src: defIcon, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }];
-    const m = {
-      id: base,
-      name: brand.name,
-      short_name: words.length > 2 ? words.slice(0, 2).join(' ') : brand.name,
-      description: 'نظام إدارة مركز تحفيظ القرآن',
-      lang: 'ar', dir: 'rtl',
-      start_url: base,
-      scope: base,
-      display: 'standalone',
-      orientation: 'portrait',
-      background_color: '#F6F5F0',
-      theme_color: '#0B5445',
-      icons: icons
-    };
-    setLink('manifest', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(m)));
-  };
   if (!c.photo) {
     window.__iconSmall = null;
     setLink('icon', defIcon);
     setLink('apple-touch-icon', window.__defaultApple || defIcon);
-    writeManifest();
     return;
   }
   iconFromPhoto(c.photo, 192).then(small => {
     window.__iconSmall = small;
     setLink('icon', small || defIcon);
     setLink('apple-touch-icon', small || window.__defaultApple || defIcon);
-    writeManifest();
   });
 }
 
@@ -3251,6 +3214,11 @@ function render(scroll = true) {
   $('#whoTag').textContent = e.role === 'admin' ? 'الإدارة' : e.role === 'teacher' ? 'المحفظ' : e.role === 'parent' ? 'ولي الأمر' : 'الطالب';
   const whoTag = $('#whoTag');
   if (whoTag) whoTag.hidden = e.role === 'admin';
+  const tTitle = $('#topTitle');
+  if (tTitle) {
+    const cur = (MENU_BY_ROLE[e.role] || []).filter(it => isNavActive(it.key))[0];
+    tTitle.textContent = cur ? cur.label : (ui.view === 'spage' ? 'صفحة الطالب' : ui.view === 'ppage' ? 'صفحة ولي الأمر' : '');
+  }
   syncPwBanner();
 
   const banner = $('#impBanner');
@@ -3357,11 +3325,14 @@ document.addEventListener('pointerout', ev => {
 
 function tfSkeletonRows(n) {
   let out = '';
+  const acts = '<span class="act sk-act"></span>'.repeat(5);
   for (let i = 0; i < (n || 3); i++) {
-    out += '<div class="sk-row" aria-hidden="true">' +
-      '<div class="sk-top"><span class="sk-av"></span>' +
-        '<span class="sk-lines"><i class="sk-l1"></i><i class="sk-l2"></i></span></div>' +
-      '<div class="sk-acts"><i></i><i></i><i></i><i></i><i></i></div>' +
+    out += '<div class="row col sk-row" aria-hidden="true">' +
+      '<div class="row-top">' +
+        '<span class="avatar sk-av"></span>' +
+        '<div class="main"><div class="sk-l1"></div><div class="sk-l2"></div><div class="sk-l3"></div></div>' +
+        '<div class="trail acts">' + acts + '</div>' +
+      '</div>' +
     '</div>';
   }
   return out;
