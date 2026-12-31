@@ -1,6 +1,7 @@
 /* كاش بسيط + مانيفست وأيقونة بيتغيروا مع بيانات المركز على نفس الروابط */
-const CACHE = 'tahfeez-v63';
-const FILES = ['./', './index.html', './styles.css', './surahs.js', './cloud.js', './app.js', './icon.svg', './icon-maskable.svg'];
+const CACHE = 'tahfeez-v71';
+const FILES = ['./', './index.html', './styles.css', './surahs.js', './cloud.js', './app.js', './manifest.webmanifest', './icon.svg', './icon-maskable.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const BASE = self.registration.scope; /* https://…/tahfeez/ — هوية التثبيت */
 const BRAND_DB = 'tahfeez-brand';
 
 let brandCache = null;
@@ -63,25 +64,28 @@ async function manifestResponse() {
   const name = (b && b.name) || 'تحفيظ';
   const words = name.split(/\s+/);
   /* أيقونة المُثبِّت لازم تكون ملف حقيقي على النت — كروم وجوجل بينزّلوها بأنفسهم */
-  const pub = (b && b.iconUrl) || '';
+  const raw = (b && b.iconUrl) || '';
+  /* لازم رابط صورة نقطية حقيقية على النت — كروم بيعتمد على ملف PNG للاسم والأيقونة */
+  const pub = /^https?:\/\/[^\s]+\.(png|webp)(\?[^\s]*)?$/i.test(raw) ? raw : '';
   const icons = pub
     ? [
         { src: pub, sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: pub, sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: pub, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        { src: './icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ]
     : [
-        { src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-        { src: './icon-maskable.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' }
+        { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: './icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ];
   const short = words.length > 2 ? words.slice(0, 2).join(' ') : name;
   const m = {
-    id: './',
+    id: BASE,
     name: name,
     short_name: short.length > 14 ? short.slice(0, 14).trim() : short,
     description: 'إدارة مركز تحفيظ القرآن: الطلاب والحضور والتسميع والمدفوعات',
     lang: 'ar', dir: 'rtl',
-    start_url: './', scope: './',
+    start_url: BASE, scope: BASE,
     display: 'standalone', display_override: ['standalone', 'minimal-ui'],
     orientation: 'portrait',
     background_color: '#F6F5F0', theme_color: '#0B5445',
@@ -99,7 +103,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {})))));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k.indexOf('tahfeez-') === 0).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
@@ -107,9 +111,15 @@ self.addEventListener('fetch', e => {
   if (url.pathname.endsWith('/manifest.webmanifest')) { e.respondWith(manifestResponse()); return; }
   if (url.pathname.endsWith('/icon-192.png') || url.pathname.endsWith('/icon-512.png')) {
     const size = url.pathname.endsWith('/icon-512.png') ? 512 : 192;
-    e.respondWith(iconBlob(size).then(bl => bl
-      ? new Response(bl, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' } })
-      : new Response('', { status: 404, statusText: 'no brand icon' })));
+    /* لو المركز حاطط لوجو بنعمله هنا، ولو مفيش بنسيب الطلب يروح للشبكة على ملف الـPNG الثابت */
+    e.respondWith((async () => {
+      const b = await readBrand();
+      if (b && (b.photo || b.iconUrl)) {
+        const bl = await iconBlob(size);
+        if (bl) return new Response(bl, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' } });
+      }
+      return fetch(e.request);
+    })());
     return;
   }
   /* فتح الصفحة: من الشبكة، ولو مفيش نت من الكاش، ولو مفيش كاش صفحة «غير متصل» */
