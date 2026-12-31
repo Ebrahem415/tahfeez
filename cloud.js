@@ -237,7 +237,7 @@ window.TFCloud = (function () {
       const p = s.profile_id ? profById[s.profile_id] : null;
       const g = guardianOfStudent[s.id];
       return {
-        id: s.id, name: s.full_name, teacherId: s.teacher_id,
+        id: s.id, profileId: s.profile_id || null, name: s.full_name, teacherId: s.teacher_id,
         juz: s.juz, surahId: s.surah_id, ayah: s.ayah,
         code: p ? p.code : '', days: s.days || [0, 2, 4], fee: Number(s.fee) || 0,
         guardian: g ? g.full_name : 'ولي الأمر',
@@ -377,7 +377,20 @@ window.TFCloud = (function () {
         });
         if (JSON.stringify(old.guardianPhones) !== JSON.stringify(cur.guardianPhones) || old.guardian !== cur.guardian) await saveGuardian(cur.id, cur);
       }
-      for (const s of d.removed) if (isUuid(s.id)) await call('/rest/v1/rpc/tf_delete_account', { method: 'POST', body: JSON.stringify({ p_profile: s.profileId || null }) }).catch(() => {});
+      for (const s of d.removed) {
+        if (!isUuid(s.id)) continue;
+        let gone = false;
+        if (isUuid(s.profileId)) {
+          gone = await call('/rest/v1/rpc/tf_delete_account', { method: 'POST', body: JSON.stringify({ p_profile: s.profileId }) })
+            .then(() => true).catch(() => false);
+        }
+        if (!gone) {
+          /* مفيش حساب دخول للطالب — امسح صف الطالب وروابطه بنفسه */
+          await del('student_guardians', 'student_id=eq.' + s.id).catch(() => {});
+          await del('enrollments', 'student_id=eq.' + s.id).catch(() => {});
+          await del('students', 'id=eq.' + s.id).catch(() => {});
+        }
+      }
     }
 
     /* أولياء الأمور: الاسم والأرقام بس — الربط بالطلاب بيتظبط من صفحة الطالب */
