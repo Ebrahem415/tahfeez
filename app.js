@@ -84,6 +84,17 @@ function setPersonPhones(rec, role, list) {
   else { rec.phones = clean; rec.phone = clean[0] || ''; }
 }
 
+/* ---------- الحذف الصريح بس ---------- */
+/* كل صف بيتحذف لازم يتسجل هنا؛ المزامنة مش بتحذف أي حاجة تانية */
+window.TF_DEL = { students: new Set(), teachers: new Set(), admins: new Set(), requests: new Set(), attendance: new Set(), sessions: new Set(), homework: new Set(), payments: new Set(), parents: new Set() };
+function tfMarkDel(table, key) {
+  const set = window.TF_DEL[table];
+  if (set && key != null) set.add(String(key));
+}
+function tfClearDel() {
+  Object.keys(window.TF_DEL).forEach(k => window.TF_DEL[k].clear());
+}
+
 /* ---------- icons ---------- */
 const I = {
   home: '<path d="M4 10.6 12 4l8 6.6"/><path d="M6 9.8V20h12V9.8"/><path d="M10 20v-5.2h4V20"/>',
@@ -325,7 +336,7 @@ function save() {
     }
     const prev = CLOUD_SNAP;
     TFCloud.sync(prev, DB)
-      .then(() => { CLOUD_SNAP = JSON.parse(JSON.stringify(DB)); })
+      .then(() => { CLOUD_SNAP = JSON.parse(JSON.stringify(DB)); tfClearDel(); })
       .catch(err => { toast('تعذّر الحفظ على الخادم'); console.error(err); });
     return;
   }
@@ -3589,6 +3600,7 @@ document.addEventListener('click', ev => {
     if (!(USE_CLOUD && window.TFCloud)) { toast('الرفض متاح على النسخة السحابية'); return; }
     b.disabled = true;
     TFCloud.rejectRegistration(b.dataset.id, reason).then(() => {
+      tfMarkDel('requests', b.dataset.id);
       DB.requests = DB.requests.filter(x => x.id !== b.dataset.id);
       ui.rejectId = null;
       ui.decided = null;
@@ -3608,6 +3620,7 @@ document.addEventListener('click', ev => {
     TFCloud.approveRegistration(rq.id, typedCode || rq.code || b.dataset.code || '', rq.days || null).then(res => {
       b.disabled = false;
       showCredentials((res && res.parent_name) || rq.guardian, (res && res.parent_code) || '', (res && res.temp_password) || '', (res && res.student) || '');
+      tfMarkDel('requests', rq.id);
       DB.requests = DB.requests.filter(x => x.id !== rq.id);
       ui.decided = null;
       if (TFCloud.loadAll) TFCloud.loadAll().then(d => { DB = d; CLOUD_SNAP = JSON.parse(JSON.stringify(DB)); render(false); }).catch(() => {});
@@ -3692,6 +3705,11 @@ document.addEventListener('click', ev => {
     if (kind === 'student') {
       const st = studentOf(id);
       if (!st) return;
+      DB.attendance.filter(x => x.studentId === id).forEach(x => tfMarkDel('attendance', x.studentId + '|' + x.date));
+      DB.sessions.filter(x => x.studentId === id).forEach(x => tfMarkDel('sessions', x.studentId + '|' + x.date));
+      DB.homework.filter(x => x.studentId === id).forEach(x => tfMarkDel('homework', x.id));
+      DB.payments.filter(x => x.studentId === id).forEach(x => tfMarkDel('payments', x.studentId + '|' + x.month));
+      tfMarkDel('students', id);
       DB.students = DB.students.filter(x => x.id !== id);
       DB.attendance = DB.attendance.filter(x => x.studentId !== id);
       DB.sessions = DB.sessions.filter(x => x.studentId !== id);
@@ -3705,6 +3723,7 @@ document.addEventListener('click', ev => {
       const t = teacherOf(id);
       if (!t) return;
       if (studentsOf(id).length) { ui.delId = null; render(false); toast('انقل طلاب ' + t.name + ' إلى محفظ آخر أولًا'); return; }
+      tfMarkDel('teachers', id);
       DB.teachers = DB.teachers.filter(x => x.id !== id);
       ui.delId = null; save(); render(false);
       toast('تم حذف المحفظ ' + t.name);
@@ -3714,6 +3733,7 @@ document.addEventListener('click', ev => {
       const a = adminOf(id);
       if (!a) return;
       if (a.id === session.id) { ui.delId = null; render(false); toast('لا يمكنك حذف حسابك الحالي'); return; }
+      tfMarkDel('admins', id);
       DB.admins = DB.admins.filter(x => x.id !== id);
       ui.delId = null; save(); render(false);
       toast('تم حذف الإداري ' + a.name);
@@ -3805,6 +3825,7 @@ document.addEventListener('click', ev => {
       guardian: r.guardian, phone: (readPhones('rqg-' + r.id)[0] || r.phone), guardianPhones: readPhones('rqg-' + r.id),
       studentPhone: (readPhones('rqs-' + r.id)[0] || ''), studentPhones: readPhones('rqs-' + r.id), days
     });
+    tfMarkDel('requests', r.id);
     DB.requests = DB.requests.filter(x => x.id !== r.id);
     save(); render(false);
     toast('تم قبول ' + r.name + ' في طلاب ' + t.name + ' — كود الدخول ' + code);
@@ -3812,6 +3833,7 @@ document.addEventListener('click', ev => {
   }
   if (act === 'dismiss-req') {
     const r = DB.requests.find(x => x.id === b.dataset.id);
+    tfMarkDel('requests', b.dataset.id);
     DB.requests = DB.requests.filter(x => x.id !== b.dataset.id);
     save(); render(false);
     toast('تم تجاهل الطلب' + (r ? ' — ' + r.name : ''));
@@ -4063,13 +4085,15 @@ document.addEventListener('click', ev => {
     if (!sh) return;
     if (!sh.confirmDel) { sh.confirmDel = true; renderSheet(); return; }
     if (sh.kind === 'record') {
+      tfMarkDel('attendance', sh.sid + '|' + sh.origDate);
+      tfMarkDel('sessions', sh.sid + '|' + sh.origDate);
       DB.attendance = DB.attendance.filter(x => !(x.studentId === sh.sid && x.date === sh.origDate));
       DB.sessions = DB.sessions.filter(x => !(x.studentId === sh.sid && x.date === sh.origDate));
       save(); closeSheet(); render(false); toast('تم حذف سجل اليوم'); return;
     }
-    if (sh.kind === 'hw') { DB.homework = DB.homework.filter(x => x.id !== sh.id); save(); closeSheet(); render(false); toast('تم حذف الواجب'); return; }
-    if (sh.kind === 'pay') { DB.payments = DB.payments.filter(x => !(x.studentId === sh.sid && x.month === sh.month)); save(); closeSheet(); render(false); toast('تم حذف الدفعة'); return; }
-    if (sh.kind === 'req') { DB.requests = DB.requests.filter(x => x.id !== sh.id); save(); closeSheet(); render(false); toast('تم تجاهل الطلب'); return; }
+    if (sh.kind === 'hw') { tfMarkDel('homework', sh.id); DB.homework = DB.homework.filter(x => x.id !== sh.id); save(); closeSheet(); render(false); toast('تم حذف الواجب'); return; }
+    if (sh.kind === 'pay') { tfMarkDel('payments', sh.sid + '|' + sh.month); DB.payments = DB.payments.filter(x => !(x.studentId === sh.sid && x.month === sh.month)); save(); closeSheet(); render(false); toast('تم حذف الدفعة'); return; }
+    if (sh.kind === 'req') { tfMarkDel('requests', sh.id); DB.requests = DB.requests.filter(x => x.id !== sh.id); save(); closeSheet(); render(false); toast('تم تجاهل الطلب'); return; }
     return;
   }
   if (act === 'sheet-save') {
@@ -4120,6 +4144,8 @@ document.addEventListener('click', ev => {
         mistakes: Number(r.mistakes) || 0
       })).filter(r => r.text);
       if (nd !== sh.origDate) {
+        tfMarkDel('attendance', sh.sid + '|' + sh.origDate);
+        tfMarkDel('sessions', sh.sid + '|' + sh.origDate);
         DB.attendance = DB.attendance.filter(x => !(x.studentId === sh.sid && x.date === sh.origDate));
         DB.sessions = DB.sessions.filter(x => !(x.studentId === sh.sid && x.date === sh.origDate));
       }

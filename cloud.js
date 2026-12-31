@@ -336,12 +336,18 @@ window.TFCloud = (function () {
     await call('/rest/v1/' + table + '?' + filter, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
   }
 
-  function diff(prev, next, idOf) {
+  /* الحذف بس للحاجات اللي المستخدم داس عليها حذف بنفسه.
+     أي صف ناقص في نسخة قديمة محفوظة في التاب مابنلمسوش. */
+  function tfMayDelete(table, key) {
+    const set = window.TF_DEL && window.TF_DEL[table];
+    return !!(set && set.has(String(key)));
+  }
+  function diff(prev, next, idOf, table) {
     const p = new Map((prev || []).map(x => [idOf(x), x]));
     const n = new Map((next || []).map(x => [idOf(x), x]));
     const added = [], changed = [], removed = [];
     n.forEach((v, k) => { const old = p.get(k); if (!old) added.push(v); else if (JSON.stringify(old) !== JSON.stringify(v)) changed.push({ old, cur: v }); });
-    p.forEach((v, k) => { if (!n.has(k)) removed.push(v); });
+    p.forEach((v, k) => { if (!n.has(k) && tfMayDelete(table, k)) removed.push(v); });
     return { added, changed, removed };
   }
 
@@ -351,7 +357,7 @@ window.TFCloud = (function () {
 
     /* الطلاب */
     {
-      const d = diff(prev.students, next.students, s => s.id);
+      const d = diff(prev.students, next.students, s => s.id, 'students');
       for (const s of d.added) {
         const profId = await call('/rest/v1/rpc/tf_create_account', {
           method: 'POST', body: JSON.stringify({ p_role: 'student', p_name: s.name, p_phone: s.studentPhone || null, p_code: String(s.code) })
@@ -395,7 +401,7 @@ window.TFCloud = (function () {
 
     /* أولياء الأمور: الاسم والأرقام بس — الربط بالطلاب بيتظبط من صفحة الطالب */
     {
-      const d = diff(prev.parents || [], next.parents || [], p => p.id);
+      const d = diff(prev.parents || [], next.parents || [], p => p.id, 'parents');
       for (const { cur } of d.changed) {
         const pid = cur.profileId || cur.id;
         if (!isUuid(pid)) continue;
@@ -408,7 +414,7 @@ window.TFCloud = (function () {
 
     /* المدرسون */
     {
-      const d = diff(prev.teachers, next.teachers, t => t.id);
+      const d = diff(prev.teachers, next.teachers, t => t.id, 'teachers');
       for (const t of d.added) {
         const profId = await call('/rest/v1/rpc/tf_create_account', {
           method: 'POST', body: JSON.stringify({ p_role: 'teacher', p_name: t.name, p_phone: (t.phones || [])[0] || null, p_code: String(t.code) })
@@ -424,7 +430,7 @@ window.TFCloud = (function () {
 
     /* الإداريون */
     {
-      const d = diff(prev.admins, next.admins, a => a.id);
+      const d = diff(prev.admins, next.admins, a => a.id, 'admins');
       for (const a of d.added) {
         await call('/rest/v1/rpc/tf_create_account', { method: 'POST', body: JSON.stringify({ p_role: 'admin', p_name: a.name, p_phone: (a.phones || [])[0] || null, p_code: String(a.code) }) });
         a.id = a.code;
@@ -435,7 +441,7 @@ window.TFCloud = (function () {
     /* الحضور */
     {
       const idOf = a => key(a.studentId, a.date);
-      const d = diff(prev.attendance, next.attendance, idOf);
+      const d = diff(prev.attendance, next.attendance, idOf, 'attendance');
       for (const a of d.added.concat(d.changed.map(c => c.cur))) {
         const sid = remap[a.studentId] || a.studentId;
         if (!isUuid(sid)) continue;
@@ -451,7 +457,7 @@ window.TFCloud = (function () {
     /* الحصص + التسميع والمراجعة */
     {
       const idOf = s => key(s.studentId, s.date);
-      const d = diff(prev.sessions, next.sessions, idOf);
+      const d = diff(prev.sessions, next.sessions, idOf, 'sessions');
       const touched = d.added.concat(d.changed.map(c => c.cur));
       for (const s of touched) {
         const sid = remap[s.studentId] || s.studentId;
@@ -489,7 +495,7 @@ window.TFCloud = (function () {
     /* الواجب */
     {
       const idOf = h => h.id;
-      const d = diff(prev.homework, next.homework, idOf);
+      const d = diff(prev.homework, next.homework, idOf, 'homework');
       for (const h of d.added) {
         const sid = remap[h.studentId] || h.studentId;
         if (!isUuid(sid)) continue;
@@ -517,7 +523,7 @@ window.TFCloud = (function () {
     /* المدفوعات */
     {
       const idOf = p => key(p.studentId, p.month);
-      const d = diff(prev.payments, next.payments, idOf);
+      const d = diff(prev.payments, next.payments, idOf, 'payments');
       for (const p of d.added.concat(d.changed.map(c => c.cur))) {
         const sid = remap[p.studentId] || p.studentId;
         if (!isUuid(sid)) continue;
@@ -535,7 +541,7 @@ window.TFCloud = (function () {
 
     /* الطلبات */
     {
-      const d = diff(prev.requests, next.requests, r => r.id);
+      const d = diff(prev.requests, next.requests, r => r.id, 'requests');
       for (const r of d.added) {
         if (isUuid(r.id)) continue;
         const rows = await call('/rest/v1/registrations', {
