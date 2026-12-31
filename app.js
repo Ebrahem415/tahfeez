@@ -1355,7 +1355,7 @@ function viewAdminRequests() {
       '</div>';
     }).join('');
     return '<div class="page-head"><h2>طلبات التسجيل</h2><p>الطلبات الواردة من صفحة التسجيل العامة</p></div>' + tabs +
-      (d.loading || !d.rows ? '<div class="list">' + tfSkeletonRows(3) + '</div>'
+      (d.loading || !d.rows ? '<div class="list">' + tfSkeletonRows(3,'s') + '</div>'
         : (rows2 || empty('inbox', 'لا توجد طلبات مُراجَعة', 'الطلبات اللي اتقبلت أو اترفضت هتظهر هنا مع سبب الرفض.')));
   }
 
@@ -2721,7 +2721,7 @@ function viewAdminAudit() {
   if (a.offline) {
     body = empty('shield', 'السجل يعمل على النسخة السحابية', 'السجل بيشتغل على النسخة السحابية بس.');
   } else if (a.loading || (!a.loaded && !a.rows)) {
-    body = '<div class="list">' + tfSkeletonRows(3) + '</div>';
+    body = '<div class="list">' + tfSkeletonRows(3,'s') + '</div>';
   } else if (a.err) {
     body = empty('alert', a.err, 'جرّب «تحديث» تاني.');
   } else if (!(a.rows || []).length) {
@@ -2913,7 +2913,7 @@ function viewAdminMoney() {
       '</div>';
     }).join('');
     return '<div class="page-head"><h2>الفلوس</h2><p>تقفيل الشهور والمتأخرات</p></div>' + tabs +
-      (m.loading ? '<div class="list">' + tfSkeletonRows(2) + '</div>' : '') +
+      (m.loading ? '<div class="list">' + tfSkeletonRows(2,'s') + '</div>' : '') +
       (m.err ? empty('alert', m.err, 'اضغط تحديث.') : '') +
       (openRows || closedRows ? (openRows + closedRows) : (m.loading ? '' : empty('card', 'لا توجد دفعات بعد', 'سجّل أول دفعة من التقارير.')));
   }
@@ -2951,7 +2951,7 @@ function viewAdminMoney() {
       kpi('إجمالي المتأخرات', 'alert', grand + ' ج.م', 'لحد ' + monthLabel(month), grand ? 'warn' : '') +
       kpi('طالب عليهم متأخرات', 'users', list.length, 'من ' + (DB.students || []).length + ' طالب', list.length ? 'warn' : '') +
     '</div>' +
-    (m.loading ? '<div class="list">' + tfSkeletonRows(2) + '</div>' : '') +
+    (m.loading ? '<div class="list">' + tfSkeletonRows(2,'s') + '</div>' : '') +
     (m.err ? empty('alert', m.err, 'اضغط تحديث.') : '') +
     (list.length ? '<div class="list">' + cards + '</div>'
       : (m.loading ? '' : empty('check', 'مفيش متأخرات', 'كل الطلاب دفعوا لحد ' + monthLabel(month) + '.')));
@@ -3323,14 +3323,18 @@ document.addEventListener('pointerout', ev => {
   if (card && !(ev.relatedTarget && card.contains(ev.relatedTarget))) card.style.transform = '';
 }, { passive: true });
 
-function tfSkeletonRows(n) {
+/* السكيليتون بياخد مقاسه من الصف اللي بيحل محله:
+   'tall' = صفوف قوايم الطلاب/المحفظين/أولياء الأمور/الإداريين (أزرارها بتنزل سطرين على الموبايل)
+   's'    = صفوف الرئيسية/الطلبات/الفلوس/المتأخرات/السجل (سطر واحد) */
+function tfSkeletonRows(n, kind) {
+  const short = kind === 's';
   let out = '';
-  const acts = '<span class="act sk-act"></span>'.repeat(5);
+  const acts = '<span class="act sk-act"></span>'.repeat(short ? 2 : 5);
   for (let i = 0; i < (n || 3); i++) {
-    out += '<div class="row col sk-row" aria-hidden="true">' +
+    out += '<div class="row col sk-row' + (short ? ' sk-short' : '') + '" aria-hidden="true">' +
       '<div class="row-top">' +
         '<span class="avatar sk-av"></span>' +
-        '<div class="main"><div class="sk-l1"></div><div class="sk-l2"></div><div class="sk-l3"></div></div>' +
+        '<div class="main"><div class="sk-l1"></div><div class="sk-l2"></div>' + (short ? '' : '<div class="sk-l3"></div>') + '</div>' +
         '<div class="trail acts">' + acts + '</div>' +
       '</div>' +
     '</div>';
@@ -3344,7 +3348,7 @@ function enter() {
   ui.att = null; ui.search = ''; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.delId = null; ui.moveId = null; ui.addAdminOpen = false; ui.recs = null; ui.notes = null; ui.payFor = null; ui.hwText = ''; ui.hwFor = null; ui.photoDraft = undefined; ui.centerDraft = undefined; ui.menuOpen = false; ui.sheet = null;
   applyBrand();
   renderNav();
-  $('#view').innerHTML = tfSkeletonRows(3);
+  $('#view').innerHTML = tfSkeletonRows(3,'s');
   window.scrollTo({ top: 0 });
   /* نرسم أول ما الداتا تكون جاهزة، مش على مؤقّت ثابت */
   requestAnimationFrame(() => requestAnimationFrame(() => render()));
