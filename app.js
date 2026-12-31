@@ -381,7 +381,7 @@ const teacherOptions = sel => DB.teachers.map(t =>
 const confirmBar = (kind, id) =>
   '<div class="row-panel danger-panel"><span class="lbl">حذف نهائي؟</span>' +
   '<div class="panel-actions">' +
-    '<button class="btn danger sm" data-act="do-del" data-kind="' + kind + '" data-id="' + id + '">نعم، احذف</button>' +
+    '<button class="btn danger sm hold" data-hold="650" data-act="do-del" data-kind="' + kind + '" data-id="' + id + '">نعم، احذف<span class="hold-hint">اضغط باستمرار</span></button>' +
     '<button class="btn ghost sm" data-act="cancel-panel">إلغاء</button>' +
   '</div></div>';
 const adminOf = id => DB.admins.find(a => a.id === id);
@@ -490,6 +490,17 @@ function renderMenu() {
   if (!box) return;
   if (!open) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
+  /* القائمة بتطلع من الزرار اللي فتحتها */
+  if (btn) {
+    const bb = btn.getBoundingClientRect();
+    if (window.innerWidth <= 560) {
+      box.style.setProperty('--menu-origin', 'center bottom');
+    } else {
+      const pb = box.getBoundingClientRect();
+      const ox = Math.max(10, Math.min(pb.width - 10, bb.left + bb.width / 2 - pb.left));
+      box.style.setProperty('--menu-origin', ox + 'px 0px');
+    }
+  }
   /* الصفحة اللي انت فيها مش بتتعرض كرابط لنفسها */
   const links = items.filter(it => it.key !== ui.view);
   box.innerHTML = '<button class="menu-scrim" data-act="menu-close" aria-label="إغلاق القائمة" tabindex="-1"></button>' +
@@ -1987,7 +1998,7 @@ function settingsPage(page) {
         (ui.confirmLogout
           ? '<div class="row-panel danger-panel" style="margin:0"><span class="lbl">تأكيد الخروج من الحساب؟</span>' +
             '<div class="panel-actions">' +
-              '<button class="btn danger sm" data-act="do-logout">نعم، خروج</button>' +
+              '<button class="btn danger sm hold" data-hold="650" data-act="do-logout">نعم، خروج<span class="hold-hint">اضغط باستمرار</span></button>' +
               '<button class="btn ghost sm" data-act="cancel-logout">إلغاء</button>' +
             '</div></div>'
           : '<button class="btn ghost wide" data-act="ask-logout">' + icon('logout') + 'خروج من الحساب</button>') +
@@ -2803,7 +2814,7 @@ function sampleCard() {
     ? '<div class="hint">في المركز دلوقتي <b>' + n + '</b> طالب و<b>' + (+s.teachers || 0) + '</b> محفظ و<b>' + (+s.payments || 0) + '</b> دفعة و<b>' + (+s.attendance || 0) + '</b> سجل حضور بيانات نموذجية للعرض. لما تسلّم المركز لصاحبه، الزرار ده بيمسحهم كلهم مرة واحدة — الطلاب ودفعاتهم وحضورهم وأولياء أمورهم وطلبات التسجيل، والمحفظين النموذجيين — وحساباتهم الداخلة كلها.</div>' +
       (ui.confirmSample
         ? '<div class="row-panel danger-panel" style="margin:12px 0 0"><span class="lbl">المسح نهائي ومش بيرجع. متأكد؟</span>' +
-          '<div class="panel-actions"><button class="btn danger sm" data-act="do-clear-sample" ' + (busy ? 'disabled' : '') + '>' + (busy ? 'جاري المسح…' : 'نعم، امسح') + '</button>' +
+          '<div class="panel-actions"><button class="btn danger sm hold" data-hold="800" data-act="do-clear-sample" ' + (busy ? 'disabled' : '') + '>' + (busy ? 'جاري المسح…' : 'نعم، امسح<span class="hold-hint">اضغط باستمرار</span>') + '</button>' +
           '<button class="btn ghost sm" data-act="cancel-clear-sample">إلغاء</button></div></div>'
         : '<button class="btn ghost wide" style="margin-top:12px" data-act="ask-clear-sample">امسح البيانات التجريبية</button>')
     : '<div class="hint">مفيش بيانات نموذجية في المركز. الشاشات كلها على بيانات المركز الحقيقية.</div>';
@@ -3050,7 +3061,7 @@ function viewAccountSimple() {
     (ui.confirmLogout
       ? '<div class="card"><div class="row-panel danger-panel" style="margin:0"><span class="lbl">تأكيد الخروج من الحساب؟</span>' +
         '<div class="panel-actions">' +
-          '<button class="btn danger sm" data-act="do-logout">نعم، خروج</button>' +
+          '<button class="btn danger sm hold" data-hold="650" data-act="do-logout">نعم، خروج<span class="hold-hint">اضغط باستمرار</span></button>' +
           '<button class="btn ghost sm" data-act="cancel-logout">إلغاء</button>' +
         '</div></div></div>'
       : '<div class="card"><button class="btn ghost wide" data-act="ask-logout">' + icon('logout') + 'خروج من الحساب</button></div>');
@@ -3119,6 +3130,45 @@ function showSecret(title, name, secret) {
 }
 
 /* ---------- render ---------- */
+/* ---------- مؤثرات صغيرة: شريط التبويب المتحرك ---------- */
+const tfGlideMemo = new Map();
+function tfGlide(root) {
+  if (!root) return;
+  const boxes = root.querySelectorAll('.chips, .tool-row, .daystrip-scroll, .seg3.wide');
+  boxes.forEach((box, idx) => {
+    const act = box.querySelector('[aria-pressed="true"], .btn.primary');
+    if (!act) return;
+    const key = (box.dataset.glide || box.className.split(' ').join('.')) + '#' + box.children.length + '#' + idx;
+    let pill = box.querySelector(':scope > .tf-pill');
+    if (!pill) {
+      pill = document.createElement('span');
+      pill.className = 'tf-pill';
+      box.insertBefore(pill, box.firstChild);
+      box.classList.add('glide');
+      const memo = tfGlideMemo.get(key);
+      if (memo) {
+        pill.style.width = memo.w + 'px';
+        pill.style.height = memo.h + 'px';
+        pill.style.transform = 'translate(' + memo.x + 'px,' + memo.y + 'px)';
+      }
+    }
+    const br = box.getBoundingClientRect();
+    const ar = act.getBoundingClientRect();
+    const x = ar.left - br.left + box.scrollLeft;
+    const y = ar.top - br.top + box.scrollTop;
+    const apply = () => {
+      pill.style.width = ar.width + 'px';
+      pill.style.height = ar.height + 'px';
+      pill.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+      pill.classList.add('on');
+    };
+    if (pill.classList.contains('on')) apply();
+    else requestAnimationFrame(() => requestAnimationFrame(apply));
+    tfGlideMemo.set(key, { x, y, w: ar.width, h: ar.height });
+    act.classList.add('glide-on');
+  });
+}
+
 /* ---------- زر الرجوع بتاع الموبايل: يقفل الشيت أو يرجع خطوة ---------- */
 let tfHistKey = '';
 let tfFromPop = false;
@@ -3227,6 +3277,7 @@ function render(scroll = true) {
   vEl.classList.remove('swap');
   if (!skipAnim) { void vEl.offsetWidth; vEl.classList.add('swap'); }
   if (scroll) window.scrollTo({ top: 0, behavior: 'auto' });
+  tfGlide($('#view'));
   tfHistoryTick();
 }
 
@@ -3272,6 +3323,37 @@ function doLogout() {
 }
 
 /* ---------- events ---------- */
+/* اضغط باستمرار للتأكيد — للأفعال اللي مش بترجع بس */
+let tfHoldTimer = null, tfHoldEl = null;
+function tfHoldStart(el) {
+  if (tfHoldEl) return;
+  tfHoldEl = el;
+  const ms = Number(el.dataset.hold) || 650;
+  el.style.setProperty('--hold-ms', ms + 'ms');
+  el.classList.add('pressing');
+  tfHoldTimer = setTimeout(() => {
+    el.classList.remove('pressing');
+    el.style.setProperty('--hold', '1');
+    const done = el;
+    tfHoldEl = null; tfHoldTimer = null;
+    done.dataset.holdDone = '1';
+    done.click();
+    setTimeout(() => { done.style.setProperty('--hold', '0'); delete done.dataset.holdDone; }, 260);
+  }, ms);
+}
+function tfHoldCancel() {
+  if (tfHoldTimer) clearTimeout(tfHoldTimer);
+  tfHoldTimer = null;
+  if (tfHoldEl) { tfHoldEl.classList.remove('pressing'); tfHoldEl = null; }
+}
+document.addEventListener('pointerdown', ev => {
+  const el = ev.target.closest('[data-hold]');
+  if (!el) return;
+  if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+  tfHoldStart(el);
+}, { passive: true });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => document.addEventListener(t, tfHoldCancel, { passive: true }));
+
 function captureRecs() {
   if (ui.recs) {
     $$('.rec').forEach(el => {
@@ -3288,10 +3370,15 @@ function captureRecs() {
 function captureHw() {
   $$('.hwMist').forEach(el => { ui.hwValue[el.dataset.id] = el.value; });
 }
+const TF_BUSY_ACTS = ['sheet-save', 'save-settings', 'save-att', 'do-pw', 'add-student', 'add-teacher', 'add-admin', 'do-clear-sample', 'setup-save'];
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
+  if (TF_BUSY_ACTS.indexOf(act) >= 0 && b.classList.contains('btn')) {
+    b.classList.add('is-busy');
+    setTimeout(() => b.classList.remove('is-busy'), 900);
+  }
 
   if (act === 'set-open') { ui.setPage = b.dataset.page || null; render(); return; }
   if (act === 'set-back') { ui.setPage = null; render(); return; }
@@ -4448,6 +4535,19 @@ function bootShow(text, isErr) {
   if (t) t.textContent = text;
   const r = $('#bootRetry');
   if (r) r.hidden = !isErr;
+  const card = box.querySelector('.boot-card');
+  let sk = card && card.querySelector('.boot-sk');
+  if (card) {
+    if (!isErr) {
+      if (!sk) {
+        sk = document.createElement('div');
+        sk.className = 'boot-sk';
+        sk.innerHTML = '<i></i><i></i><i></i>';
+        card.appendChild(sk);
+      }
+      sk.hidden = false;
+    } else if (sk) sk.hidden = true;
+  }
 }
 function bootHide() {
   const box = $('#bootState');
