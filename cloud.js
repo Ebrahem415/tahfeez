@@ -385,17 +385,15 @@ window.TFCloud = (function () {
       }
       for (const s of d.removed) {
         if (!isUuid(s.id)) continue;
-        let gone = false;
+        /* حساب الدخول (لو موجود) */
         if (isUuid(s.profileId)) {
-          gone = await call('/rest/v1/rpc/tf_delete_account', { method: 'POST', body: JSON.stringify({ p_profile: s.profileId }) })
-            .then(() => true).catch(() => false);
+          await call('/rest/v1/rpc/tf_delete_account', { method: 'POST', body: JSON.stringify({ p_profile: s.profileId }) })
+            .catch(() => {});
         }
-        if (!gone) {
-          /* مفيش حساب دخول للطالب — امسح صف الطالب وروابطه بنفسه */
-          await del('student_guardians', 'student_id=eq.' + s.id).catch(() => {});
-          await del('enrollments', 'student_id=eq.' + s.id).catch(() => {});
-          await del('students', 'id=eq.' + s.id).catch(() => {});
-        }
+        /* وصف الطالب نفسه — الحضور والحصص والواجبات والدفعات بيمسحوا معاه تلقائيًا */
+        await del('student_guardians', 'student_id=eq.' + s.id).catch(() => {});
+        await del('enrollments', 'student_id=eq.' + s.id).catch(() => {});
+        await del('students', 'id=eq.' + s.id).catch(() => {});
       }
     }
 
