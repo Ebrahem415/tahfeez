@@ -515,11 +515,13 @@ function renderMenu() {
   const panel = box.querySelector('.menu-panel');
   if (panel && btn) {
     if (window.innerWidth > 560) {
-      const bb = btn.getBoundingClientRect();
-      const pb = panel.getBoundingClientRect();
-      const ox = Math.max(12, Math.min(pb.width - 12, bb.left + bb.width / 2 - pb.left));
-      panel.style.top = Math.round(bb.bottom + 6) + 'px';
-      panel.style.setProperty('--menu-origin', ox + 'px 0px');
+      panel.style.top = Math.round(btn.getBoundingClientRect().bottom + 6) + 'px';
+      requestAnimationFrame(() => {
+        const bb = btn.getBoundingClientRect();
+        const pb = panel.getBoundingClientRect();
+        const ox = Math.max(12, Math.min(pb.width - 12, bb.left + bb.width / 2 - pb.left));
+        panel.style.setProperty('--menu-origin', Math.round(ox) + 'px 0px');
+      });
     } else {
       panel.style.top = '';
       panel.style.setProperty('--menu-origin', 'center bottom');
