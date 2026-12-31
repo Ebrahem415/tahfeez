@@ -1282,8 +1282,8 @@ main{padding:0 20px 44px}
 }
 /* skeleton shaped like a real row */
 .sk-row{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);
-  border-radius:16px;padding:12px;margin-bottom:10px}
-.sk-av{width:38px;height:38px;border-radius:12px;flex:none;
+  border-radius:16px;padding:16px 12px;margin-bottom:10px;min-height:94px}
+.sk-av{width:36px;height:36px;border-radius:11px;flex:none;
   background:linear-gradient(90deg,#f0f0ea 25%,#f7f7f2 50%,#f0f0ea 75%);background-size:200% 100%;animation:sk 1.3s infinite}
 .sk-lines{flex:1;display:flex;flex-direction:column;gap:7px}
 .sk-lines i{display:block;height:10px;border-radius:6px;

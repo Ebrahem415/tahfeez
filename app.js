@@ -1360,7 +1360,7 @@ function viewAdminRequests() {
       '</div>';
     }).join('');
     return '<div class="page-head"><h2>طلبات التسجيل</h2><p>الطلبات الواردة من صفحة التسجيل العامة</p></div>' + tabs +
-      (d.loading || !d.rows ? '<div class="list"><div class="skeleton-row"></div></div>'
+      (d.loading || !d.rows ? '<div class="list">' + tfSkeletonRows(3) + '</div>'
         : (rows2 || empty('inbox', 'لا توجد طلبات مُراجَعة', 'الطلبات اللي اتقبلت أو اترفضت هتظهر هنا مع سبب الرفض.')));
   }
 
@@ -2758,7 +2758,7 @@ function viewAdminAudit() {
   if (a.offline) {
     body = empty('shield', 'السجل يعمل على النسخة السحابية', 'السجل بيشتغل على النسخة السحابية بس.');
   } else if (a.loading || (!a.loaded && !a.rows)) {
-    body = '<div class="list"><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div></div>';
+    body = '<div class="list">' + tfSkeletonRows(3) + '</div>';
   } else if (a.err) {
     body = empty('alert', a.err, 'جرّب «تحديث» تاني.');
   } else if (!(a.rows || []).length) {
@@ -2950,7 +2950,7 @@ function viewAdminMoney() {
       '</div>';
     }).join('');
     return '<div class="page-head"><h2>الفلوس</h2><p>تقفيل الشهور والمتأخرات</p></div>' + tabs +
-      (m.loading ? '<div class="list"><div class="skeleton-row"></div></div>' : '') +
+      (m.loading ? '<div class="list">' + tfSkeletonRows(2) + '</div>' : '') +
       (m.err ? empty('alert', m.err, 'اضغط تحديث.') : '') +
       (openRows || closedRows ? (openRows + closedRows) : (m.loading ? '' : empty('card', 'لا توجد دفعات بعد', 'سجّل أول دفعة من التقارير.')));
   }
@@ -2988,7 +2988,7 @@ function viewAdminMoney() {
       kpi('إجمالي المتأخرات', 'alert', grand + ' ج.م', 'لحد ' + monthLabel(month), grand ? 'warn' : '') +
       kpi('طالب عليهم متأخرات', 'users', list.length, 'من ' + (DB.students || []).length + ' طالب', list.length ? 'warn' : '') +
     '</div>' +
-    (m.loading ? '<div class="list"><div class="skeleton-row"></div></div>' : '') +
+    (m.loading ? '<div class="list">' + tfSkeletonRows(2) + '</div>' : '') +
     (m.err ? empty('alert', m.err, 'اضغط تحديث.') : '') +
     (list.length ? '<div class="list">' + cards + '</div>'
       : (m.loading ? '' : empty('check', 'مفيش متأخرات', 'كل الطلاب دفعوا لحد ' + monthLabel(month) + '.')));
