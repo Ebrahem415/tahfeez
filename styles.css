@@ -1378,6 +1378,7 @@ main{padding:0 20px 44px}
 @media (max-width:560px){
   .sk-row{min-height:92px}
   .sk-row.sk-short{min-height:72px}
+  .sk-row.sk-short .trail.acts{display:none}
   .sk-row .row-top{padding-bottom:8px}
   .sk-l1{height:18px}
   .sk-l2{height:13px;margin-top:10px}
