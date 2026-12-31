@@ -1238,8 +1238,8 @@ main{padding:0 20px 44px}
   pointer-events:none;z-index:0;
   transition:transform .2s cubic-bezier(.22,.61,.36,1), width .2s ease, height .2s ease, opacity .14s ease}
 .tf-pill.on{opacity:1}
-.glide > *{position:relative;z-index:1}
-.glide .tf-pill{z-index:0}
+.glide > *:not(.tf-pill){position:relative;z-index:1}
+.glide .tf-pill{position:absolute;z-index:0;top:0;left:0;margin:0}
 .glide-on{background:transparent !important;border-color:transparent !important;color:#fff !important;box-shadow:none !important}
 
 /* 4) skeleton handoff */
