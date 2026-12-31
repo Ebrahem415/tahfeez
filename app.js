@@ -3145,25 +3145,25 @@ function tfGlide(root) {
       pill.className = 'tf-pill';
       box.insertBefore(pill, box.firstChild);
       box.classList.add('glide');
-      const memo = tfGlideMemo.get(key);
-      if (memo) {
-        pill.style.width = memo.w + 'px';
-        pill.style.height = memo.h + 'px';
-        pill.style.transform = 'translate(' + memo.x + 'px,' + memo.y + 'px)';
+      const memo0 = tfGlideMemo.get(key);
+      if (memo0) {
+        pill.style.transition = 'none';
+        pill.style.width = memo0.w + 'px';
+        pill.style.height = memo0.h + 'px';
+        pill.style.transform = 'translate(' + memo0.x + 'px,' + memo0.y + 'px)';
+        pill.style.opacity = '1';
+        void pill.offsetWidth;
+        pill.style.transition = '';
       }
     }
     const br = box.getBoundingClientRect();
     const ar = act.getBoundingClientRect();
     const x = ar.left - br.left + box.scrollLeft;
     const y = ar.top - br.top + box.scrollTop;
-    const apply = () => {
-      pill.style.width = ar.width + 'px';
-      pill.style.height = ar.height + 'px';
-      pill.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-      pill.classList.add('on');
-    };
-    if (pill.classList.contains('on')) apply();
-    else requestAnimationFrame(() => requestAnimationFrame(apply));
+    pill.style.width = ar.width + 'px';
+    pill.style.height = ar.height + 'px';
+    pill.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    pill.classList.add('on');
     tfGlideMemo.set(key, { x, y, w: ar.width, h: ar.height });
     act.classList.add('glide-on');
   });
