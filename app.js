@@ -501,17 +501,6 @@ function renderMenu() {
   if (!box) return;
   if (!open) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
-  /* القائمة بتطلع من الزرار اللي فتحتها */
-  if (btn) {
-    const bb = btn.getBoundingClientRect();
-    if (window.innerWidth <= 560) {
-      box.style.setProperty('--menu-origin', 'center bottom');
-    } else {
-      const pb = box.getBoundingClientRect();
-      const ox = Math.max(10, Math.min(pb.width - 10, bb.left + bb.width / 2 - pb.left));
-      box.style.setProperty('--menu-origin', ox + 'px 0px');
-    }
-  }
   /* الصفحة اللي انت فيها مش بتتعرض كرابط لنفسها */
   const links = items.filter(it => it.key !== ui.view);
   box.innerHTML = '<button class="menu-scrim" data-act="menu-close" aria-label="إغلاق القائمة" tabindex="-1"></button>' +
@@ -522,6 +511,20 @@ function renderMenu() {
         (it.count ? '<span class="mcount">' + it.count() + '</span>' : '') +
       '</button>').join('') +
     '</div>';
+  /* القائمة بتطلع من الزرار اللي فتحتها — بعد ما المحتوى اترسم */
+  const panel = box.querySelector('.menu-panel');
+  if (panel && btn) {
+    if (window.innerWidth > 560) {
+      const bb = btn.getBoundingClientRect();
+      const pb = panel.getBoundingClientRect();
+      const ox = Math.max(12, Math.min(pb.width - 12, bb.left + bb.width / 2 - pb.left));
+      panel.style.top = Math.round(bb.bottom + 6) + 'px';
+      panel.style.setProperty('--menu-origin', ox + 'px 0px');
+    } else {
+      panel.style.top = '';
+      panel.style.setProperty('--menu-origin', 'center bottom');
+    }
+  }
 }
 
 /* ---------- small pieces ---------- */
@@ -1452,7 +1455,7 @@ function recRow(r, i) {
     : '<div class="grades sm">' + GRADES.map(g => '<button data-act="rec-grade" data-i="' + i + '" data-grade="' + g + '" aria-pressed="' + (r.grade === g) + '">' + g + '</button>').join('') + '</div>';
   return '<div class="rec" data-i="' + i + '">' +
     '<div class="rec-head"><span>تسميع ' + (i + 1) + '</span>' +
-      (i > 0 ? '<button class="icon-btn danger" data-act="rec-del" data-i="' + i + '" title="حذف التسميع" aria-label="حذف التسميع">' + icon('trash') + '</button>' : '') +
+      (i > 0 ? '<button class="icon-btn danger hold" data-hold="650" data-act="rec-del" data-i="' + i + '" title="حذف التسميع" aria-label="حذف التسميع">' + icon('trash') + '</button>' : '') +
     '</div>' +
     '<label class="field"><span>ما تم تسميعه</span><textarea class="recText" data-i="' + i + '" placeholder="مثال: الكهف من 10 إلى 20">' + esc(r.text || '') + '</textarea></label>' +
     '<div class="seg3 wide sm">' + modeBtns + '</div>' +
@@ -2280,7 +2283,7 @@ function renderSheet() {
           '<button class="btn ghost sm" data-act="sh-rec-add">' + icon('plus') + 'إضافة تسميع</button>' +
           '<label class="field" style="margin-top:12px"><span>ملاحظات الحصة</span><textarea id="shNotes">' + esc(sh.notes) + '</textarea></label>');
     foot = '<button class="btn primary wide" data-act="sheet-save">حفظ اليوم</button>' +
-      (att || ses ? '<button class="btn ghost wide" data-act="sheet-del">' + icon('trash') + 'حذف سجل اليوم</button>' : '');
+      (att || ses ? '<button class="btn ghost wide hold" data-hold="650" data-act="sheet-del">' + icon('trash') + 'حذف سجل اليوم<span class="hold-hint">اضغط باستمرار</span></button>' : '');
   }
 
   if (sh.kind === 'hw') {
@@ -2299,7 +2302,7 @@ function renderSheet() {
       '</div>' +
       (h.submission ? '<div class="hint">تسليم مسجّل: ' + fmtShort(h.submission.date) + ' — ' + esc(gradeText(h.submission)) + '</div>' : '');
     foot = '<button class="btn primary wide" data-act="sheet-save">حفظ الواجب</button>' +
-      '<button class="btn ghost wide" data-act="sheet-del">' + icon('trash') + 'حذف الواجب</button>';
+      '<button class="btn ghost wide hold" data-hold="650" data-act="sheet-del">' + icon('trash') + 'حذف الواجب<span class="hold-hint">اضغط باستمرار</span></button>';
   }
 
   if (sh.kind === 'pay') {
@@ -2315,7 +2318,7 @@ function renderSheet() {
       '<div class="hint">الاشتراك ' + (s.fee || 0) + ' ج.م · المدفوع ' + paidFor(sh.sid, sh.month) + ' ج.م · المتبقي ' + dueFor(s, sh.month) + ' ج.م</div>' +
       (dueFor(s, sh.month) > 0 ? '<button class="btn ghost wide" data-act="sheet-pay-rest">دفع المتبقي (' + dueFor(s, sh.month) + ' ج.م)</button>' : '');
     foot = '<button class="btn primary wide" data-act="sheet-save">حفظ الدفعة</button>' +
-      (p ? '<button class="btn ghost wide" data-act="sheet-del">' + icon('trash') + 'حذف الدفعة</button>' : '');
+      (p ? '<button class="btn ghost wide hold" data-hold="650" data-act="sheet-del">' + icon('trash') + 'حذف الدفعة<span class="hold-hint">اضغط باستمرار</span></button>' : '');
   }
 
   if (sh.kind === 'attfilter') {
@@ -2365,13 +2368,13 @@ function renderSheet() {
       '<label class="field"><span>ملاحظة</span><textarea id="shNote">' + esc(r.note || '') + '</textarea></label>' +
       '<div class="hint">أيام الحضور تُحدَّد عند القبول من صفحة الطلبات.</div>';
     foot = '<button class="btn primary wide" data-act="sheet-save">حفظ الطلب</button>' +
-      '<button class="btn ghost wide" data-act="sheet-del">تجاهل الطلب</button>';
+      '<button class="btn ghost wide hold" data-hold="650" data-act="sheet-del">تجاهل الطلب<span class="hold-hint">اضغط باستمرار</span></button>';
   }
 
   if (sh.confirmDel) {
     foot = '<div class="row-panel danger-panel" style="margin:0"><span class="lbl">تأكيد الحذف؟</span>' +
       '<div class="panel-actions">' +
-        '<button class="btn danger sm" data-act="sheet-del">نعم، احذف</button>' +
+        '<button class="btn danger sm hold" data-hold="650" data-act="sheet-del">نعم، احذف<span class="hold-hint">اضغط باستمرار</span></button>' +
         '<button class="btn ghost sm" data-act="sheet-del-cancel">إلغاء</button>' +
       '</div></div>';
   }
@@ -3174,6 +3177,7 @@ function tfGlide(root) {
     pill.style.width = ar.width + 'px';
     pill.style.height = ar.height + 'px';
     pill.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    pill.style.borderRadius = getComputedStyle(act).borderRadius || '12px';
     pill.classList.add('on');
     tfGlideMemo.set(key, { x, y, w: ar.width, h: ar.height });
     act.classList.add('glide-on');
@@ -3346,18 +3350,27 @@ document.addEventListener('pointerout', ev => {
   if (card && !(ev.relatedTarget && card.contains(ev.relatedTarget))) card.style.transform = '';
 }, { passive: true });
 
+function tfSkeletonRows(n) {
+  let out = '';
+  for (let i = 0; i < (n || 3); i++) {
+    out += '<div class="sk-row" aria-hidden="true">' +
+      '<span class="sk-av"></span>' +
+      '<span class="sk-lines"><i class="sk-l1"></i><i class="sk-l2"></i></span>' +
+    '</div>';
+  }
+  return out;
+}
+
 function enter() {
   document.body.classList.remove('logged-out');
   ui.view = NAV[eff().role][0].key;
   ui.att = null; ui.search = ''; ui.addOpen = false; ui.editReport = null; ui.day = null; ui.fuAtt = null; ui.delId = null; ui.moveId = null; ui.addAdminOpen = false; ui.recs = null; ui.notes = null; ui.payFor = null; ui.hwText = ''; ui.hwFor = null; ui.photoDraft = undefined; ui.centerDraft = undefined; ui.menuOpen = false; ui.sheet = null;
   applyBrand();
   renderNav();
-  $('#view').innerHTML =
-    '<div class="sk" style="height:110px"></div>' +
-    '<div class="sk" style="height:74px;margin-top:10px"></div>' +
-    '<div class="sk" style="height:150px;margin-top:10px"></div>';
+  $('#view').innerHTML = tfSkeletonRows(3);
   window.scrollTo({ top: 0 });
-  setTimeout(() => render(), 340);
+  /* نرسم أول ما الداتا تكون جاهزة، مش على مؤقّت ثابت */
+  requestAnimationFrame(() => requestAnimationFrame(() => render()));
 }
 
 function doLogout() {
@@ -3407,7 +3420,13 @@ document.addEventListener('pointerdown', ev => {
   if (ev.pointerType === 'mouse' && ev.button !== 0) return;
   tfHoldStart(el);
 }, { passive: true });
-['pointerup', 'pointercancel', 'pointerleave'].forEach(t => document.addEventListener(t, tfHoldCancel, { passive: true }));
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, tfHoldCancel, { passive: true }));
+document.addEventListener('pointerout', ev => {
+  const el = ev.target.closest && ev.target.closest('[data-hold]');
+  if (el && !(ev.relatedTarget && el.contains(ev.relatedTarget))) tfHoldCancel();
+}, { passive: true });
+window.addEventListener('blur', tfHoldCancel);
+document.addEventListener('visibilitychange', () => { if (document.hidden) tfHoldCancel(); });
 
 function captureRecs() {
   if (ui.recs) {
@@ -3430,6 +3449,25 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
+  /* الضغط-باستمرار لازم يتأكد قبل أي فعل تدميري */
+  if (b.hasAttribute('data-hold')) {
+    if (b.dataset.holdDone === '1') {
+      delete b.dataset.holdDone;
+    } else if (ev.detail === 0) {
+      const now = Date.now();
+      if (b.dataset.holdArmed && now - Number(b.dataset.holdArmed) < 3000) {
+        delete b.dataset.holdArmed;
+        b.classList.remove('armed');
+      } else {
+        b.dataset.holdArmed = String(now);
+        b.classList.add('armed');
+        toast('دوس تاني للتأكيد');
+        return;
+      }
+    } else {
+      return;
+    }
+  }
   if (TF_BUSY_ACTS.indexOf(act) >= 0 && b.classList.contains('btn')) {
     b.classList.add('is-busy');
     setTimeout(() => b.classList.remove('is-busy'), 900);
