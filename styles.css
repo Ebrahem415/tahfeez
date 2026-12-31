@@ -1370,3 +1370,13 @@ main{padding:0 20px 44px}
   .nav-pill{height:46px}
   body.nav-open{overflow:hidden}
 }
+
+/* الصف الحقيقي على الموبايل: العنوان والسطور فوق، والأزرار بتنزل سطرين.
+   السكيليتون بياخد نفس الشكل عشان الطول يطابق من غير رقم ثابت. */
+@media (max-width:560px){
+  .sk-row .row-top{padding-bottom:8px}
+  .sk-l1{height:18px}
+  .sk-l2{height:13px;margin-top:10px}
+  .sk-l3{height:13px;margin-top:10px}
+  .sk-act{flex:1 1 0;width:auto;min-width:78px;min-height:36px}
+}
