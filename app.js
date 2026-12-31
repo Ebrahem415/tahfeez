@@ -516,12 +516,15 @@ function renderMenu() {
   if (panel && btn) {
     if (window.innerWidth > 560) {
       panel.style.top = Math.round(btn.getBoundingClientRect().bottom + 6) + 'px';
-      requestAnimationFrame(() => {
+      const setOrigin = () => {
         const bb = btn.getBoundingClientRect();
         const pb = panel.getBoundingClientRect();
         const ox = Math.max(12, Math.min(pb.width - 12, bb.left + bb.width / 2 - pb.left));
         panel.style.setProperty('--menu-origin', Math.round(ox) + 'px 0px');
-      });
+      };
+      requestAnimationFrame(setOrigin);
+      /* بعد ما الحركة تخلص نعيد الضبط على مكان الزرار النهائي */
+      setTimeout(setOrigin, 200);
     } else {
       panel.style.top = '';
       panel.style.setProperty('--menu-origin', 'center bottom');
