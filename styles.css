@@ -1294,3 +1294,9 @@ main{padding:0 20px 44px}
   background:linear-gradient(90deg,#f0f0ea 25%,#f7f7f2 50%,#f0f0ea 75%);background-size:200% 100%;animation:sk 1.3s infinite}
 .sk-l1{width:52%}
 .sk-l2{width:34%;animation-delay:.12s}
+
+/* على الموبايل الصف الحقيقي بيطول لما الأزرار بتنزل سطر تاني */
+@media (max-width:560px){
+  .sk-row{min-height:190px}
+  .sk-acts i{width:56px}
+}

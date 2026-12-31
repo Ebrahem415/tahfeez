@@ -3361,7 +3361,7 @@ function tfSkeletonRows(n) {
     out += '<div class="sk-row" aria-hidden="true">' +
       '<div class="sk-top"><span class="sk-av"></span>' +
         '<span class="sk-lines"><i class="sk-l1"></i><i class="sk-l2"></i></span></div>' +
-      '<div class="sk-acts"><i></i><i></i><i></i><i></i></div>' +
+      '<div class="sk-acts"><i></i><i></i><i></i><i></i><i></i></div>' +
     '</div>';
   }
   return out;
