@@ -1281,8 +1281,12 @@ main{padding:0 20px 44px}
   .menu-panel{animation:menuGrow .16s cubic-bezier(.22,.61,.36,1) both}
 }
 /* skeleton shaped like a real row */
-.sk-row{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);
+.sk-row{background:var(--card);border:1px solid var(--line);
   border-radius:16px;padding:16px 12px;margin-bottom:10px;min-height:94px}
+.sk-top{display:flex;align-items:center;gap:11px}
+.sk-acts{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.sk-acts i{display:block;width:64px;height:26px;border-radius:10px;
+  background:linear-gradient(90deg,#f0f0ea 25%,#f7f7f2 50%,#f0f0ea 75%);background-size:200% 100%;animation:sk 1.3s infinite}
 .sk-av{width:36px;height:36px;border-radius:11px;flex:none;
   background:linear-gradient(90deg,#f0f0ea 25%,#f7f7f2 50%,#f0f0ea 75%);background-size:200% 100%;animation:sk 1.3s infinite}
 .sk-lines{flex:1;display:flex;flex-direction:column;gap:7px}

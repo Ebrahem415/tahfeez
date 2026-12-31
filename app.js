@@ -3359,8 +3359,9 @@ function tfSkeletonRows(n) {
   let out = '';
   for (let i = 0; i < (n || 3); i++) {
     out += '<div class="sk-row" aria-hidden="true">' +
-      '<span class="sk-av"></span>' +
-      '<span class="sk-lines"><i class="sk-l1"></i><i class="sk-l2"></i></span>' +
+      '<div class="sk-top"><span class="sk-av"></span>' +
+        '<span class="sk-lines"><i class="sk-l1"></i><i class="sk-l2"></i></span></div>' +
+      '<div class="sk-acts"><i></i><i></i><i></i><i></i></div>' +
     '</div>';
   }
   return out;
