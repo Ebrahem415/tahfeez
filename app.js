@@ -3285,11 +3285,55 @@ let toastTimer = null;
 let skipAnim = false;
 function toast(msg) {
   const el = $('#toast');
-  el.textContent = msg;
+  const ok = /^(تم|تمت)/.test(String(msg || ''));
+  el.innerHTML = (ok ? '<span class="liquid" aria-hidden="true"></span>' : '') + esc(msg);
   el.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('on'), 2400);
 }
+
+/* ٨) الزرار المغناطيسي — بماوس بس */
+const TF_FINE = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+function tfFine() { return !!(TF_FINE && TF_FINE.matches); }
+document.addEventListener('pointermove', ev => {
+  if (ev.pointerType !== 'mouse' || !tfFine()) return;
+  const btn = ev.target.closest('.btn.primary, .btn.magnet');
+  if (!btn) return;
+  const r = btn.getBoundingClientRect();
+  const dx = Math.max(-3, Math.min(3, (ev.clientX - (r.left + r.width / 2)) * 0.08));
+  const dy = Math.max(-3, Math.min(3, (ev.clientY - (r.top + r.height / 2)) * 0.12));
+  btn.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0)';
+}, { passive: true });
+document.addEventListener('pointerout', ev => {
+  const btn = ev.target.closest && ev.target.closest('.btn.primary, .btn.magnet');
+  if (btn && !(ev.relatedTarget && btn.contains(ev.relatedTarget))) btn.style.transform = '';
+}, { passive: true });
+
+/* ٩) ميل بسيط للكروت حسب سرعة الماوس — ديسكتوب بماوس بس */
+let tfTiltLast = null;
+document.addEventListener('pointermove', ev => {
+  if (ev.pointerType !== 'mouse' || !tfFine() || window.innerWidth < 900) return;
+  const card = ev.target.closest('.card');
+  if (!card) return;
+  const now = performance.now();
+  let speed = 0;
+  if (tfTiltLast) {
+    const dt = Math.max(8, now - tfTiltLast.t);
+    const dist = Math.abs(ev.clientX - tfTiltLast.x) + Math.abs(ev.clientY - tfTiltLast.y);
+    speed = Math.min(1, (dist / dt) * 0.9);
+  }
+  tfTiltLast = { x: ev.clientX, y: ev.clientY, t: now };
+  const r = card.getBoundingClientRect();
+  const px = (ev.clientX - (r.left + r.width / 2)) / (r.width / 2);
+  const py = (ev.clientY - (r.top + r.height / 2)) / (r.height / 2);
+  const amt = 0.6 + speed * 1.6;
+  card.classList.add('tilt');
+  card.style.transform = 'perspective(900px) rotateX(' + (-py * amt).toFixed(2) + 'deg) rotateY(' + (px * amt).toFixed(2) + 'deg)';
+}, { passive: true });
+document.addEventListener('pointerout', ev => {
+  const card = ev.target.closest && ev.target.closest('.card.tilt');
+  if (card && !(ev.relatedTarget && card.contains(ev.relatedTarget))) card.style.transform = '';
+}, { passive: true });
 
 function enter() {
   document.body.classList.remove('logged-out');
