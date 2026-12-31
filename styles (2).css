@@ -1375,6 +1375,7 @@ main{padding:0 20px 44px}
    السكيليتون بيظهر في الرئيسية/الطلبات/الفلوس/السجل — صفوفها 72–116px،
    مش صف الطالب اللي بيطول 191px على الموبايل (القايمة دي بترسم من داتا محمّلة أصلاً). */
 .sk-row{min-height:94px}
+.sk-row.sk-short{min-height:72px}
 @media (max-width:560px){
   .sk-row{min-height:92px}
   .sk-row.sk-short{min-height:72px}
