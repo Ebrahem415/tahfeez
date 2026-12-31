@@ -1371,9 +1371,11 @@ main{padding:0 20px 44px}
   body.nav-open{overflow:hidden}
 }
 
-/* الصف الحقيقي على الموبايل: العنوان والسطور فوق، والأزرار بتنزل سطرين.
-   السكيليتون بياخد نفس الشكل عشان الطول يطابق من غير رقم ثابت. */
+/* طول السكيليتون = طول الصف الحقيقي في نفس المقاس:
+   94px على الكمبيوتر، و191px على الموبايل لما أزرار الصف بتنزل سطرين. */
+.sk-row{min-height:94px}
 @media (max-width:560px){
+  .sk-row{min-height:191px}
   .sk-row .row-top{padding-bottom:8px}
   .sk-l1{height:18px}
   .sk-l2{height:13px;margin-top:10px}
