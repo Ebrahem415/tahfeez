@@ -1,5 +1,5 @@
 /* كاش بسيط + مانيفست وأيقونة بيتغيروا مع بيانات المركز على نفس الروابط */
-const CACHE = 'tahfeez-v65';
+const CACHE = 'tahfeez-v66';
 const FILES = ['./', './index.html', './styles.css', './surahs.js', './cloud.js', './app.js', './manifest.webmanifest', './icon.svg', './icon-maskable.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const BASE = self.registration.scope; /* https://…/tahfeez/ — هوية التثبيت */
 const BRAND_DB = 'tahfeez-brand';

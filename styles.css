@@ -1366,6 +1366,7 @@ main{padding:0 20px 44px}
   }
   .side-scrim.on{opacity:1;pointer-events:auto}
   .nav button{min-height:46px;font-size:14px;padding:11px 12px}
+  .nav svg{display:block}
   .nav-pill{height:46px}
   body.nav-open{overflow:hidden}
 }
