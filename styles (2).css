@@ -1137,13 +1137,67 @@ main{padding:0 20px 44px}
 
 /* 14) شاشة الإعدادات: فصل واضح بين الأقسام وشريط حفظ مرتب */
 .page-settings .sec-head{
-  border-top:1px solid var(--line);padding-top:20px;margin-top:30px;margin-bottom:12px;
+  border-top:1px solid var(--line);padding-top:18px;margin-top:24px;margin-bottom:10px;
 }
-.page-settings .sec-head:first-of-type{border-top:0;padding-top:0;margin-top:20px}
-.page-settings .set-photo{padding:2px 0 8px}
-.page-settings .settings-save{margin:16px 0 2px}
+.page-settings .sec-head:first-of-type{border-top:0;padding-top:0;margin-top:18px}
+.page-settings .settings-save{margin:14px 0 2px}
 .page-settings .settings-save .btn{box-shadow:0 1px 2px rgba(11,84,69,.18),0 14px 28px -20px rgba(11,84,69,.7)}
-.page-settings .card{padding:20px 20px 18px}
+.page-settings .card{padding:16px 18px 14px}
+
+/* 14ب) بطاقات الإعدادات: نموذج قصير ومضغوط بدل لوح فاضي */
+.page-settings .set-photo{
+  margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--line-2);
+  display:flex;align-items:center;gap:12px;min-height:0;
+}
+.page-settings .set-photo .avatar.lg{width:52px;height:52px;border-radius:18px;font-size:19px}
+.page-settings .set-photo .avatar.lg svg{width:23px;height:23px}
+.page-settings .set-photo-act{gap:6px}
+.page-settings .card .field{margin-bottom:10px}
+.page-settings .card .field > span{margin-bottom:5px;font-size:12px}
+.page-settings .card .hint{margin:-3px 0 12px;font-size:12px;line-height:1.6}
+.page-settings .card .hint:last-child{margin-bottom:0}
+.page-settings .card .field + .hint{margin-top:-6px}
+.page-settings .card .hint + .field{margin-top:2px}
+
+/* 16) الإعدادات: ليستة بنود، كل بند له أيقونة على اليمين وصفحته لوحده */
+.set-group{margin:0 0 18px}
+.set-group-h{font-size:12.5px;font-weight:600;color:var(--muted);margin:0 6px 8px;letter-spacing:.01em}
+.set-row{
+  display:flex;align-items:center;gap:12px;width:100%;
+  background:#fff;border:1px solid var(--line-2);border-radius:14px;
+  padding:11px 13px;margin:0 0 8px;text-align:right;color:var(--ink);
+  font-family:inherit;font-size:14px;cursor:pointer;text-decoration:none;
+  transition:border-color .15s, box-shadow .15s, transform .06s;
+}
+.set-row:hover{border-color:#CBD2C6}
+.set-row:active{transform:translateY(1px)}
+.set-row:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,84,69,.12)}
+.set-ic{
+  width:38px;height:38px;border-radius:12px;background:var(--accent-soft);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;flex:none;
+}
+.set-ic svg{width:19px;height:19px}
+.set-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.set-txt b{font-size:14px;font-weight:600;line-height:1.35}
+.set-txt em{font-style:normal;font-size:12px;color:var(--muted);line-height:1.4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-chev{flex:none;color:#B9C0B6;display:flex;align-items:center}
+.set-chev svg{width:16px;height:16px}
+.set-top{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.set-back{
+  width:40px;height:40px;border-radius:12px;border:1px solid var(--line-2);background:#fff;
+  color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;
+  transition:border-color .15s, box-shadow .15s;
+}
+.set-back:hover{border-color:#CBD2C6}
+.set-back:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,84,69,.12)}
+.set-back svg{width:18px;height:18px}
+.set-top h2{font-size:20px;font-weight:700;margin:0;line-height:1.3}
+@media (max-width:600px){
+  .set-row{padding:10px 12px}
+  .set-ic{width:36px;height:36px}
+  .set-top h2{font-size:18px}
+}
 
 /* 15) زر الحفظ: فوكس ناعم بدل الإطار الأسود الافتراضي */
 .page-settings .settings-save .btn:focus,
@@ -1151,3 +1205,89 @@ main{padding:0 20px 44px}
   outline:none;box-shadow:0 0 0 3px rgba(11,84,69,.16),0 1px 2px rgba(11,84,69,.2);
 }
 .btn:focus:not(:focus-visible){outline:none}
+
+/* ---------- micro-interactions (v49) ---------- */
+/* 1) toggle squash */
+.switch{transition:transform .09s ease, background .16s ease, border-color .16s ease}
+.switch:active{transform:scale(.9,.86)}
+
+/* 5) button to progress */
+.btn.is-busy{pointer-events:none;opacity:.92}
+.btn.is-busy::after{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;
+  border:2px solid currentColor;border-top-color:transparent;margin-inline-start:8px;vertical-align:-2px;
+  animation:btnspin .55s linear infinite}
+@keyframes btnspin{to{transform:rotate(360deg)}}
+
+/* 2) hold to confirm (destructive only) */
+.btn.hold{position:relative;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.btn.hold::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.3);
+  transform:scaleX(var(--hold,0));transform-origin:right center;pointer-events:none}
+.btn.hold.pressing::before{transition:transform var(--hold-ms,650ms) linear;transform:scaleX(1)}
+.btn.hold .hold-hint{opacity:.75;font-size:11px;margin-inline-start:6px}
+
+/* 7) search expand */
+.search{transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease}
+.search:focus-within{transform:scale(1.012);box-shadow:0 6px 18px rgba(20,32,26,.09);border-color:#D6DED1}
+
+/* 6) origin-aware menu */
+.menu-panel{transform-origin:var(--menu-origin, top right)}
+
+/* 3) tab pill glide */
+.glide{position:relative}
+.tf-pill{position:absolute;top:0;left:0;border-radius:999px;background:var(--accent);opacity:0;
+  pointer-events:none;z-index:0;
+  transition:transform .2s cubic-bezier(.22,.61,.36,1), width .2s ease, height .2s ease, opacity .14s ease}
+.tf-pill.on{opacity:1}
+.glide > *:not(.tf-pill){position:relative;z-index:1}
+.glide .tf-pill{position:absolute;z-index:0;top:0;left:0;margin:0}
+.glide-on{background:transparent !important;border-color:transparent !important;color:#fff !important;box-shadow:none !important}
+
+/* 4) skeleton handoff */
+.boot-sk{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.boot-sk i{display:block;height:58px;border-radius:16px;
+  background:linear-gradient(90deg,#f2f2ec 25%,#f8f8f3 50%,#f2f2ec 75%);background-size:200% 100%;
+  animation:sk 1.3s infinite}
+.boot-sk i:nth-child(2){animation-delay:.12s}
+.boot-sk i:nth-child(3){animation-delay:.24s}
+
+/* ---------- micro-interactions (v53) ---------- */
+/* 8) magnetic primary button */
+.btn.magnet{transition:transform .16s cubic-bezier(.22,.61,.36,1), background .16s ease, box-shadow .16s ease}
+
+/* 9) velocity tilt on cards */
+.card.tilt{transition:transform .18s cubic-bezier(.22,.61,.36,1), box-shadow .18s ease;will-change:transform}
+
+/* 10) liquid success pop inside the toast */
+#toast .liquid{display:inline-block;width:15px;height:15px;margin-inline-end:7px;vertical-align:-2px;
+  background:currentColor;opacity:.95;
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 12.6l5 5L20 6.8' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/contain no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 12.6l5 5L20 6.8' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/contain no-repeat;
+}
+@media (prefers-reduced-motion: no-preference){
+  #toast .liquid{animation:liquidPop .34s cubic-bezier(.2,.9,.3,1.3) both}
+}
+@keyframes liquidPop{
+  0%{transform:scale(.2) rotate(-14deg);border-radius:60% 40% 55% 45%;opacity:0}
+  45%{transform:scale(1.18) rotate(4deg);border-radius:48% 52% 42% 58%;opacity:1}
+  70%{transform:scale(.94) rotate(-2deg);border-radius:52% 48% 55% 45%}
+  100%{transform:scale(1) rotate(0);opacity:.95}
+}
+
+/* ---------- fixes after audit (v55) ---------- */
+.search:focus-within{transform:scale(1.035);box-shadow:0 8px 22px rgba(20,32,26,.10);border-color:#CFD8C9}
+.btn.hold.armed{box-shadow:0 0 0 2px var(--accent-soft) inset}
+@keyframes menuGrow{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: no-preference){
+  .menu-panel{animation:menuGrow .16s cubic-bezier(.22,.61,.36,1) both}
+}
+/* skeleton shaped like a real row */
+.sk-row{pointer-events:none;animation:none}
+.sk-av,.sk-l1,.sk-l2,.sk-l3,.sk-act{
+  background-image:linear-gradient(90deg,#f0f0ea 25%,#f7f7f2 50%,#f0f0ea 75%);
+  background-size:200% 100%;animation:sk 1.3s infinite}
+.sk-av{width:36px;height:36px;border-radius:12px;flex:none}
+.sk-l1{height:11px;width:110px;max-width:62%;border-radius:6px}
+.sk-l2{height:9px;width:78px;max-width:44%;border-radius:6px;margin-top:7px}
+.sk-l3{height:9px;width:62px;max-width:36%;border-radius:6px;margin-top:6px}
+.sk-act{flex:0 0 auto;width:66px;min-height:32px;border-radius:10px;border:1px solid var(--line-2)}
+
