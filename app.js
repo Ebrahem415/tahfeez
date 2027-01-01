@@ -565,7 +565,7 @@ function viewAdminHome() {
     const n = studentsOf(t.id).length;
     return '<div class="row">' + av(t) +
       '<div class="main"><div class="title">' + esc(t.name) + '</div>' +
-      '<div class="meta">' + n + ' طالب · ' + esc(t.phone) + '</div></div>' +
+      '<div class="meta">' + n + ' ' + arN(n, 'طالب', 'طالبان', 'طلاب', 'طالبًا') + ' · ' + esc(t.phone) + '</div></div>' +
       '<div class="trail">' + codeBadge(t.code) + '</div></div>';
   }).join('');
 
@@ -641,7 +641,7 @@ function viewAdminStudents() {
     '<button class="btn ghost sm" data-act="exp-students">' + icon('download') + 'تصدير CSV</button>' +
     '<button class="btn ghost sm" data-act="imp-open">' + icon('plus') + 'استيراد من ملف</button>' +
   '</div>';
-  return '<div class="page-head"><h2>الطلاب</h2><p>' + DB.students.length + ' طالب مسجّل في المركز</p></div>' +
+  return '<div class="page-head"><h2>الطلاب</h2><p>' + DB.students.length + ' ' + arN(DB.students.length, 'طالب', 'طالبان', 'طلاب', 'طالبًا') + ' مسجّل في المركز</p></div>' +
     '<button class="add-toggle" data-act="toggle-add">' + icon('plus') + 'إضافة طالب</button>' +
     impBar +
     (ui.impOpen ? importPanel() : '') +
@@ -703,7 +703,7 @@ function exportPaymentsCsv() {
     return [p.month || '', s ? s.code : '', s ? s.name : '', t ? t.name : '', p.amount || 0, p.date || ''];
   });
   downloadText('tahfeez-payments-' + today() + '.csv', csvText([head].concat(rows)));
-  toast('تم تصدير ' + DB.payments.length + ' دفعة');
+  toast('تم تصدير ' + DB.payments.length + ' ' + arN(DB.payments.length, 'دفعة', 'دفعتين', 'دفعات', 'دفعة'));
 }
 function parseCsv(text) {
   text = String(text || '').replace(/^\uFEFF/, '');
@@ -1107,7 +1107,7 @@ function viewAdminStudentPage() {
     '<div class="kpis three" style="margin:14px 0">' +
       kpi('حاضر', 'check', present, 'يوم مسجّل') +
       kpi('غائب', 'alert', absent, 'يوم مسجّل', absent ? 'warn' : '') +
-      kpi('تسميعات', 'book', recCount, 'في ' + sess.length + ' حصة') +
+      kpi('تسميعات', 'book', recCount, 'في ' + sess.length + ' ' + arN(sess.length, 'حصة', 'حصتين', 'حصص', 'حصة')) +
     '</div>' +
     strip +
     '<div class="day-feed">' + shown.map(d => dayCard(s.id, d, canEdit)).join('') + '</div>' +
@@ -1126,7 +1126,7 @@ function viewAdminTeachers() {
       '<div class="row flat" style="padding:0;border:none;background:none">' +
         av(t) +
         '<div class="main"><div class="title">' + esc(t.name) + '</div>' +
-        '<div class="meta">' + esc(phonesLabel(personPhones(t, 'teacher'))) + ' · ' + st.length + ' طالب · كود الدخول ' + esc(t.code) + '</div></div>' +
+        '<div class="meta">' + esc(phonesLabel(personPhones(t, 'teacher'))) + ' · ' + st.length + ' ' + arN(st.length, 'طالب', 'طالبان', 'طلاب', 'طالبًا') + ' · كود الدخول ' + esc(t.code) + '</div></div>' +
         '<div class="trail acts">' +
           '<button class="act" data-act="edit-person" data-role="teacher" data-id="' + t.id + '" title="تعديل بيانات المحفظ">' + icon('gear') + '<span>تعديل</span></button>' +
           '<button class="act" data-act="reset-pw" data-id="' + t.id + '" data-name="' + esc(t.name) + '" title="إعادة تعيين كلمة السر">' + icon('key') + '<span>كلمة السر</span></button>' +
@@ -1379,7 +1379,7 @@ function viewTeacherStudents() {
       '<div class="meta">' + (last ? 'آخر حصة ' + fmtShort(last.date) + ' · ' + esc(lg) : 'لم تُسجَّل حصة بعد') + '</div></div>' +
       '<div class="trail">' + attBadge(attendanceOf(x.id, today()) ? attendanceOf(x.id, today()).status : null) + '</div></div></div>';
   }).join('');
-  return '<div class="page-head"><h2>طلبتي</h2><p>' + st.length + ' طالب تحت إشرافك — اضغط أي طالب تشوف ملفه كامل</p></div>' +
+  return '<div class="page-head"><h2>طلبتي</h2><p>' + st.length + ' ' + arN(st.length, 'طالب', 'طالبان', 'طلاب', 'طالبًا') + ' تحت إشرافك — اضغط أي طالب تشوف ملفه كامل</p></div>' +
     searchBox('students', 'ابحث باسم الطالب أو الكود') +
     '<div class="list">' + (rows || empty('search', 'لا يوجد طالب بهذا الاسم', 'جرّب اسمًا آخر أو امسح البحث.')) + '</div>';
 }
@@ -1407,7 +1407,7 @@ function viewTeacherHome() {
     '<div class="kpis three">' +
       kpi('تسليمات واجب', 'check', subs.length, 'من طلبتك') +
       kpi('حضور اليوم', 'clipboard', marked + '<small> / ' + st.length + '</small>', 'تم تسجيلهم') +
-      kpi('غياب اليوم', 'alert', absent, 'من ' + st.length + ' طالب', absent ? 'warn' : '') +
+      kpi('غياب اليوم', 'alert', absent, 'من ' + st.length + ' ' + arN(st.length, 'طالب', 'طالبان', 'طلاب', 'طالبًا'), absent ? 'warn' : '') +
     '</div>' +
     '<div class="sec-head" style="margin-top:18px"><h3>تسليمات الواجب</h3><span class="hint">' + subs.length + '</span></div>' +
     '<div class="list">' + (subRows || empty('check', 'لا يوجد تسليم بعد', 'لما الطالب يسلّم واجبه هيظهر هنا.')) + '</div>' +
@@ -1741,7 +1741,7 @@ function viewParentChild() {
     '</div>' +
     '<div class="kpis three" style="margin:14px 0">' +
       kpi('الجزء', 'book', s.juz || '—', 'آخر موضع') +
-      kpi('الحضور', 'check', rate + '%', present + ' من ' + marked.length + ' يوم') +
+      kpi('الحضور', 'check', rate + '%', present + ' من ' + marked.length + ' ' + arN(marked.length, 'يوم', 'يومين', 'أيام', 'يوم')) +
       kpi('المتبقي', 'card', (dueNow ? dueNow : 0) + ' ج.م', dueNow ? 'اشتراك ' + monthLabel(monthNow) : 'مدفوع بالكامل', dueNow ? 'warn' : '') +
     '</div>' +
     '<div class="daybar">' +
@@ -1839,7 +1839,7 @@ function viewAdminDaily() {
       '<button class="daynav" data-act="rep-day" data-step="1" aria-label="يوم أقدم" title="يوم أقدم">' + icon('chevL') + '</button>' +
     '</div>' +
     '<div class="kpis three" style="margin-bottom:14px">' +
-      kpi('حضور اليوم', 'clipboard', present, 'من ' + DB.students.length + ' طالب') +
+      kpi('حضور اليوم', 'clipboard', present, 'من ' + DB.students.length + ' ' + arN(DB.students.length, 'طالب', 'طالبان', 'طلاب', 'طالبًا')) +
       kpi('غياب اليوم', 'alert', absent, 'مسجّل غيابهم', absent ? 'warn' : '') +
       kpi('بدون تسجيل', 'clock', notMarked, 'لم يُسجَّل لهم حضور') +
     '</div>' +
@@ -1887,7 +1887,7 @@ function viewAdminPayments() {
       '<button class="daynav" data-act="month-step" data-step="1" aria-label="شهر أقدم" title="شهر أقدم">' + icon('chevL') + '</button>' +
     '</div>' +
     '<div class="kpis" style="margin-bottom:14px">' +
-      kpi('محصّل', 'check', collected + ' ج.م', paid.length + ' من ' + DB.students.length + ' طالب') +
+      kpi('محصّل', 'check', collected + ' ج.م', paid.length + ' من ' + DB.students.length + ' ' + arN(DB.students.length, 'طالب', 'طالبان', 'طلاب', 'طالبًا')) +
       kpi('متبقّي', 'clock', remaining + ' ج.م', 'لم يُحصَّل بعد', remaining ? 'warn' : '') +
       kpi('لم يُدفع', 'alert', DB.students.length - paid.length, 'بدون أي دفعة', (DB.students.length - paid.length) ? 'warn' : '') +
     '</div>' +
@@ -2447,7 +2447,7 @@ const attRange = f => f.mode === 'range' ? { from: f.from, to: f.to } : { from: 
 function attFilterLabel(f) {
   const t = f.teacher === 'all' ? 'كل المحفظين' : (teacherOf(f.teacher) || {}).name || '';
   const n = attScope(f).length;
-  return t + ' · ' + n + ' طالب';
+  return t + ' · ' + n + ' ' + arN(n, 'طالب', 'طالبان', 'طلاب', 'طالبًا');
 }
 
 function pdfAttBody(f) {
@@ -2721,7 +2721,7 @@ function viewAdminAudit() {
   if (a.offline) {
     body = empty('shield', 'السجل يعمل على النسخة السحابية', 'السجل بيشتغل على النسخة السحابية بس.');
   } else if (a.loading || (!a.loaded && !a.rows)) {
-    body = '<div class="list">' + tfSkeletonRows(3,'s') + '</div>';
+    body = '<div class="list">' + tfSkeletonRows(3,'m') + '</div>';
   } else if (a.err) {
     body = empty('alert', a.err, 'جرّب «تحديث» تاني.');
   } else if (!(a.rows || []).length) {
@@ -2830,7 +2830,7 @@ function opsCard() {
         : (b ? '<div class="hint">النسخة دي لسه ما اتجربش استرجاعها.</div>' : '')) +
       '<div class="row flat" style="padding:0;border:none;background:none;margin-top:12px">' +
         '<div class="main"><div class="title">فحص التشغيل</div>' +
-          '<div class="meta">' + (h ? fmt(h.at) + ' · ' + (h.students || 0) + ' طالب · ' + (h.payments || 0) + ' دفعة · آخر نسخة قبل ' + (h.backup_age_hours != null ? h.backup_age_hours + ' ساعة' : '—') : 'لسه مفيش فحص') + '</div></div>' +
+          '<div class="meta">' + (h ? fmt(h.at) + ' · ' + (h.students || 0) + ' ' + arN(h.students || 0, 'طالب', 'طالبان', 'طلاب', 'طالبًا') + ' · ' + (h.payments || 0) + ' ' + arN(h.payments || 0, 'دفعة', 'دفعتين', 'دفعات', 'دفعة') + ' · آخر نسخة قبل ' + (h.backup_age_hours != null ? h.backup_age_hours + ' ساعة' : '—') : 'لسه مفيش فحص') + '</div></div>' +
         '<div class="trail">' + (h ? (hOk ? '<span class="badge ok">سليم</span>' : '<span class="badge miss">محتاج مراجعة</span>') : '<span class="badge">—</span>') + '</div>' +
       '</div>' +
       '<button class="btn ghost wide" style="margin-top:12px" data-act="run-backup">' + icon('download') + 'خُد نسخة احتياطية الآن</button>' +
@@ -2895,7 +2895,7 @@ function viewAdminMoney() {
       return '<div class="card">' +
         '<div class="row flat" style="padding:0;border:none;background:none">' +
           '<div class="main"><div class="title">' + esc(monthLabel(r.month)) + '</div>' +
-          '<div class="meta">' + (r.payments_count || 0) + ' دفعة · ' + (r.students_count || 0) + ' طالب · إجمالي ' + (Number(r.total_amount) || 0) + ' ج.م' +
+          '<div class="meta">' + (r.payments_count || 0) + ' ' + arN(r.payments_count || 0, 'دفعة', 'دفعتين', 'دفعات', 'دفعة') + ' · ' + (r.students_count || 0) + ' ' + arN(r.students_count || 0, 'طالب', 'طالبان', 'طلاب', 'طالبًا') + ' · إجمالي ' + (Number(r.total_amount) || 0) + ' ج.م' +
             (r.closed_at ? ' · اتقفل ' + esc(fmtShort(String(r.closed_at).slice(0, 10))) : '') +
             (r.closed_by_name ? ' بواسطة ' + esc(r.closed_by_name) : '') + '</div></div>' +
           '<div class="trail">' + (open ? '<span class="badge">اتفتح تاني</span>' : '<span class="badge ok">مقفول</span>') + '</div>' +
@@ -2949,7 +2949,7 @@ function viewAdminMoney() {
       '</div></div>' +
     '<div class="kpis" style="margin-bottom:12px">' +
       kpi('إجمالي المتأخرات', 'alert', grand + ' ج.م', 'لحد ' + monthLabel(month), grand ? 'warn' : '') +
-      kpi('طالب عليهم متأخرات', 'users', list.length, 'من ' + (DB.students || []).length + ' طالب', list.length ? 'warn' : '') +
+      kpi('طالب عليهم متأخرات', 'users', list.length, 'من ' + (DB.students || []).length + ' ' + arN((DB.students || []).length, 'طالب', 'طالبان', 'طلاب', 'طالبًا'), list.length ? 'warn' : '') +
     '</div>' +
     (m.loading ? '<div class="list">' + tfSkeletonRows(2,'s') + '</div>' : '') +
     (m.err ? empty('alert', m.err, 'اضغط تحديث.') : '') +
@@ -3217,7 +3217,9 @@ function render(scroll = true) {
   const tTitle = $('#topTitle');
   if (tTitle) {
     const cur = (MENU_BY_ROLE[e.role] || []).filter(it => isNavActive(it.key))[0];
-    tTitle.textContent = cur ? cur.label : (ui.view === 'spage' ? 'صفحة الطالب' : ui.view === 'ppage' ? 'صفحة ولي الأمر' : '');
+    tTitle.textContent = ui.view === 'spage' ? 'صفحة الطالب'
+      : ui.view === 'ppage' ? 'صفحة ولي الأمر'
+      : (cur ? cur.label : '');
   }
   syncPwBanner();
 
@@ -3260,6 +3262,13 @@ function render(scroll = true) {
   }
   const vEl = $('#view');
   vEl.innerHTML = html;
+  /* أزرار الأيقونات من غير نص: اسم لقرّاء الشاشة من الـtitle */
+  vEl.querySelectorAll('button,a').forEach(b => {
+    if (!b.getAttribute('aria-label') && !(b.textContent || '').trim()) {
+      const t = b.getAttribute('title');
+      if (t) b.setAttribute('aria-label', t);
+    }
+  });
   renderSheet();
   vEl.classList.toggle('no-anim', skipAnim);
   vEl.classList.remove('swap');
@@ -3326,12 +3335,21 @@ document.addEventListener('pointerout', ev => {
 /* السكيليتون بياخد مقاسه من الصف اللي بيحل محله:
    'tall' = صفوف قوايم الطلاب/المحفظين/أولياء الأمور/الإداريين (أزرارها بتنزل سطرين على الموبايل)
    's'    = صفوف الرئيسية/الطلبات/الفلوس/المتأخرات/السجل (سطر واحد) */
+/* جمع عربي مبسّط: 1 مفرد، 2 مثنى، 3-10 جمع، 11+ مفرد منصوب */
+function arN(n, one, two, few, many) {
+  n = Math.abs(Number(n) || 0);
+  if (n === 1) return one;
+  if (n === 2) return two;
+  return (n >= 3 && n <= 10) ? few : many;
+}
+
 function tfSkeletonRows(n, kind) {
-  const short = kind === 's';
+  const short = kind === 's' || kind === 'm';
+  const med = kind === 'm';
   let out = '';
   const acts = '<span class="act sk-act"></span>'.repeat(short ? 2 : 5);
   for (let i = 0; i < (n || 3); i++) {
-    out += '<div class="row col sk-row' + (short ? ' sk-short' : '') + '" aria-hidden="true">' +
+    out += '<div class="row col sk-row' + (med ? ' sk-med' : short ? ' sk-short' : '') + '" aria-hidden="true">' +
       '<div class="row-top">' +
         '<span class="avatar sk-av"></span>' +
         '<div class="main"><div class="sk-l1"></div><div class="sk-l2"></div>' + (short ? '' : '<div class="sk-l3"></div>') + '</div>' +
